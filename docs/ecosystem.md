@@ -42,8 +42,8 @@ parent folder on the main PC
 | System | Windows, WSL2, SOLIDWORKS 2026 student version | Ubuntu Server 26.04.1 | Debian 13 (trixie) |
 | Power | Sleeps when not needed | Always on | Always on |
 | Reach it | k sits at it | `ssh krist@vault` | `ssh krist@raspi` |
-| Works today | Claude Code. The add-in is installed (PDMLite `6d257af`). WSL has Rust and PDMLite's source, for building and testing | SSH, Tailscale, Docker, Pi-hole for the whole house, PDMLite with an empty throwaway vault, Claude Code installed | SSH, Tailscale, Gatus with email alerts, home-watch for new devices, a dashboard at `http://raspi`, Uptime Kuma, Claude Code installed |
-| Not there yet | CAD worker, local AI jobs | A part checked in and out from SOLIDWORKS; backups; n8n; agents | A real alarm tried on purpose, passing Tailscale traffic on to the home network |
+| Works today | Claude Code. The add-in is installed (PDMLite `9db09de`, the same as the server). WSL has Rust and PDMLite's source, for building and testing | SSH, Tailscale, Docker, Pi-hole for the whole house, PDMLite with a throwaway vault, used from SOLIDWORKS, Claude Code installed | SSH, Tailscale, Gatus with email alerts, home-watch for new devices, a dashboard at `http://raspi`, Uptime Kuma, Claude Code installed |
+| Not there yet | CAD worker, local AI jobs | Backups; n8n; agents | A real alarm tried on purpose, passing Tailscale traffic on to the home network |
 
 ## How they work together
 
@@ -123,7 +123,7 @@ PDMLite's own stages come first. This is the order for joining the machines up.
 | 1. Check all three machines, read-only, and correct the notes | VaultServer, VaultAssist | Each repository describes what is really there |
 | 2. Install PDMLite on the Dell with a throwaway vault | VaultServer | It answers from the main PC, also after the Dell restarts. Done 2026-12-24 |
 | 3. Have the Pi watch the vault, not just the Dell | VaultAssist | Stopping the server on purpose sends an email. Watching since 2026-12-24, that test not done |
-| 4. Connect the add-in to the Dell | VaultServer, PDMLite | A test part is checked out and in from SOLIDWORKS against the Dell. Under way |
+| 4. Connect the add-in to the Dell | VaultServer, PDMLite | A test part is checked out and in from SOLIDWORKS against the Dell. Done 2026-12-24 |
 | 5. Connect the USB backup and the cloud copy, when k says so | VaultServer | A restore from each has been tried |
 | 6. Add n8n and agents with a read-only key | VaultServer | An agent can read the vault and is refused when it tries to change it |
 | 7. Wake the main PC and run CAD and local AI jobs | Not decided | One queued job runs on a copy and waits for k's approval |

@@ -42,7 +42,7 @@ parent folder on the main PC
 | System | Windows, WSL2, SOLIDWORKS 2026 student version | Ubuntu Server 26.04.1 | Debian 13 (trixie) |
 | Power | Sleeps when not needed | Always on | Always on |
 | Reach it | k sits at it | `ssh krist@vault` | `ssh krist@raspi` |
-| Works today | Claude Code. The add-in is installed (PDMLite `f5225e4`; the server is at `9db09de`, which has the same server code). WSL has Rust and PDMLite's source, for building and testing | SSH, Tailscale, Docker, Pi-hole for the whole house, PDMLite with a throwaway vault, used from SOLIDWORKS, Claude Code installed | SSH, Tailscale, Gatus with email alerts, home-watch for new devices, a dashboard at `http://raspi`, Uptime Kuma, Claude Code installed |
+| Works today | Claude Code. The add-in is installed (PDMLite `95fcd20`; the server stays at `9db09de` until the add-in can check and approve files). WSL has Rust and PDMLite's source, for building and testing | SSH, Tailscale, Docker, Pi-hole for the whole house, PDMLite with a throwaway vault, used from SOLIDWORKS, Claude Code installed | SSH, Tailscale, Gatus with email alerts, home-watch for new devices, a dashboard at `http://raspi`, Uptime Kuma, Claude Code installed |
 | Not there yet | CAD worker, local AI jobs | Backups; n8n; agents | A real alarm tried on purpose, passing Tailscale traffic on to the home network |
 
 ## How they work together

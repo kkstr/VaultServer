@@ -157,7 +157,7 @@ pinned() { # FOLDER COMMIT TREE TAR
     cp "$4" "$work/$1/pdmlite-source.tar"
 }
 pinned new "$new" "$new_tree" "$work/other-commit.tar"
-pinned broken "$broken" "$broken_tree" "$work/broken.tar"
+pinned broken-build "$broken" "$broken_tree" "$work/broken.tar"
 source_at=$work/repo/pdmlite-source.tar
 cp "$work/good.tar" "$source_at"
 
@@ -336,7 +336,7 @@ untouched
 step "A build that fails touches nothing"
 image=$(sed -n 's/^image=//p' "$here/pdmlite.sh")
 sudo docker pull -q "$image" # so that it isn't downloaded for every run below
-exits 1 "$work/out" sudo bash "$work/broken/setup/pdmlite.sh" --upgrade
+exits 1 "$work/out" sudo bash "$work/broken-build/setup/pdmlite.sh" --upgrade
 grep -qF 'the build failed' "$work/out"
 untouched
 

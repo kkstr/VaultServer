@@ -210,6 +210,7 @@ fails grep -i 'random password' "$work/log"
 
 step "A new image that doesn't answer: the one from before comes back by itself"
 good=$(sudo docker inspect -f '{{.Image}}' pihole)
+# shellcheck disable=SC2016 # It is the text in compose.yaml that is looked for.
 image=$(sed -n 's/^    image: ${PIHOLE_IMAGE:-\(.*\)}$/\1/p' "$here/../services/pihole/compose.yaml")
 [ -n "$image" ]
 mkdir "$work/upgrade"

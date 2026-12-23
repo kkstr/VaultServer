@@ -22,7 +22,7 @@ the Dell builds it in a container and then runs PDMLite's own `deploy/install.sh
 token, and no compiler is installed on it.
 
 The other ways: GitHub could build it, but neither repository publishes programs, and fetching them would need a token on
-the Dell. WSL on the main PC could build it (the same Ubuntu), but that is where the real vault server runs, and the
+the Dell. WSL on the main PC could build it (the same Ubuntu), but another vault server runs there, and the
 programs would then depend on what is installed there.
 
 ## Install
@@ -117,8 +117,8 @@ change. Then the script, this setting and the add-in's server address must chang
 
 ## Remove the throwaway vault
 
-**This deletes the vault, its files and its keys for good.** It is for the throwaway vault only. **Never run it once the
-real vault has moved here.** Remove the test keys from Dashlane and the add-in as well. On the Dell (`ssh krist@vault`):
+**This deletes the vault, its files and its keys for good.** It is for a vault with only test files. **Never run it once
+files that matter are in it.** Remove the test keys from Dashlane and the add-in as well. On the Dell (`ssh krist@vault`):
 
 <!-- remove: test-pdmlite.sh runs this block -->
 ```bash
@@ -132,21 +132,26 @@ sudo userdel pdmlite
 
 Docker stays. The install can then be run again from the start.
 
-## Later: move the real vault from WSL
+## Connect the add-in to the Dell
 
-Step 4 of the build order. **Not done and not tried.** Do it only after the Dell's vault has been checked and restarted,
-and think about backups first, because from then on the Dell holds real work.
+Step 4 of the build order. **Not confirmed as done.** k said on 2026-12-24 that nothing in the WSL vault is worth saving, so
+nothing is moved: the add-in starts on the Dell's new vault, and the WSL server is stopped so that there is only one.
 
-1. Check everything in. Back up the WSL vault to a new folder, then stop the server there so that nothing changes during
-   the move. Both servers must run the same PDMLite commit, or the Dell's a newer one.
-2. Copy the backup folder to the Dell and restore it as in "Restore, or move to another machine" in
-   [PDMLite's install guide](https://github.com/kkstr/PDMLite/blob/main/deploy/README.md). This replaces the throwaway vault;
-   its test keys go with it.
-3. Compare file counts and run `sudo pdmlite verify`.
-4. In SOLIDWORKS, change the server address in **Tools > PDMLite > Settings** to `http://100.109.203.88:7300`. The keys
-   of the WSL vault move with it.
-5. Leave the old vault untouched, and its server off, until k says that it can go. Two running servers would mean two
-   histories.
+1. Build and install the add-in from the same commit as the Dell's server:
+   [PDMLite's add-in guide](https://github.com/kkstr/PDMLite/blob/main/addin/README.md).
+2. Make a key for the main PC (see [Keys](#keys)). The WSL vault's keys don't work on the Dell.
+3. In SOLIDWORKS, **Tools > PDMLite > Settings**: server `http://100.109.203.88:7300`, the key, and a new, empty vault folder,
+   so that old test files aren't mixed in. Press **Connect**.
+4. Check a new test part in, out and in again.
+5. Stop the WSL server, and keep it from starting again. This deletes nothing, and k runs it in PowerShell:
+   `wsl sudo systemctl disable --now pdmlite`. Deleting the WSL vault isn't needed, and is k's own step.
+
+**Backups are not connected, so only test files until they are.** Before real CAD files go in, see the list under that name
+in [CLAUDE.md](../CLAUDE.md#before-real-cad-files-go-in).
+
+To move a vault between machines later, follow "Restore, or move to another machine" in
+[PDMLite's install guide](https://github.com/kkstr/PDMLite/blob/main/deploy/README.md), and run `sudo pdmlite verify`
+afterwards. Keys move with the vault.
 
 ## Upgrades
 
@@ -172,4 +177,4 @@ installer, but on another Ubuntu.
 k also restarted the Dell, and the server came back by itself (see [Check](#check)).
 
 **Never tried:** a power cut, a start where Tailscale is late on the Dell, a check-in or check-out against the Dell, removing it from the
-Dell, an upgrade, and the move from WSL.
+Dell, and an upgrade.

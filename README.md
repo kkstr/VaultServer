@@ -10,8 +10,7 @@ How k's Dell server, `vault`, is set up, and how to rebuild it. The vault softwa
 
 **Today it runs Pi-hole,** an ad blocker for name lookups, and the whole house uses it, so **names in the house
 depend on the Dell**: see [services/pihole/](services/pihole/README.md). **It also runs PDMLite with an empty, throwaway
-vault** since 2026-12-24: see [pdmlite/](pdmlite/README.md). Backups are not connected, and the real vault is still on the main
-PC. It answers SSH and is on Tailscale. Docker and Claude Code are installed.
+vault** since 2026-12-24: see [pdmlite/](pdmlite/README.md). Backups are not connected, so only test files belong in it. It answers SSH and is on Tailscale. Docker and Claude Code are installed.
 
 It is meant to run the vault, k's automation, and the AI agents too.
 

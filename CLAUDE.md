@@ -8,8 +8,8 @@ rules for every machine, and how the Dell, the main PC and the Pi work together.
 
 **Despite the name, no CAD files or vault data belong here.** They live in the vault and its backups.
 
-**Current stage (2026-12-24): Pi-hole and PDMLite run on the Dell. The vault there is empty and throwaway,** backups are not
-connected, and the real vault is still in WSL on the main PC. k set up the Dell by hand. `RESTORE.md` says how to do it
+**Current stage (2026-12-24): Pi-hole and PDMLite run on the Dell, with a new, empty, throwaway vault.** Backups are not
+connected. A second vault server, with test data only, still runs in WSL on the main PC. k set up the Dell by hand. `RESTORE.md` says how to do it
 again, and it has not been tried as a rebuild. [README.md](README.md) records the machine as last seen. Check it before relying on it.
 
 **The modem** hands out this Pi-hole to the whole house, so the names in the house depend on the Dell. Say so before anything
@@ -25,6 +25,8 @@ that restarts the Dell or Docker. See [services/pihole/README.md](services/pihol
 - Pi-hole runs on the Dell, not on the Pi (2026-12-23). The Pi monitors, and is the backup way into the home network (2026-12-24).
 - The modem hands out Pi-hole to the whole house (2026-12-24).
 - LAN IPv6 is off on the modem, so that no lookup skips Pi-hole that way (2026-12-24).
+- Nothing in the WSL vault is worth saving: assume it is all test data (2026-12-24). That is not permission to delete it, or
+  anything else.
 
 Everything else below is Claude's proposal.
 
@@ -55,11 +57,12 @@ guide here.
 - k makes the keys, not Claude, because each is printed once.
 - The Pi can watch `/health` now.
 
-### 3. Move the vault from the main PC
+### 3. Connect the add-in to the Dell
 
-The steps are in [pdmlite/README.md](pdmlite/README.md#later-move-the-real-vault-from-wsl). Not done and not tried.
+The steps are in [pdmlite/README.md](pdmlite/README.md#connect-the-add-in-to-the-dell). Nothing is moved from the WSL vault.
+Not confirmed as done.
 
-**Done when** k has checked a test part out and in from SOLIDWORKS against the Dell.
+**Done when** k has checked a test part out and in from SOLIDWORKS against the Dell, and the WSL server is off.
 
 ### 4. Backups, when k says so
 

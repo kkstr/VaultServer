@@ -105,7 +105,7 @@ right_source() { [ "$(git get-tar-commit-id < "$source_file")" = "$commit" ]; }
 
 health() { [ "$(curl -fsS --max-time 5 "http://$tail:$port/health" 2>/dev/null)" = ok ]; }
 # A service that is "active" may still be unable to listen, so only an answer counts.
-wait_for_health() { local i; for i in $(seq 30); do ! health || return 0; sleep 1; done; return 1; }
+wait_for_health() { local _; for _ in $(seq 30); do ! health || return 0; sleep 1; done; return 1; }
 # Any answer at all counts, so only a refused or lost connection passes.
 silent_at_home() { ! curl -s --max-time 5 -o /dev/null "http://$home:$port/health"; }
 only_on_tailscale() { [ "$(ss -Hltn "sport = :$port" | awk '{print $4}')" = "$tail:$port" ]; }

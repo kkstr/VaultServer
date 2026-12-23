@@ -124,7 +124,7 @@ mkdir "$work/repo"
 cp -r "$here" "$work/repo/setup"
 script=$work/repo/setup/pdmlite.sh
 sed -i -e "s/^commit=.*/commit=$commit/" -e "s/^tree=.*/tree=$tree/" "$script"
-[ "$(diff "$here/pdmlite.sh" "$script" | grep -c '^>')" = 2 ]
+[ "$(diff "$here/pdmlite.sh" "$script" | grep -c '^>' || true)" = 2 ]
 source_at=$work/repo/pdmlite-source.tar
 cp "$work/good.tar" "$source_at"
 
@@ -271,6 +271,7 @@ refused_apply "that this script did not make"
 sudo test -e /var/lib/pdmlite/vault/made-by-the-first-run
 
 step "Removing it, as pdmlite/README.md says"
+# shellcheck disable=SC2016 # The backticks are Markdown's, not a command.
 sed -n '/<!-- remove: test-pdmlite.sh runs this block -->/,/^```$/p' "$here/../pdmlite/README.md" | sed '1,/^```bash$/d; /^```$/d' > "$work/remove.sh"
 cat "$work/remove.sh"
 bash -e "$work/remove.sh"

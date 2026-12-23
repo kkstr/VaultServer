@@ -206,7 +206,10 @@ Make it again as pdmlite/README.md says. PDMLite was not touched"
 
 echo "Building PDMLite $commit in a container. The first time downloads about 1 GB and takes a few minutes."
 # A container that goes away afterwards, limited so that Pi-hole keeps running. Cargo.lock fixes what it downloads.
-docker run --rm --dns 9.9.9.9 --dns 149.112.112.112 --cpus 8 --memory 8g --memory-swap 8g \
+# Docker refuses more processors than there are.
+cpus=$(nproc)
+[ "$cpus" -le 8 ] || cpus=8
+docker run --rm --dns 9.9.9.9 --dns 149.112.112.112 --cpus "$cpus" --memory 8g --memory-swap 8g \
     --cap-drop ALL --security-opt no-new-privileges -v "$work/src:/src" -w /src "$image" \
     cargo build --release --locked -p pdm -p pdm-server ||
     fail "the build failed. PDMLite was not touched"

@@ -51,15 +51,15 @@ guide here.
 
 - **Done on 2026-12-24:** installed at commit `ad82777` with a throwaway vault. It answered from the main PC, also after a
   restart of the Dell. A power cut has not been tried.
-- The script can't upgrade: see [pdmlite/README.md](pdmlite/README.md#upgrades).
 - Use new test parts only. Backups are not connected.
-- k makes the keys, not Claude, because each is printed once.
+- k sets the password and makes the keys, not Claude.
+- **A newer commit with password sign-in is pinned and not yet on the Dell.** k runs
+  `sudo bash VaultServer/setup/pdmlite.sh --upgrade`: see [pdmlite/README.md](pdmlite/README.md#upgrades).
 - The Pi can watch `/health` now.
 
 ### 3. Connect the add-in to the Dell
 
-The steps are in [pdmlite/README.md](pdmlite/README.md#connect-the-add-in-to-the-dell). Waiting for PDMLite's username and
-password sign-in to be released and installed.
+The steps are in [pdmlite/README.md](pdmlite/README.md#connect-the-add-in-to-the-dell). It needs the upgrade first.
 
 **Done when** k has checked a test part out and in from SOLIDWORKS against the Dell.
 
@@ -68,8 +68,8 @@ password sign-in to be released and installed.
 - The plan is a 2 TB USB drive every night and an encrypted cloud copy. The drive isn't recorded as bought, and no provider is chosen.
 - PDMLite already has the backup jobs, timers and warnings. This repository only adds the drive's mount and the settings.
 - Mount the drive by its UUID with `nofail`, so that the Dell still starts without it. Then run
-  `sudo deploy/install.sh --backups FOLDER`. The Dell has no built programs to run it from, so this needs the same work as
-  an upgrade.
+  `sudo deploy/install.sh --backups FOLDER`. The Dell keeps no built programs to run it from, so `setup/pdmlite.sh` needs a
+  way to do this first.
 - Save the cloud password in Dashlane first. Without it, the cloud copy can't be read.
 - Tell VaultAssist, so that the Pi can warn when a backup doesn't happen.
 - **Done when** a restore from the drive and one from the cloud have both been tried on a spare folder or machine.

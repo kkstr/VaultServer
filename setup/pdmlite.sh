@@ -22,8 +22,8 @@ export PATH="$PATH:/usr/local/sbin:/usr/sbin:/sbin"
 umask 022
 
 # What gets installed. The tree is Git's checksum of every file in the commit. pdmlite/README.md records the same.
-commit=ad82777b85e7f48765e19a16e6c5db845a467abd
-tree=a81c981150f488a5a3ff934ce282ee64f44d2aba
+commit=5d9a61585a1b82ba48d2f368e9b5581e17d5787b
+tree=7d723a7a09b9cdbdbd43760490c9431d3f38bca6
 # The commits that --upgrade may start from. Only older ones belong here, so that it never goes back.
 upgrades_from=(ad82777b85e7f48765e19a16e6c5db845a467abd)
 # Debian 13 is older than the Dell's Ubuntu, so what is built here runs there.

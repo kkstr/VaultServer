@@ -42,8 +42,8 @@ parent folder on the main PC
 | System | Windows, WSL2, SOLIDWORKS 2026 student version | Ubuntu Server 26.04.1 | Debian 13 (trixie) |
 | Power | Sleeps when not needed | Always on | Always on |
 | Reach it | k sits at it | `ssh krist@vault` | `ssh krist@raspi` |
-| Works today | Claude Code. The add-in is installed (PDMLite `6d257af`). WSL has Rust and PDMLite's source, for building and testing | SSH, Tailscale, Docker, Pi-hole for the whole house, PDMLite with an empty throwaway vault, Claude Code installed | SSH, Tailscale, Uptime Kuma, email alerts, Claude Code installed |
-| Not there yet | CAD worker, local AI jobs | A part checked in and out from SOLIDWORKS; backups; n8n; agents | A check on the vault itself. Gatus and home-watch are written (VaultAssist `11231dc`) and not installed |
+| Works today | Claude Code. The add-in is installed (PDMLite `6d257af`). WSL has Rust and PDMLite's source, for building and testing | SSH, Tailscale, Docker, Pi-hole for the whole house, PDMLite with an empty throwaway vault, Claude Code installed | SSH, Tailscale, Gatus with email alerts, home-watch for new devices, a dashboard at `http://raspi`, Uptime Kuma, Claude Code installed |
+| Not there yet | CAD worker, local AI jobs | A part checked in and out from SOLIDWORKS; backups; n8n; agents | A real alarm tried on purpose, passing Tailscale traffic on to the home network |
 
 ## How they work together
 
@@ -61,13 +61,16 @@ flowchart TB
         MCP -->|"read-only key"| API
     end
     subgraph PI["Pi 'raspi': watchdog"]
+        GATUS["Gatus, port 3002"]
         KUMA["Uptime Kuma, port 3001"]
+        DASH["Dashboard, port 80"]
     end
     BAK[("Later: 2 TB USB, plus an encrypted cloud copy")]
     HELP <-->|"check-in, check-out, download"| API
     AUTO -.->|"wakes the PC, queues jobs"| WORK
     DATA -->|"nightly"| BAK
-    KUMA -.->|"later: is it up?"| API
+    GATUS -->|"is it up?"| API
+    GATUS -->|"email alerts"| K
     KUMA -->|"email alerts"| K
     K --> SW
     K --> AUTO
@@ -79,16 +82,17 @@ flowchart TB
 | Add-in, helper, Explorer folder | Dell, port 7300 | HTTP over Tailscale, which encrypts it | k signs in with a username and password once, and each computer keeps a key of its own |
 | Browser | Dell, port 7300 | Same | Same sign-in. The page only views |
 | Agents on the Dell | Vault API | Through MCP servers | Own read-only key (proposed). Never the files or database directly |
-| Pi | Dell, port 22, and 7300 (can be added now) | Uptime Kuma checks | None needed. `/health` works without a key |
-| Pi | Dell, ports 53 and 8080 | Uptime Kuma checks of Pi-hole (proposed) | None needed |
+| Pi | Dell, ports 22 and 7300 | Gatus checks | None needed. `/health` works without a key |
+| Pi | Dell, ports 53 and 8080 | Gatus checks of Pi-hole, and the dashboard's numbers | None for the checks. Pi-hole's app password for the numbers |
+| Dell | Pi, port 3002 over Tailscale | Reports its own health every 5 minutes | A token that can only report |
 | Main PC | Dell and Pi | SSH | SSH passwords are off. Tailscale SSH is on for both: by name, the login goes through it without k's key. At home addresses, k's key is used |
 | Dell | Main PC | Wake-on-LAN, then the PC's worker collects its jobs from the queue (proposed) | No SSH login from the Dell to the main PC (proposed) |
 
 **If one stops**
 
 - **Pi:** the vault keeps working, but nobody is told when something breaks.
-- **Dell:** files that are checked out stay editable and are checked in later. The Pi is there to send an email, though its monitor on the Dell
-  isn't confirmed. **Names in the house stop working** for devices that only know Pi-hole, until the modem is set back to
+- **Dell:** files that are checked out stay editable and are checked in later. The Pi sends emails about the Dell, the
+  vault and Pi-hole. **Names in the house stop working** for devices that only know Pi-hole, until the modem is set back to
   DHCP (see `services/pihole/README.md` in VaultServer). The Dell and the Pi ask Quad9 themselves, so the email still goes.
 - **Main PC:** the vault and agents carry on. CAD jobs wait.
 - **Home internet or power:** the Pi can't send its email either, so silence doesn't prove that all is well.
@@ -118,7 +122,7 @@ PDMLite's own stages come first. This is the order for joining the machines up.
 | --- | --- | --- |
 | 1. Check all three machines, read-only, and correct the notes | VaultServer, VaultAssist | Each repository describes what is really there |
 | 2. Install PDMLite on the Dell with a throwaway vault | VaultServer | It answers from the main PC, also after the Dell restarts. Done 2026-12-24 |
-| 3. Have the Pi watch the vault, not just the Dell | VaultAssist | Stopping the server on purpose sends an email |
+| 3. Have the Pi watch the vault, not just the Dell | VaultAssist | Stopping the server on purpose sends an email. Watching since 2026-12-24, that test not done |
 | 4. Connect the add-in to the Dell | VaultServer, PDMLite | A test part is checked out and in from SOLIDWORKS against the Dell. Under way |
 | 5. Connect the USB backup and the cloud copy, when k says so | VaultServer | A restore from each has been tried |
 | 6. Add n8n and agents with a read-only key | VaultServer | An agent can read the vault and is refused when it tries to change it |

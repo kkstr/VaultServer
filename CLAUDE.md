@@ -55,7 +55,7 @@ guide here.
 - k sets the password and makes the keys, not Claude.
 - **Upgraded to `5d9a615`, with password sign-in, on 2026-12-24 at 01:30:** see
   [pdmlite/README.md](pdmlite/README.md#what-has-been-tried).
-- The Pi can watch `/health` now.
+- The Pi watches `/health`, and the Dell reports its own health to it (2026-12-24).
 
 ### 3. Connect the add-in to the Dell
 

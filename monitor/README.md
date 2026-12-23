@@ -1,9 +1,9 @@
 # The Dell's reports to the Pi
 
-**Not installed on the Dell yet.** Tested on GitHub's throwaway machines, with a stand-in for Gatus and made-up sensors and
-drive. Reading the real drive under the service's restrictions has not been tried.
+**On the Dell since 2026-12-24.** Its reports arrive on the Pi and say that all is well, so it reads the real drive too. Faults have
+only been tried on GitHub's throwaway machines, with a stand-in for Gatus and made-up sensors and drive.
 
-The Dell calls Gatus on the Pi, which sends the email. Gatus is set up by VaultAssist and isn't installed on the Pi yet.
+The Dell calls Gatus on the Pi, which sends the email. Gatus is set up by VaultAssist.
 Reporting through Gatus and the two reports below are what k asked for. **The limits are Claude's proposal.**
 
 | Report | How often | Gatus sends an email |

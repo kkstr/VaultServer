@@ -4,6 +4,9 @@ Newest first. Add an entry in the same sitting as the change.
 
 ## 2026-12-24
 
+k installed the Dell's health reports to Gatus on the Pi, with `setup/monitor.sh` from commit `b2eee21`. The first reports arrived
+and said that all is well. The backup report stays off until backups are connected.
+
 k upgraded PDMLite on the Dell from `ad82777` to `5d9a615`, which adds username and password sign-in: `--upgrade` at 01:25,
 `--go-back` at 01:27:35, and `--upgrade` again at 01:30:21. These were the first real runs of both. The Dell was healthy
 after each. Why the first upgrade was undone isn't recorded. The copy from before the upgrade is in

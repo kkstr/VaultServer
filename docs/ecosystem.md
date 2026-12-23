@@ -132,7 +132,7 @@ k decided that backups can wait. Until step 5 the vault is the only copy, so k k
 - **Merging:** on 2026-12-23 k let the Claude session then at work push, review and merge in the three repositories. That was for that
   session. A new one asks k first whether it may. Subagents open pull requests and never merge (proposed).
 - **The modem and `sudo`:** changes to the modem, and anything that needs `sudo`, are k's to approve or run.
-- **The Pi only monitors** (k, 2026-12-23): no Pi-hole, agents or tests on it.
+- **The Pi monitors, and is the backup way into the home network** (k, 2026-12-24). No Pi-hole, agents or tests on it.
 - **Unattended agents** run on the Dell as the user `agent`, without `sudo` or Tailscale, and never as `krist`.
 - **Secrets** never go into Git, prompts or logs: passwords, vault keys, private SSH keys, the Gmail app password, Kuma push
   addresses, the restic password and licence keys. k keeps them in Dashlane. A repository only lists their names.

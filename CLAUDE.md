@@ -40,6 +40,7 @@ power comes back, and whether Wi-Fi is set up.
 - The host is called `vault`. SSH passwords are off.
 - Backups can wait, but must be easy to connect. No NAS for now.
 - The Dell and the Pi each have their own repository, for restoring and documentation.
+- Unattended agents get their own user, `agent`, without `sudo` or Tailscale (2026-12-23). `setup/agent-user.sh` makes it.
 
 Everything else below is Claude's proposal.
 
@@ -118,10 +119,11 @@ sudo deploy/install.sh --listen 100.109.203.88:7300
 
 ### 6. Agents
 
-- Claude Code runs on the Dell as a normal user. MCP servers run in Docker.
+- Claude Code runs on the Dell as the user `agent` when it runs unattended. MCP servers run in Docker.
 - They reach the vault only through its API, with a key made with `--read-only`. They never read `/var/lib/pdmlite`.
 - Add write access one action at a time, only when k asks. Released files stay read-only, and deleting always needs k.
-- **`krist` has `sudo` and k's logins.** Suggest a separate user without `sudo` for agents that run unattended.
+- **`krist` has `sudo` and k's logins,** so unattended agents never run as `krist`. Claude Code has to be installed and signed in for
+  `agent` separately.
 - **Done when** an agent can list files and history, and a check-out attempt with its key is refused.
 
 ### 7. Jobs for the main PC

@@ -96,6 +96,10 @@ In the admin console, turn key expiry off for `vault` ("Disable key expiry"), or
 The old address was `100.109.203.88`. A new registration usually gets another one. The console can change a machine's address;
 otherwise update the address in this repository, in PDMLite's settings and in the add-in.
 
+## 7b. The user for agents (not tried on the Dell; tested on a throwaway machine by GitHub)
+
+After Tailscale, because it closes Tailscale to that user. The commands are in the [README](README.md#the-user-for-agents).
+
 ## 8. Router (not tried, and not known to be done today)
 
 Reserve `192.168.0.110` for the Dell's wired port.

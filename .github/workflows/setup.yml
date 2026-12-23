@@ -1,0 +1,24 @@
+# Runs the set-up scripts for real on a machine that is thrown away afterwards.
+name: Set-up scripts
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck setup/*.sh
+      - name: Install Tailscale, not signed in, and an SSH server
+        run: |
+          curl -fsSL https://tailscale.com/install.sh | sh
+          sudo apt-get install -qy openssh-server
+          sudo systemctl start ssh tailscaled
+      - run: bash setup/test-agent-user.sh

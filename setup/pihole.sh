@@ -228,4 +228,4 @@ done_well=yes
 
 echo
 echo "Done. Admin page: http://$PIHOLE_HOME_ADDRESS:$web_port/admin/"
-echo "Nothing uses Pi-hole yet. Read services/pihole/README.md before changing that."
+echo "Which devices use it is set on the modem and the devices: see services/pihole/README.md."

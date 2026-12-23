@@ -11,7 +11,7 @@
 #
 # It never runs the installer over a vault that it did not start itself, and never removes a vault. Once installed,
 # running it again only checks. Upgrading is PDMLite's install.sh, not this.
-# It makes no access keys, and backups stay off.
+# It makes no access keys, and backups stay off. It restarts neither the machine nor a running Docker.
 # Exit status: 0 all is as it should be, 3 something is missing (check only), 1 refused or failed.
 set -euo pipefail
 export LC_ALL=C
@@ -55,7 +55,7 @@ result() { # OK? TEXT
     if [ "$1" = yes ]; then echo "ok:      $2"; else echo "MISSING: $2"; problems=$((problems + 1)); fi
 }
 yes_if() { if "$@" >/dev/null 2>&1; then echo yes; else echo no; fi; }
-has_docker() { command -v docker >/dev/null && docker compose version >/dev/null 2>&1; }
+has_docker() { command -v docker >/dev/null; }
 has_address() { ip -4 -o address show | grep -qF " inet $1/"; }
 enough_disk() { [ "$(df -Pk /var/lib | awk 'NR==2 {print $4}')" -ge 10485760 ]; }
 
@@ -157,6 +157,8 @@ fi
 preconditions
 [ "$problems" -eq 0 ] || fail "see MISSING above. Nothing was changed"
 
+# Only when there is no working Docker, so that a running one is never upgraded or restarted: the house's name
+# lookups go through a container on it.
 if ! has_docker || ! systemctl is-active --quiet docker; then
     echo "Installing Docker first, with docker.sh."
     bash "$here/docker.sh" --apply

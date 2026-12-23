@@ -8,7 +8,8 @@ How k's Dell server, `vault`, is set up, and how to rebuild it. The vault softwa
 
 ## What the Dell does
 
-**Today it runs Pi-hole,** an ad blocker for name lookups: see [services/pihole/](services/pihole/README.md). It answers SSH and is
+**Today it runs Pi-hole,** an ad blocker for name lookups, and the whole house uses it over IPv4, so **names in the house
+depend on the Dell**: see [services/pihole/](services/pihole/README.md). It answers SSH and is
 on Tailscale. Docker and Claude Code are installed. PDMLite is not: [pdmlite/](pdmlite/README.md) says how to install it, with a
 throwaway vault. Backups are not connected.
 
@@ -19,7 +20,7 @@ It is meant to run the vault, k's automation, and the AI agents too.
 | | |
 | --- | --- |
 | Name | `vault` |
-| At home | `192.168.0.110`, handed out by the router. A reservation on the router has not been checked |
+| At home | `192.168.0.110`, reserved on the modem |
 | Tailscale | `100.109.203.88` |
 | Log in | `ssh krist@vault` |
 
@@ -28,7 +29,7 @@ is the way in if Tailscale is down.
 
 ## Ports
 
-Seen on 2026-12-23. The rules say that no ports are opened on the router. The router itself has not been checked.
+Seen on 2026-12-23. The rules say that no ports are opened on the router. Whether any is has not been checked.
 
 | Port | What | Reachable from |
 | --- | --- | --- |

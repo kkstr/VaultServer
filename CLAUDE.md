@@ -22,7 +22,7 @@ Seen on the machine, read-only and without `sudo`. `setup/record-machine.sh` pri
 | System | Ubuntu Server 26.04.1, kernel 7.0.0-56, host name `vault`, user `krist` with `sudo`, Secure Boot on, Australia/Sydney |
 | Disk | The root volume is 253 GB of the 256 GB drive, with nothing left in the volume group: 8 GB used, 213 GB free. Not encrypted |
 | Users | `root`, `krist` and `agent` (for unattended agents, no `sudo`) have a login shell. There is no user `optiplex` |
-| Addresses | `192.168.0.110` at home, by DHCP. `100.109.203.88` on Tailscale |
+| Addresses | `192.168.0.110` at home, by DHCP, reserved on the modem. `100.109.203.88` on Tailscale |
 | Its own DNS | Quad9, not the router's, set by `/etc/netplan/90-own-dns.yaml` (2026-12-23) |
 | Network ports | `enp0s31f6`, wired, in use. Wi-Fi `wlp0s20f3` is there and down |
 | SSH | Keys only, set in `/etc/ssh/sshd_config.d/00-keys-only.conf`. At home it offered only key login |
@@ -33,7 +33,11 @@ Seen on the machine, read-only and without `sudo`. `setup/record-machine.sh` pri
 | Docker | Installed, running Pi-hole |
 | PDMLite, n8n, Rust | Not installed |
 
-**Not confirmed:** whether the router reserves the home address or has any port opened, what the SSH settings in effect are
+**The modem** (Telstra Smart Modem 4) hands out this Pi-hole to the whole house over IPv4 (2026-12-24), so the names in the
+house depend on the Dell. Say so before anything that restarts the Dell or Docker. See
+[services/pihole/README.md](services/pihole/README.md).
+
+**Not confirmed:** whether the modem has any port opened, what the SSH settings in effect are
 (`50-cloud-init.conf` and `sshd -T` need `sudo`), which firewall rules are loaded, the drive's health, what the BIOS does when
 power comes back, and whether Wi-Fi is set up.
 
@@ -45,6 +49,7 @@ power comes back, and whether Wi-Fi is set up.
 - The Dell and the Pi each have their own repository, for restoring and documentation.
 - Unattended agents get their own user, `agent`, without `sudo` or Tailscale (2026-12-23). `setup/agent-user.sh` makes it.
 - Pi-hole runs on the Dell, and the Pi only monitors (2026-12-23).
+- The modem hands out Pi-hole to the whole house over IPv4 (2026-12-24).
 
 Everything else below is Claude's proposal.
 
@@ -75,10 +80,12 @@ VaultServer/
 
 ### Alongside: Pi-hole
 
-- Installed by k on 2026-12-23. No device uses it yet, as far as is known. See [services/pihole/README.md](services/pihole/README.md).
+- Installed by k on 2026-12-23. The whole house uses it over IPv4 since 2026-12-24. See
+  [services/pihole/README.md](services/pihole/README.md).
 - It listens on the home and Tailscale addresses only, and leaves the Dell's own DNS alone.
-- **Open:** whether the whole house uses it. Then nobody in the house can look up names while the Dell is down.
-- **Done when** one device is blocked through it, also after a restart of the Dell.
+- **Open, k's choice:** lookups over IPv6 still go to the modem and skip Pi-hole. Switching LAN IPv6 off on the modem would
+  stop that.
+- **Done when** a device is still blocked through it after a restart of the Dell. That restart is not tested.
 
 ### 2. Install PDMLite
 

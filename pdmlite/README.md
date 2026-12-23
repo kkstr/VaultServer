@@ -43,7 +43,8 @@ scp "$clone\pdmlite-source.tar" krist@vault:VaultServer/
 Remove-Item -Recurse -Force $clone
 ```
 
-Then the one command that installs. Keep a second session to the Dell open:
+Then the one command that installs. Keep a second session to the Dell open. It restarts neither the Dell nor a running
+Docker, which matters because the house's name lookups go through Pi-hole on it:
 
 ```powershell
 ssh -t krist@vault "sudo bash VaultServer/setup/pdmlite.sh --apply"
@@ -53,7 +54,7 @@ It asks for the `sudo` password. It takes a few minutes, mostly building. It end
 If it stops half way, run it again. It refuses if there is a vault that it did not make, and never removes one.
 
 Before changing anything it checks port 7300, the two addresses, 10 GB of free disk and the source file. The script
-installs Docker if that is missing. Afterwards it checks that:
+installs Docker only if it is missing or stopped. Afterwards it checks that:
 
 - `/health` answers on `100.109.203.88:7300` and nothing answers on `192.168.0.110:7300`;
 - a request without a key, or with a wrong one, is refused;
@@ -80,8 +81,14 @@ Invoke-RestMethod http://100.109.203.88:7300/health     # ok
 ssh -t krist@vault "sudo bash VaultServer/setup/pdmlite.sh"
 ```
 
-Without `--apply` the script only checks. Then **restart the Dell once** (`ssh -t krist@vault "sudo reboot"`) and run both
-again. Pi-hole's users are without names while it restarts. That restart is not covered by any test.
+Without `--apply` the script only checks. Then restart the Dell once and run both again. **This restart takes name lookups
+away from the whole house** until the Dell and Pi-hole are back, so pick a moment, and have the way to set the modem back
+ready: [services/pihole](../services/pihole/README.md). Neither Pi-hole nor PDMLite has been through a real restart of the
+Dell.
+
+```powershell
+ssh -t krist@vault "sudo reboot"
+```
 
 `http://100.109.203.88:7300` in a browser is the view-only page. Give it its own read-only key:
 `sudo pdmlite key-add BROWSER --read-only`.

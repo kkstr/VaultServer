@@ -1,8 +1,7 @@
 # PDMLite on the Dell
 
-**Running commit: `ad82777`. Installed by k on 2026-12-24** with `setup/pdmlite.sh`, with a new, empty, throwaway vault.
-**The script now pins a newer commit, with username and password sign-in. The Dell doesn't have it until k runs the
-[upgrade](#upgrades).**
+**Running commit: `5d9a615`, with username and password sign-in. Upgraded by k on 2026-12-24 at 01:30** with
+`setup/pdmlite.sh --upgrade`. First installed the same day at `ad82777`, with a new, empty, throwaway vault.
 The script, the choice of commit and the settings are Claude's proposal.
 
 | | |
@@ -141,12 +140,13 @@ Docker stays. The install can then be run again from the start.
 
 ## Connect the add-in to the Dell
 
-Step 4 of the build order. **Not confirmed as done.** The Dell's vault is the only one: k had the vault in WSL on the main PC
+Step 4 of the build order. **Under way, not done** until k has checked a test part in and out from SOLIDWORKS. The Dell's vault is the only one: k had the vault in WSL on the main PC
 deleted on 2026-12-24.
 
-1. [Upgrade the Dell](#upgrades), then [set the password](#password-and-keys).
-2. Build and install the add-in from the same commit:
-   [PDMLite's add-in guide](https://github.com/kkstr/PDMLite/blob/main/addin/README.md).
+1. Done: the Dell has sign-in. [Set the password](#password-and-keys) if it isn't set.
+2. Done: the add-in on the main PC is installed from PDMLite `6d257af` (pull request #28), newer than the server. That is
+   fine, because #28 only changes the Windows side.
+   [PDMLite's add-in guide](https://github.com/kkstr/PDMLite/blob/main/addin/README.md) has the steps.
 3. In SOLIDWORKS, **Tools > PDMLite > Settings**: server `http://100.109.203.88:7300`, the username and password, and a
    **new, empty vault folder**. Press **Connect**.
 4. Check a new test part in, out and in again.
@@ -195,7 +195,10 @@ repository's CI can't fetch PDMLite without a secret. That covers the script: it
 twice, restarts, a start before the Tailscale address is there, the checks and the removal. PDMLite's own CI covers its
 installer, but on another Ubuntu.
 
+**The first real upgrade and go-back, also on 2026-12-24,** were run by k: `--upgrade` at 01:25, `--go-back` at 01:27:35,
+and `--upgrade` again at 01:30:21. The Dell was healthy after each. Why the first upgrade was undone isn't recorded.
+
 k also restarted the Dell, and the server came back by itself (see [Check](#check)).
 
-**Never tried:** a power cut, a start where Tailscale is late on the Dell, a check-in or check-out against the Dell, removing it from the
-Dell, and an upgrade of the Dell (GitHub runs `--upgrade` and `--go-back` with the stand-in).
+**Never tried:** a power cut, a start where Tailscale is late on the Dell, a check-in or check-out against the Dell, and removing it from
+the Dell.

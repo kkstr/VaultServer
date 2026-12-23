@@ -4,6 +4,11 @@ Newest first. Add an entry in the same sitting as the change.
 
 ## 2026-12-24
 
+k upgraded PDMLite on the Dell from `ad82777` to `5d9a615`, which adds username and password sign-in: `--upgrade` at 01:25,
+`--go-back` at 01:27:35, and `--upgrade` again at 01:30:21. These were the first real runs of both. The Dell was healthy
+after each. Why the first upgrade was undone isn't recorded. The copy from before the upgrade is in
+`/var/lib/vaultserver/pdmlite-before/`.
+
 The modem (Telstra Smart Modem 4) now hands out Pi-hole, `192.168.0.110`, to the whole house as the IPv4 DNS server; k
 approved it. It was on DHCP before, handing out `192.168.0.1`. How it was set, and how to undo it, is in
 [services/pihole/README.md](services/pihole/README.md). Checked: a renewed lease on the main PC got the address.

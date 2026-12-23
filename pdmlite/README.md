@@ -6,8 +6,8 @@ The script, the choice of commit and the settings are Claude's proposal.
 
 | | |
 | --- | --- |
-| Pinned commit | `b2e2359a9b89c18005c378578b4f556c948ca192`, PDMLite's `main` on 2026-12-24, after its pull request #30. **Not on the Dell yet.** Build the add-in from the same commit |
-| Its tree (checksum of all its files) | `11a74b647e2ef7468239cb00a05514dae316cfc9` |
+| Pinned commit | `9db09de603da25001606efd0a485e8c6b7c2ac94`, PDMLite's `main` on 2026-12-24, after its pull requests #29 and #30. **Not on the Dell yet.** Build the add-in from the same commit |
+| Its tree (checksum of all its files) | `0bcb558376a45542a6fa521a501bcf057c3ef120` |
 | Built with | `rust:1.100.1-slim-trixie`, pinned by checksum, in a container that is removed afterwards |
 
 ### Pinning another commit
@@ -101,7 +101,7 @@ Then, logged in to the Dell:
 sudo bash ~/VaultServer/setup/pdmlite.sh
 ```
 
-From `b2e2359` on, `/health` answers 503 when the server can't write a file of 1 MiB, as with a full or read-only disk, so
+From `9db09de` on, `/health` answers 503 when the server can't write a file of 1 MiB, as with a full or read-only disk, so
 the Pi's monitor reports that too.
 
 Without `--apply` the script only checks. It passed on 2026-12-24, and `/health` answered `ok` from the main PC. The Pi can

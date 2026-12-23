@@ -24,8 +24,8 @@ umask 022
 
 # What gets installed. The tree is Git's checksum of every file in the commit. pdmlite/README.md records the same.
 # pdmlite/README.md, "Pinning another commit", lists what else changes with these three.
-commit=b2e2359a9b89c18005c378578b4f556c948ca192
-tree=11a74b647e2ef7468239cb00a05514dae316cfc9
+commit=9db09de603da25001606efd0a485e8c6b7c2ac94
+tree=0bcb558376a45542a6fa521a501bcf057c3ef120
 # The commits that --upgrade may start from. Only older ones belong here, so that it never goes back.
 upgrades_from=(ad82777b85e7f48765e19a16e6c5db845a467abd 5d9a61585a1b82ba48d2f368e9b5581e17d5787b)
 # Debian 13 is older than the Dell's Ubuntu, so what is built here runs there.

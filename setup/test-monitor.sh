@@ -1,6 +1,8 @@
 #!/bin/bash
 # Tests monitor.sh and the scripts it installs, with a stand-in for Gatus and made-up sensors and drive. Only for a
 # throwaway machine: it installs packages and units.
+# shellcheck disable=SC2024 # What sudo's commands say goes to files of the ordinary user, on purpose.
+# shellcheck disable=SC2016 # Text in single quotes is meant as it is.
 set -Eeuo pipefail
 [ "${GITHUB_ACTIONS-}" = true ] || { echo "only for GitHub's throwaway machines" >&2; exit 1; }
 trap 'echo "failed at line $LINENO: $BASH_COMMAND" >&2' ERR
@@ -48,17 +50,18 @@ trap 'kill "${gatus:-0}" 2>/dev/null || true' EXIT
 start_gatus
 
 # Types the answers, as k would.
+cat > "$work/apply.exp" <<'EXP'
+set timeout 300
+spawn -noecho sudo bash {*}$argv
+expect {
+    "Address of the reports" { send -- "$env(ADDRESS)\r"; exp_continue }
+    "Token from the Pi" { send -- "$env(TOKEN)\r"; exp_continue }
+    eof
+}
+exit [lindex [wait] 3]
+EXP
 apply() { # ADDRESS TOKEN [ARGUMENTS]
-    ADDRESS=$1 TOKEN=$2 expect -c '
-        set timeout 300
-        spawn -noecho sudo bash {*}$argv
-        expect {
-            "Address of the reports" { send -- "$env(ADDRESS)\r"; exp_continue }
-            "Token from the Pi" { send -- "$env(TOKEN)\r"; exp_continue }
-            eof
-        }
-        exit [lindex [wait] 3]
-    ' "$script" "${@:3}"
+    ADDRESS=$1 TOKEN=$2 expect -f "$work/apply.exp" "$script" "${@:3}"
 }
 
 step "Checking changes nothing"

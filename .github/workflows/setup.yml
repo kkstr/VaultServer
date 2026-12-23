@@ -55,7 +55,7 @@ jobs:
   pdmlite:
     # The same Ubuntu as the Dell. PDMLite itself is private, so the test uses a stand-in: see the script.
     runs-on: ubuntu-26.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: Install what the Dell already has

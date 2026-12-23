@@ -126,6 +126,7 @@ sudo systemctl disable --now pdmlite.service pdmlite-verify.timer pdmlite-backup
 sudo rm /etc/systemd/system/pdmlite.service /etc/systemd/system/pdmlite-{backup,verify,cloud}.{service,timer}
 sudo rm -r /usr/local/bin/pdm /usr/local/bin/pdm-server /usr/local/bin/pdmlite /usr/local/lib/pdmlite
 sudo rm -r /etc/pdmlite.conf /var/lib/pdmlite /var/lib/vaultserver/pdmlite
+sudo rm -rf /var/lib/vaultserver/pdmlite-before
 sudo systemctl daemon-reload
 sudo userdel pdmlite
 ```

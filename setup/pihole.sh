@@ -151,7 +151,7 @@ compose pull --quiet --policy missing || fail "the image could not be downloaded
 # On the way out after a failure, only what this run made of Pi-hole is removed. One that was already there stays.
 done_well=no started=no
 cleanup() {
-    stty echo </dev/tty 2>/dev/null || true
+    { stty echo </dev/tty; } 2>/dev/null || true
     [ "$done_well" = yes ] && return
     if [ "$had_container" = yes ]; then
         [ "$started" = no ] || echo "Pi-hole was here before and is left as it is. See: sudo docker logs pihole" >&2
@@ -173,6 +173,8 @@ trap cleanup EXIT
 # The password never goes on a command line or into the output. It is read and shown on the terminal itself.
 if [ "$need_password" = yes ]; then
     first='' second=''
+    # Off before a prompt is shown, so that nothing typed or sent straight after it can appear.
+    stty -echo </dev/tty
     while true; do
         printf 'New admin password for Pi-hole (10 characters or more, or just Enter to have one made): ' >/dev/tty
         IFS= read -rs first </dev/tty
@@ -191,6 +193,7 @@ if [ "$need_password" = yes ]; then
         [ "$first" != "$second" ] || { echo "Save it in Dashlane." >/dev/tty; break; }
         echo "They differ." >/dev/tty
     done
+    stty echo </dev/tty
     install -d -m 700 "${secret%/*}"
     (umask 077; printf '%s\n' "$first" > "$secret.new")
     mv "$secret.new" "$secret"

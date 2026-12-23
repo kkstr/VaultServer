@@ -1,16 +1,19 @@
 #!/bin/bash
-# Installs PDMLite on the Dell with a new, empty vault, and checks that it works. It is safe to run twice.
+# Installs PDMLite on the Dell with a new, empty vault, upgrades it, and checks that it works. It is safe to run twice.
 # It builds one pinned PDMLite commit in a throwaway container, so no compiler is installed on the machine, and then
 # runs PDMLite's own deploy/install.sh. It installs Docker first, with docker.sh, if that is missing.
 #
 #   bash pdmlite.sh                                  check only, changes nothing (the default)
 #   sudo bash pdmlite.sh --apply [--source FILE]     install
+#   sudo bash pdmlite.sh --upgrade [--source FILE]   from a commit this script installed to the pinned one
+#   sudo bash pdmlite.sh --go-back                   undo the last upgrade: the programs and database from before it
 #
 # FILE is the pinned commit as made by "git archive". It is VaultServer/pdmlite-source.tar unless given.
 # pdmlite/README.md says how to make it. PDMLite is private, and this way the Dell needs no GitHub login.
 #
-# It never runs the installer over a vault that it did not start itself, and never removes a vault. Once installed,
-# running it again only checks. Upgrading is PDMLite's install.sh, not this.
+# It never runs the installer over a vault that it did not start itself, and never removes a vault. Once the pinned
+# commit is installed, running it again only checks. --upgrade copies the database and the old programs aside first,
+# and checks the copy, before PDMLite's installer touches anything. It never goes back by itself.
 # It makes no access keys, and backups stay off. It restarts neither the machine nor a running Docker.
 # Exit status: 0 all is as it should be, 3 something is missing (check only), 1 refused or failed.
 set -euo pipefail
@@ -21,6 +24,8 @@ umask 022
 # What gets installed. The tree is Git's checksum of every file in the commit. pdmlite/README.md records the same.
 commit=ad82777b85e7f48765e19a16e6c5db845a467abd
 tree=a81c981150f488a5a3ff934ce282ee64f44d2aba
+# The commits that --upgrade may start from. Only older ones belong here, so that it never goes back.
+upgrades_from=(ad82777b85e7f48765e19a16e6c5db845a467abd)
 # Debian 13 is older than the Dell's Ubuntu, so what is built here runs there.
 image=rust:1.100.1-slim-trixie@sha256:bdf548b9314415469f081d13981d641e7720fb716ca288af2006993cdf8fd819
 
@@ -34,17 +39,20 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 source_file=$here/../pdmlite-source.tar
 # Says that this script started the vault, and from which commit. It holds no secrets.
 marker=/var/lib/vaultserver/pdmlite
+# The database and programs from before each upgrade. Readable by root only.
+copies=/var/lib/vaultserver/pdmlite-before
+vault=/var/lib/pdmlite/vault
 traces=(/var/lib/pdmlite /etc/pdmlite.conf /usr/local/bin/pdm-server /etc/systemd/system/pdmlite.service)
 normal_name=example.com
 blocked_name=ad.doubleclick.net
 
 fail() { echo "refused: $*" >&2; exit 1; }
-usage() { echo "usage: pdmlite.sh [--apply [--source FILE]]" >&2; exit 2; }
+usage() { echo "usage: pdmlite.sh [--apply | --upgrade | --go-back] [--source FILE]" >&2; exit 2; }
 
-apply=no
+mode=check
 while [ $# -gt 0 ]; do
     case $1 in
-        --apply) apply=yes; shift ;;
+        --apply | --upgrade | --go-back) [ "$mode" = check ] || usage; mode=${1#--}; shift ;;
         --source) [ $# -ge 2 ] || usage; source_file=$2; shift 2 ;;
         *) usage ;;
     esac
@@ -59,23 +67,45 @@ has_docker() { command -v docker >/dev/null; }
 has_address() { ip -4 -o address show | grep -qF " inet $1/"; }
 enough_disk() { [ "$(df -Pk /var/lib | awk 'NR==2 {print $4}')" -ge 10485760 ]; }
 
-# What this script has done before: none, installing (it stopped on the way) or installed.
+# What this script has done before. In the marker, "commit" is what is installed. While upgrading, "to" is where it
+# is going. "from" and "copy" say what the last upgrade left to go back to.
 marked() { [ -r "$marker" ] && sed -n "s/^$1=//p" "$marker"; }
 anything_there() { local t; for t in "${traces[@]}"; do [ ! -e "$t" ] || return 0; done; return 1; }
-state=none
+may_upgrade_from() { local c; for c in "${upgrades_from[@]}"; do [ "$c" != "$1" ] || return 0; done; return 1; }
+state=none was=''
 if anything_there; then
     if [ ! -r "$marker" ]; then state=foreign
-    elif [ "$(marked commit)" != "$commit" ]; then state=other
-    else state=$(marked state)
+    else
+        was=$(marked commit)
+        case $(marked state) in
+            installing) if [ "$was" = "$commit" ]; then state=installing; else state=other; fi ;;
+            installed)
+                if [ "$was" = "$commit" ]; then state=installed
+                elif may_upgrade_from "$was"; then state=old
+                else state=other
+                fi ;;
+            upgrading) if [ "$(marked to)" = "$commit" ]; then state=upgrading; else state=other; fi ;;
+            going-back) state=going-back ;;
+            *) state=unknown ;;
+        esac
     fi
 fi
 
+mark() { # STATE COMMIT [MORE LINES]
+    install -d -m 755 "${marker%/*}"
+    { printf '# Written by VaultServer/setup/pdmlite.sh.\ncommit=%s\nstate=%s\ndate=%s\n' "$2" "$1" "$(date -Is)"
+        [ $# -le 2 ] || printf '%s\n' "${@:3}"; } > "$marker.new"
+    mv "$marker.new" "$marker"
+    sync "$marker"
+}
 port_free() { [ -z "$(ss -Hltn "sport = :$port")" ]; }
-ours_running() { { [ "$state" = installing ] || [ "$state" = installed ]; } && systemctl is-active --quiet pdmlite.service; }
+ours_running() { [ "$state" != none ] && [ "$state" != foreign ] && systemctl is-active --quiet pdmlite.service; }
 free_or_ours() { port_free || ours_running; }
 right_source() { [ "$(git get-tar-commit-id < "$source_file")" = "$commit" ]; }
 
-health() { [ "$(curl -fsS --max-time 5 "http://$tail:$port/health")" = ok ]; }
+health() { [ "$(curl -fsS --max-time 5 "http://$tail:$port/health" 2>/dev/null)" = ok ]; }
+# A service that is "active" may still be unable to listen, so only an answer counts.
+wait_for_health() { local i; for i in $(seq 30); do ! health || return 0; sleep 1; done; return 1; }
 # Any answer at all counts, so only a refused or lost connection passes.
 silent_at_home() { ! curl -s --max-time 5 -o /dev/null "http://$home:$port/health"; }
 only_on_tailscale() { [ "$(ss -Hltn "sport = :$port" | awk '{print $4}')" = "$tail:$port" ]; }
@@ -118,42 +148,117 @@ preconditions() {
     case $state in
         none) result yes "there is no vault here" ;;
         installing) echo "note:    an earlier run stopped half way. --apply finishes it, and keeps what it made" ;;
+        upgrading) echo "note:    an upgrade stopped half way. --upgrade finishes it" ;;
     esac
+    if [ "$state" = old ] || [ "$state" = upgrading ]; then
+        result "$(yes_if grep -qx "PDM_VAULT=$vault" /etc/pdmlite.conf)" "the settings name the vault in $vault"
+    fi
     result "$(yes_if test -r "$source_file")" "the PDMLite source, $source_file, is here"
     [ ! -r "$source_file" ] || result "$(yes_if right_source)" "and is commit $commit"
 }
 
-case $state in
-    foreign) fail "something of PDMLite is here that this script did not make, such as a vault. Nothing was changed.
-Look in: ${traces[*]}" ;;
-    other) fail "this script installed another commit, $(marked commit). Nothing was changed.
-To upgrade, use PDMLite's own install.sh: see pdmlite/README.md" ;;
-    none | installing | installed) ;;
-    *) fail "$marker can't be understood. Nothing was changed" ;;
-esac
-
-if [ "$state" = installed ]; then
-    echo "PDMLite $commit is installed. Only checking: the installer is not run again."
-    works
+pihole_checked() {
     if pihole_listens; then
         result "$(yes_if pihole_works)" "Pi-hole answers and blocks"
     else
         echo "note:    Pi-hole isn't listening on $home, so it was not checked"
     fi
-    echo "Nothing was changed."
-    [ "$problems" -eq 0 ] || { [ "$apply" = yes ] && exit 1; exit 3; }
+}
+
+sign_in_hint() {
+    echo "To sign in from a computer, set the username and password once:  sudo pdmlite password-set NAME"
+    echo "Scripts and agents get a key instead, shown once:                sudo pdmlite key-add NAME"
+}
+
+copy_complete() { [ -n "$1" ] && [ -s "$1/vault.db" ] && [ -x "$1/pdm" ] && [ -x "$1/pdm-server" ]; }
+
+# The database and the programs, with the server stopped, each compared with what it was copied from.
+copy_old() { # FOLDER
+    local new=$1.partial file
+    install -d -m 700 "$copies" && rm -rf "$new" && mkdir "$new" &&
+        cp -p "$vault"/vault.db* /usr/local/bin/pdm /usr/local/bin/pdm-server "$new/" || return
+    for file in "$vault"/vault.db* /usr/local/bin/pdm /usr/local/bin/pdm-server; do
+        cmp -s "$file" "$new/${file##*/}" || return
+    done
+    sync "$new"/* "$new" && mv "$new" "$1" && sync "$copies" && copy_complete "$1"
+}
+
+go_back() {
+    local back current copy aside
+    [ "$(id -u)" -eq 0 ] || fail "--go-back needs sudo"
+    case $state in
+        upgrading) back=$was current=$(marked to) ;;
+        *) back=$(marked from) current=$was ;;
+    esac
+    copy=$(marked copy)
+    [ "$state" != none ] && [ "$state" != foreign ] && [ -n "$back" ] && [ -n "$copy" ] ||
+        fail "there is no upgrade to go back from. Nothing was changed"
+    copy_complete "$copy" || fail "the copy from before the upgrade, $copy, isn't complete. Nothing was changed"
+
+    mark going-back "$current" "from=$back" "copy=$copy"
+    systemctl stop pdmlite.service
+    # Moved aside, never deleted: what was done since the upgrade is only in there.
+    aside=$(mktemp -d "$copies/after-XXXXXX")
+    if compgen -G "$vault/vault.db*" >/dev/null; then mv "$vault"/vault.db* "$aside/"; fi
+    cp -p "$copy"/vault.db* "$vault/"
+    install -m 755 "$copy/pdm" "$copy/pdm-server" /usr/local/bin/
+    sync "$vault"/vault.db* /usr/local/bin/pdm /usr/local/bin/pdm-server
+    systemctl reset-failed pdmlite.service 2>/dev/null || true
+    systemctl start pdmlite.service
+    wait_for_health || true
+    works
+    pihole_checked
+    [ "$problems" -eq 0 ] || fail "not everything is as it should be. See MISSING above and: journalctl -u pdmlite
+Running --go-back again tries once more"
+    mark installed "$back"
+    echo
+    echo "Done. PDMLite $back is back, with the database from before the upgrade."
+    echo "The database as it was after the upgrade is kept in $aside."
+}
+
+if [ "$mode" = go-back ]; then
+    go_back
     exit 0
 fi
 
-if [ "$apply" = no ]; then
-    preconditions
-    has_docker || result no "Docker (--apply installs it)"
-    result no "PDMLite is installed"
+case $state in
+    foreign) fail "something of PDMLite is here that this script did not make, such as a vault. Nothing was changed.
+Look in: ${traces[*]}" ;;
+    other) fail "this script has another commit here, $was, that it can't take to $commit.
+It never goes back to an older one. Nothing was changed" ;;
+    going-back) fail "going back stopped half way. Finish it first: --go-back. Nothing was changed" ;;
+    none | installing | installed | old | upgrading) ;;
+    *) fail "$marker can't be understood. Nothing was changed" ;;
+esac
+case $mode:$state in
+    upgrade:none | upgrade:installing) fail "there is nothing to upgrade. Install with --apply. Nothing was changed" ;;
+    apply:old | apply:upgrading) fail "commit $was is installed. To take it to $commit: --upgrade. Nothing was changed" ;;
+esac
+
+if [ "$state" = installed ]; then
+    echo "PDMLite $commit is installed. Only checking: the installer is not run again."
+    works
+    pihole_checked
+    echo "Nothing was changed."
+    [ "$problems" -eq 0 ] || { [ "$mode" != check ] && exit 1; exit 3; }
+    exit 0
+fi
+
+if [ "$mode" = check ]; then
+    if [ "$state" = old ]; then
+        echo "PDMLite $was is installed. --upgrade takes it to $commit."
+        works
+        pihole_checked
+    else
+        preconditions
+        has_docker || result no "Docker (--apply installs it)"
+        result no "PDMLite $commit is installed"
+    fi
     echo "Nothing was changed."
     exit 3
 fi
 
-[ "$(id -u)" -eq 0 ] || fail "--apply needs sudo"
+[ "$(id -u)" -eq 0 ] || fail "--$mode needs sudo"
 preconditions
 [ "$problems" -eq 0 ] || fail "see MISSING above. Nothing was changed"
 
@@ -188,6 +293,8 @@ guard_before=$(guard_state || true)
 pihole_before=no
 if pihole_listens && pihole_works; then pihole_before=yes; fi
 
+# A run that was killed leaves its folder.
+rm -rf /var/tmp/pdmlite-build.*
 work=$(mktemp -d /var/tmp/pdmlite-build.XXXXXX)
 had_image=no
 if docker image inspect "$image" >/dev/null 2>&1; then had_image=yes; fi
@@ -216,22 +323,40 @@ docker run --rm --dns 9.9.9.9 --dns 149.112.112.112 --cpus "$cpus" --memory 8g -
     cargo build --release --locked -p pdm -p pdm-server ||
     fail "the build failed. PDMLite was not touched"
 
-mark() { # STATE
-    install -d -m 755 "${marker%/*}"
-    printf '# Written by VaultServer/setup/pdmlite.sh.\ncommit=%s\nstate=%s\ndate=%s\n' "$commit" "$1" "$(date -Is)" > "$marker.new"
-    mv "$marker.new" "$marker"
-}
-# Before the installer, so that a run that stops on the way can be finished by running this again.
-mark installing
-echo "Running PDMLite's deploy/install.sh."
-bash "$work/src/deploy/install.sh" --listen "$tail:$port" ||
-    fail "PDMLite's installer failed. See above. Running this again tries once more"
-state=installed
+if [ "$mode" = apply ]; then
+    # Before the installer, so that a run that stops on the way can be finished by running this again.
+    mark installing "$commit"
+    echo "Running PDMLite's deploy/install.sh."
+    bash "$work/src/deploy/install.sh" --listen "$tail:$port" ||
+        fail "PDMLite's installer failed. See above. Running this again tries once more"
+    state=installed
+    wait_for_health || true
+else
+    if [ "$state" = old ]; then
+        copy=$copies/${was:0:7}-$(date -u +%Y-%m-%dT%H%M%SZ)
+        echo "Copying the database and the old programs to $copy"
+        systemctl stop pdmlite.service
+        if ! copy_old "$copy"; then
+            systemctl start pdmlite.service
+            fail "the copy before the upgrade could not be made. Nothing was changed"
+        fi
+        mark upgrading "$was" "to=$commit" "copy=$copy"
+    else
+        copy=$(marked copy)
+        copy_complete "$copy" || fail "the copy from before the upgrade, $copy, isn't complete. Nothing was changed"
+    fi
+    way_back="To try again:  sudo bash $here/pdmlite.sh --upgrade
+To go back to $was, with the database as it was before this upgrade:  sudo bash $here/pdmlite.sh --go-back
+The copy is in $copy. See also: journalctl -u pdmlite"
+    echo "Running PDMLite's deploy/install.sh."
+    # Without settings, so that it keeps the ones it has.
+    bash "$work/src/deploy/install.sh" || fail "PDMLite's installer failed. See above.
+$way_back"
+    state=installed
+    wait_for_health || fail "THE NEW SERVER IS NOT ANSWERING. The vault can't be used until this is put right.
+$way_back"
+fi
 
-for _ in $(seq 30); do
-    if health; then break; fi
-    sleep 1
-done
 works
 if [ "$pihole_before" = yes ]; then
     result "$(yes_if pihole_works)" "Pi-hole still answers and blocks"
@@ -243,9 +368,16 @@ result "$(yes_if test "$(tailscale_state)" = "$tailscale_before")" "Tailscale is
 result "$(yes_if test "$(guard_state || true)" = "$guard_before")" "the user agent's firewall table is as before"
 result "$(yes_if test "$(dns_state)" = "$dns_before")" "the Dell's own DNS settings are unchanged"
 result "$(yes_if getent ahostsv4 "$normal_name")" "and the Dell still resolves names"
-[ "$problems" -eq 0 ] || fail "not everything is as it should be. See MISSING above and: journalctl -u pdmlite"
-mark installed
-
-echo
-echo "Done. A new, empty vault is on http://$tail:$port. Backups are not connected: put only throwaway files in it."
-echo "Make a key for each computer, and save it in Dashlane. It is shown once:  sudo pdmlite key-add MAIN-PC"
+if [ "$mode" = upgrade ]; then
+    [ "$problems" -eq 0 ] || fail "not everything is as it should be. See MISSING above.
+$way_back"
+    mark installed "$commit" "from=$was" "copy=$copy"
+    echo
+    echo "Done. PDMLite $commit is on http://$tail:$port."
+else
+    [ "$problems" -eq 0 ] || fail "not everything is as it should be. See MISSING above and: journalctl -u pdmlite"
+    mark installed "$commit"
+    echo
+    echo "Done. A new, empty vault is on http://$tail:$port. Backups are not connected: put only throwaway files in it."
+fi
+sign_in_hint

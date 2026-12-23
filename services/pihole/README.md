@@ -104,9 +104,9 @@ ssh -t krist@vault "sudo install -m 600 VaultServer/setup/dell-own-dns.yaml /etc
 
 Press Enter to keep it. Without that, it goes back by itself. `resolvectl status` should then show Quad9 for `enp0s31f6`.
 
-## 3. Through Tailscale
+## Through Tailscale
 
-This gives blocking to your own devices, also away from home.
+Not done. This gives blocking to your own devices, also away from home.
 
 1. The Dell and the Pi must not take their DNS from Tailscale, or they depend on Pi-hole again. On each:
    `sudo tailscale set --accept-dns=false`. They then no longer know Tailscale's names, such as `raspi`, only addresses.
@@ -118,12 +118,8 @@ Pi-hole, Tailscale devices will probably all appear as one address. Home devices
 
 ## Watching it
 
-Add these in Uptime Kuma on the Pi. Not tried.
-
-| Monitor | Type | Settings | Tells you |
-| --- | --- | --- | --- |
-| Pi-hole DNS | DNS | Host `example.com`, record A, resolver `192.168.0.110`, port 53 | Lookups through Pi-hole fail |
-| Pi-hole page | HTTP | `http://100.109.203.88:8080/admin/` | Pi-hole or Tailscale on the Dell is down |
+The Pi only watches. The monitors, for Pi-hole too, are listed in
+[VaultAssist's CLAUDE.md](https://github.com/kkstr/VaultAssist/blob/main/CLAUDE.md).
 
 ## Updating
 

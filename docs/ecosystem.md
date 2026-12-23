@@ -11,9 +11,8 @@ what to build in it.
 **To change this file,** edit the master, `docs/ecosystem.md` in VaultServer. Then copy it over the `CLAUDE.md` in the
 folder that holds the repositories. That folder isn't a repository, so a change made only there gets lost.
 
-Written 2026-12-23 from the project's notes and chat. The same day, the Dell was recorded read-only from the machine, and SSH
-from the main PC to the Dell and the Pi was confirmed working. **(proposed)** marks Claude's suggestions that k hasn't
-confirmed. Never present those as k's decisions.
+Last brought up to date 2026-12-24. **(proposed)** marks Claude's suggestions that k hasn't confirmed. Never present those as
+k's decisions.
 
 ## Folders
 
@@ -41,7 +40,7 @@ parent folder on the main PC
 | System | Windows, WSL2, SOLIDWORKS 2026 student version | Ubuntu Server 26.04.1 | Debian 13 (trixie) |
 | Power | Sleeps when not needed | Always on | Always on |
 | Reach it | k sits at it | `ssh krist@vault` | `ssh krist@raspi` |
-| Works today | PDMLite server in WSL, add-in installed, Claude Code | SSH, Tailscale, Docker, Pi-hole for the whole house, Claude Code installed | SSH, Tailscale, Uptime Kuma, email alerts, Claude Code installed |
+| Works today | The real vault (PDMLite server in WSL) and add-in, both older than `main`; Claude Code | SSH, Tailscale, Docker, Pi-hole for the whole house, Claude Code installed | SSH, Tailscale, Uptime Kuma, email alerts, Claude Code installed |
 | Not there yet | CAD worker, local AI jobs | PDMLite (an install script is written, not run); backups; n8n; agents | A check on the vault itself |
 
 ## How they work together
@@ -66,7 +65,7 @@ flowchart TB
     HELP <-->|"check-in, check-out, download"| API
     AUTO -.->|"wakes the PC, queues jobs"| WORK
     DATA -->|"nightly"| BAK
-    KUMA -->|"is it up?"| API
+    KUMA -.->|"later: is it up?"| API
     KUMA -->|"email alerts"| K
     K --> SW
     K --> AUTO
@@ -78,7 +77,7 @@ flowchart TB
 | Add-in, helper, Explorer folder | Dell, port 7300 | HTTP over Tailscale, which encrypts it | One read-write key per computer |
 | Browser | Dell, port 7300 | Same | Read-only key. The page only views |
 | Agents on the Dell | Vault API | Through MCP servers | Own read-only key (proposed). Never the files or database directly |
-| Pi | Dell, ports 22 and 7300 | Uptime Kuma checks | None needed. `/health` works without a key |
+| Pi | Dell, port 22, and 7300 once PDMLite is there | Uptime Kuma checks | None needed. `/health` works without a key |
 | Pi | Dell, ports 53 and 8080 | Uptime Kuma checks of Pi-hole (proposed) | None needed |
 | Main PC | Dell and Pi | SSH | SSH passwords are off. Tailscale SSH is on for both: by name, the login goes through it without k's key. At home addresses, k's key is used |
 | Dell | Main PC | Wake-on-LAN, then the PC's worker collects its jobs from the queue (proposed) | No SSH login from the Dell to the main PC (proposed) |
@@ -86,9 +85,9 @@ flowchart TB
 **If one stops**
 
 - **Pi:** the vault keeps working, but nobody is told when something breaks.
-- **Dell:** files that are checked out stay editable and are checked in later. The Pi sends an email. **Names in the
-  house stop working** for devices that only know Pi-hole, until the modem is set back to DHCP (see
-  `services/pihole/README.md` in VaultServer). The Dell and the Pi ask Quad9 themselves, so the email still goes.
+- **Dell:** files that are checked out stay editable and are checked in later. The Pi is there to send an email, though its monitor on the Dell
+  isn't confirmed. **Names in the house stop working** for devices that only know Pi-hole, until the modem is set back to
+  DHCP (see `services/pihole/README.md` in VaultServer). The Dell and the Pi ask Quad9 themselves, so the email still goes.
 - **Main PC:** the vault and agents carry on. CAD jobs wait.
 - **Home internet or power:** the Pi can't send its email either, so silence doesn't prove that all is well.
 
@@ -96,45 +95,22 @@ flowchart TB
 
 [The whiteboard](https://claude.ai/artifact/LzjaE1Y1kanDd2Ms8CayGj) is k's single version of the architecture. If a design
 change affects it, update it, `PDMLite/docs/architecture.md` and this file together. If you can't open it, say so and tell k
-what to change on it. Keep the five-stage workflow as it is, because k turned down extra stages. This is what it shows:
+what to change on it. Keep the five-stage workflow as it is, because k turned down extra stages.
 
-**1. PDMLite's five build stages.** All have a first version.
+It also shows things that are charted in PDMLite and not repeated here. `PDMLite/docs/architecture.md` has the five build
+stages (all have a first version), check-in, and the server hardware, bought and planned. `PDMLite/docs/spec.md` has the
+file states.
 
-```mermaid
-flowchart LR
-    S1["1. SOLIDWORKS trial"] --> S2["2. Vault core"] --> S3["3. Workflow, revisions, cards"] --> S4["4. Web page"] --> S5["5. SOLIDWORKS add-in"]
-```
-
-**2. File workflow.** Only a full release moves the revision on. The first is revision 0. Released files can't be checked out.
-
-```mermaid
-stateDiagram-v2
-    state "In Work" as InWork
-    state "Minor Edit" as MinorEdit
-    InWork --> Released: release, revision set
-    Released --> InWork: start a new revision
-    Released --> MinorEdit: small fix needed
-    MinorEdit --> Released: done, same revision
-    Released --> Obsolete: retire
-    Obsolete --> Released: reinstate
-```
-
-**3. Check-in.** Read properties and references, warn about missing ones, upload, compare the checksum, and only then record the
-version and let go of the lock. A power cut or bad upload never damages a saved version.
-
-**4. Whole home setup.** The Dell runs things and the RTX 5080 PC does the heavy work:
+**Whole home setup.** The Dell runs things and the RTX 5080 PC does the heavy work:
 
 1. k or a schedule starts a job in n8n, and Claude Code on the Dell plans it.
 2. If it needs SOLIDWORKS or local AI, the Dell wakes the main PC. The PC must be asleep or hibernating, not shut down.
 3. CAD jobs run one at a time on copies, with k signed in to Windows. Ollama does simple bulk work. GPU jobs pause for gaming.
 4. Scripts check the result, such as mass, holes, bends and properties. k approves any release, delete or send.
 
-**5. Hardware.** The Dell and a 16-port switch are bought. A 12U open rack, a second SSD to mirror the first and the USB drive are
-planned. There is no NAS. The house UPS stands in for a rack UPS while testing.
-
 ## Build order across the machines (proposed)
 
-PDMLite's own stages come first and are above. This is the order for joining the machines up.
+PDMLite's own stages come first. This is the order for joining the machines up.
 
 | Step | Where | Done when |
 | --- | --- | --- |
@@ -153,7 +129,12 @@ k decided that backups can wait. Until step 5 the vault is the only copy, so k k
 - **Ask k first** before deleting, sending, ordering, pushing code, or changing a machine that holds real data.
 - **Admin commands:** never ask for, store or type the `sudo` password, and don't set up passwordless `sudo`. Write a script, and k
   reads and runs it (proposed).
-- **Unattended agents** on the Dell and the Pi run as the user `agent`, without `sudo` or Tailscale, and never as `krist`.
+- **Merging:** k has delegated reviewing, merging and pulling in the three repositories to the coordinating Claude session
+  (2026-12-23). Subagents don't merge. Asking k first still applies to deleting, sending, ordering and changing machines that
+  hold real data.
+- **The modem and `sudo`:** changes to the modem, and anything that needs `sudo`, are k's to approve or run.
+- **The Pi only monitors** (k, 2026-12-23): no Pi-hole, agents or tests on it.
+- **Unattended agents** run on the Dell as the user `agent`, without `sudo` or Tailscale, and never as `krist`.
 - **Secrets** never go into Git, prompts or logs: passwords, vault keys, private SSH keys, the Gmail app password, Kuma push
   addresses, the restic password and licence keys. k keeps them in Dashlane. A repository only lists their names.
 - **CAD files and vault data** never go into Git. Test on new parts or throwaway copies, because the student version watermarks
@@ -161,7 +142,6 @@ k decided that backups can wait. Until step 5 the vault is the only copy, so k k
 - **No employer or customer files**, names or vault details anywhere here without written approval.
 - **Student licence:** personal learning only. Paid work needs another SOLIDWORKS licence.
 - **Network:** no ports opened on the router. Away from home, use Tailscale.
-- **Testing on the Pi:** k has said that code may be run and tested on it.
 - **Released files** are always read-only to agents.
 - **Anything that opens or edits a SOLIDWORKS file** runs on the main PC. The Dell treats those files as opaque.
 - **Don't run `PDMLite/deploy/test.sh` on any of these machines.** It wipes the vault.

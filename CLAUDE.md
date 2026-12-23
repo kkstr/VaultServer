@@ -8,38 +8,12 @@ rules for every machine, and how the Dell, the main PC and the Pi work together.
 
 **Despite the name, no CAD files or vault data belong here.** They live in the vault and its backups.
 
-**Current stage: the machine is recorded, and Pi-hole runs on it. PDMLite does not yet.** `setup/pdmlite.sh` is written to
-install it with a throwaway vault, and has not been run on the Dell. k set up the Dell by hand. `RESTORE.md` says how to do
-it again, and it has not been tried as a rebuild. Docker and Pi-hole were installed on 2026-12-23 with `setup/pihole.sh`.
+**Current stage (2026-12-24): Pi-hole runs on the Dell. PDMLite is not installed.** `setup/pdmlite.sh` is written to install it
+with a throwaway vault, and has not been run on the Dell. k set up the Dell by hand. `RESTORE.md` says how to do it again,
+and it has not been tried as a rebuild. [README.md](README.md) records the machine as last seen. Check it before relying on it.
 
-## The Dell as last seen (2026-12-23)
-
-Seen on the machine, read-only and without `sudo`. `setup/record-machine.sh` prints it again. Check it before relying on it.
-
-| | |
-| --- | --- |
-| Hardware | OptiPlex 5000 SFF, i5-12500T (12 threads), 16 GB memory, one 256 GB NVMe drive. k says Dell's published size doesn't match this unit |
-| System | Ubuntu Server 26.04.1, kernel 7.0.0-56, host name `vault`, user `krist` with `sudo`, Secure Boot on, Australia/Sydney |
-| Disk | The root volume is 253 GB of the 256 GB drive, with nothing left in the volume group: 8 GB used, 213 GB free. Not encrypted |
-| Users | `root`, `krist` and `agent` (for unattended agents, no `sudo`) have a login shell. There is no user `optiplex` |
-| Addresses | `192.168.0.110` at home, by DHCP, reserved on the modem. `100.109.203.88` on Tailscale |
-| Its own DNS | Quad9, not the router's, set by `/etc/netplan/90-own-dns.yaml` (2026-12-23). Still so after a restart on 2026-12-24 |
-| Network ports | `enp0s31f6`, wired, in use. Wi-Fi `wlp0s20f3` is there and down |
-| SSH | Keys only, set in `/etc/ssh/sshd_config.d/00-keys-only.conf`. At home it offered only key login |
-| Tailscale | 1.106.6, updates itself, key expiry off. Tailscale SSH is on, so Tailscale logins don't use the SSH key |
-| Firewall | `ufw` is turned off |
-| Updates | Automatic security updates on, without automatic restart. None waiting |
-| Claude Code | 2.1.357, installed for `krist` |
-| Docker | Installed, running Pi-hole |
-| PDMLite, n8n, Rust | Not installed |
-
-**The modem** (Telstra Smart Modem 4) hands out this Pi-hole to the whole house, and its IPv6 for the home network is off
-(2026-12-24), so the names in the house depend on the Dell. Say so before anything that restarts the Dell or Docker. See
-[services/pihole/README.md](services/pihole/README.md).
-
-**Not confirmed:** whether the modem has any port opened, what the SSH settings in effect are
-(`50-cloud-init.conf` and `sshd -T` need `sudo`), which firewall rules are loaded, the drive's health, what the BIOS does when
-power comes back, and whether Wi-Fi is set up.
+**The modem** hands out this Pi-hole to the whole house, so the names in the house depend on the Dell. Say so before anything
+that restarts the Dell or Docker. See [services/pihole/README.md](services/pihole/README.md).
 
 ## What k has decided
 
@@ -54,39 +28,19 @@ power comes back, and whether Wi-Fi is set up.
 
 Everything else below is Claude's proposal.
 
-## Planned layout
-
-```text
-VaultServer/
-├─ CLAUDE.md         this file
-├─ README.md         what the Dell does, its addresses and ports
-├─ RESTORE.md        rebuild from a blank drive, then restore the data
-├─ CHANGELOG.md      what changed on the machine, when and why
-├─ docs/ecosystem.md how all the machines work together (master copy)
-├─ setup/            scripts for the user, SSH, Tailscale, disk and updates
-├─ pdmlite/          which PDMLite commit runs, and its settings
-├─ services/         one Docker Compose folder per service: pihole, later n8n
-├─ backup/           the USB drive's mount, and how to set up the cloud copy
-└─ .env.example      names of the secrets needed, with no values
-```
-
 ## What to build, in order
+
+`setup/`, `services/`, `pdmlite/`, `RESTORE.md` and `CHANGELOG.md` are there. Still to come: `services/n8n/`, and `backup/` for
+the USB drive's mount and the cloud copy.
 
 ### 1. Record the machine
 
-- Look at it with read-only commands and correct the table above.
-- Add a `.gitignore` for `.env` files, keys, databases and CAD files before anything else is committed.
-- Write `setup/` scripts that are safe to run twice, and `RESTORE.md`. Say in `RESTORE.md` which steps have been tried.
-- **Done when** someone could rebuild the Dell, without data, from this repository and Dashlane alone.
+- **Done when** someone could rebuild the Dell, without data, from this repository and Dashlane alone. `RESTORE.md` is written
+  and not tried.
 
 ### Alongside: Pi-hole
 
-- Installed by k on 2026-12-23. The whole house uses it since 2026-12-24. See
-  [services/pihole/README.md](services/pihole/README.md).
-- It listens on the home and Tailscale addresses only, and leaves the Dell's own DNS alone.
-- It can't block YouTube's ads, and a device with its own encrypted DNS, a VPN or iCloud Private Relay skips it.
-- **Done:** after k restarted the Dell on 2026-12-24, it blocked again within a minute, asked from the main PC on both
-  addresses.
+Installed, and used by the whole house. [services/pihole/README.md](services/pihole/README.md) has the rest.
 
 ### 2. Install PDMLite
 
@@ -95,12 +49,9 @@ VaultServer/
 guide here.
 
 - Start with a throwaway vault and new test parts. Backups are not connected.
-- **Test a restart on the Dell.** `pdmlite.service` keeps trying until the Tailscale address is there. GitHub tests the script
-  with a stand-in, not with PDMLite, so this has never been tried. If the server doesn't come back, fix it in PDMLite if anyone
-  using `--listen` would hit it, and otherwise with a systemd drop-in kept in `pdmlite/`.
-- Make one key per computer with `sudo pdmlite key-add NAME`. It prints the key once. k runs it and saves the key, not Claude.
-- Afterwards, record the running commit in `pdmlite/README.md`.
-- **Done when** `http://vault:7300/health` answers from the main PC, also after a restart. Then tell k that the Pi can watch it.
+- k makes the keys, not Claude, because each is printed once.
+- **Done when** `http://vault:7300/health` answers from the main PC, also after a restart. Then record the running commit, and
+  tell k that the Pi can watch it.
 
 ### 3. Move the vault from the main PC
 

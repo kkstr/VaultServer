@@ -40,8 +40,8 @@ parent folder on the main PC
 | System | Windows, WSL2, SOLIDWORKS 2026 student version | Ubuntu Server 26.04.1 | Debian 13 (trixie) |
 | Power | Sleeps when not needed | Always on | Always on |
 | Reach it | k sits at it | `ssh krist@vault` | `ssh krist@raspi` |
-| Works today | The real vault (PDMLite server in WSL) and add-in, both older than `main`; Claude Code | SSH, Tailscale, Docker, Pi-hole for the whole house, Claude Code installed | SSH, Tailscale, Uptime Kuma, email alerts, Claude Code installed |
-| Not there yet | CAD worker, local AI jobs | PDMLite (an install script is written, not run); backups; n8n; agents | A check on the vault itself |
+| Works today | The real vault (PDMLite server in WSL) and add-in, both older than `main`; Claude Code | SSH, Tailscale, Docker, Pi-hole for the whole house, PDMLite with an empty throwaway vault, Claude Code installed | SSH, Tailscale, Uptime Kuma, email alerts, Claude Code installed |
+| Not there yet | CAD worker, local AI jobs | The real vault (still in WSL); backups; n8n; agents | A check on the vault itself |
 
 ## How they work together
 
@@ -77,7 +77,7 @@ flowchart TB
 | Add-in, helper, Explorer folder | Dell, port 7300 | HTTP over Tailscale, which encrypts it | One read-write key per computer |
 | Browser | Dell, port 7300 | Same | Read-only key. The page only views |
 | Agents on the Dell | Vault API | Through MCP servers | Own read-only key (proposed). Never the files or database directly |
-| Pi | Dell, port 22, and 7300 once PDMLite is there | Uptime Kuma checks | None needed. `/health` works without a key |
+| Pi | Dell, port 22, and 7300 (can be added now) | Uptime Kuma checks | None needed. `/health` works without a key |
 | Pi | Dell, ports 53 and 8080 | Uptime Kuma checks of Pi-hole (proposed) | None needed |
 | Main PC | Dell and Pi | SSH | SSH passwords are off. Tailscale SSH is on for both: by name, the login goes through it without k's key. At home addresses, k's key is used |
 | Dell | Main PC | Wake-on-LAN, then the PC's worker collects its jobs from the queue (proposed) | No SSH login from the Dell to the main PC (proposed) |

@@ -18,6 +18,10 @@ k restarted the Dell at 00:13. Seen from the main PC within a minute, with nothi
 `agent-guard` active, no failed units, Pi-hole answering and blocking on both addresses, its admin page up, the Dell still on
 Quad9, and `agent` still without Tailscale, Docker or `sudo` rights.
 
+Then k installed PDMLite with `setup/pdmlite.sh --apply`, finished at 00:35: commit `ad82777`, on `100.109.203.88:7300`, with
+a new, empty, throwaway vault. Backups are not connected. The script's check passed, and `/health` answered from the main PC.
+Not tried after a restart.
+
 ## 2026-12-23
 
 Set up by hand by k, before this repository recorded anything. Worked out afterwards from the machine and k's notes, so the

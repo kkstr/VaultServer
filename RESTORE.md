@@ -3,7 +3,7 @@
 **None of these steps has been tried.** k set the Dell up by hand, and this was written afterwards from what is on it. Each
 step is marked. When you try one, change its mark and fix what was wrong.
 
-There is no vault data yet, so there is nothing to restore after the rebuild. See step 10.
+The Dell's vault is empty and throwaway, so there is nothing to restore after the rebuild. See step 10.
 
 **You need:** this repository on the main PC, Dashlane, a USB stick with Ubuntu Server 26.04, and a screen and keyboard for
 the Dell. The names of the secrets are in [.env.example](.env.example).
@@ -130,13 +130,13 @@ As `krist`, without `sudo`, following [its setup guide](https://code.claude.com/
 curl -fsSL https://claude.ai/install.sh | bash
 ```
 
-## 10. PDMLite and the data (not tried)
+## 10. PDMLite and the data (not tried as part of a rebuild)
 
-PDMLite is not installed on the Dell yet. When it is: install it as in [pdmlite/README.md](pdmlite/README.md), after step 7
-because it listens on the Tailscale address. Then use "Restore, or move to another machine" in
+PDMLite has been on the Dell since 2026-12-24, installed with `setup/pdmlite.sh`, but not as part of a rebuild. Install it as
+in [pdmlite/README.md](pdmlite/README.md), after step 7 because it listens on the Tailscale address. Then use
+"Restore, or move to another machine" in
 [PDMLite's install guide](https://github.com/kkstr/PDMLite/blob/main/deploy/README.md). **Backups are not connected, so there
-is nothing to restore from, and a dead drive loses the vault.** The install script has only been run on a throwaway machine
-by GitHub, with a stand-in for PDMLite.
+is nothing to restore from, and a dead drive loses the vault.**
 
 ## 10b. Docker and Pi-hole (not tried on the Dell; tested on a throwaway machine by GitHub)
 

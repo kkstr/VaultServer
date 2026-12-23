@@ -1,0 +1,2 @@
+# Scripts and settings files run on Linux, so they keep Linux line endings on every checkout.
+*.sh text eol=lf

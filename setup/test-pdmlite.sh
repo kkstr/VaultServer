@@ -418,7 +418,8 @@ cut_off_and_use() {
     grep -qx 'state=upgrading' "$marker"
     # The machine starts again, with the old server, and someone uses it.
     sudo systemctl start pdmlite
-    answers
+    # Not answers(): the script's own check refuses while an upgrade is half way.
+    curl -fsS --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null "http://$tail:7300/health"
     echo "work-since-$1" | sudo tee -a /var/lib/pdmlite/vault/vault.db >/dev/null
     db_used=$(db_sum)
 }

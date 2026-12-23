@@ -130,8 +130,8 @@ mkdir -p "${dropin%/*}"
 cat > "$dropin" <<END
 # Written by VaultServer/setup/agent-user.sh. Closes Tailscale's control socket to the user "$user".
 [Service]
-ExecStartPost=-$(command -v chgrp) $user $socket_folder
-ExecStartPost=-$(command -v chmod) 0705 $socket_folder
+# One command, because systemd puts the folder's rights back before each command it runs.
+ExecStartPost=-/bin/sh -c 'chgrp $user $socket_folder && chmod 0705 $socket_folder'
 END
 systemctl daemon-reload
 systemctl enable --quiet agent-guard.service

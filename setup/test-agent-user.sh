@@ -55,6 +55,8 @@ as_agent curl -fsS -o /dev/null https://github.com
 
 step "And stays out when Tailscale restarts"
 sudo systemctl restart tailscaled
+stat -c '%a %U:%G %n' /run/tailscale
+[ "$(stat -c '%a %G' /run/tailscale)" = "705 agent" ]
 ip link show tailscale0 >/dev/null 2>&1 || sudo ip link add tailscale0 type dummy
 sudo ip address replace 100.99.99.1/24 dev tailscale0
 sudo ip link set tailscale0 up

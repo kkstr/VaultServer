@@ -13,7 +13,8 @@
 #
 # It never runs the installer over a vault that it did not start itself, and never removes a vault. Once the pinned
 # commit is installed, running it again only checks. --upgrade copies the database and the old programs aside first,
-# and checks the copy, before PDMLite's installer touches anything. It never goes back by itself.
+# and checks the copy, before PDMLite's installer touches anything. It never goes back by itself. If the installer fails
+# before it has replaced the programs, the old server is started again, because there is nothing to go back from.
 # It makes no access keys, and backups stay off. It restarts neither the machine nor a running Docker.
 # Exit status: 0 all is as it should be, 3 something is missing (check only), 1 refused or failed.
 set -euo pipefail
@@ -22,10 +23,11 @@ export PATH="$PATH:/usr/local/sbin:/usr/sbin:/sbin"
 umask 022
 
 # What gets installed. The tree is Git's checksum of every file in the commit. pdmlite/README.md records the same.
-commit=5d9a61585a1b82ba48d2f368e9b5581e17d5787b
-tree=7d723a7a09b9cdbdbd43760490c9431d3f38bca6
+# pdmlite/README.md, "Pinning another commit", lists what else changes with these three.
+commit=b2e2359a9b89c18005c378578b4f556c948ca192
+tree=11a74b647e2ef7468239cb00a05514dae316cfc9
 # The commits that --upgrade may start from. Only older ones belong here, so that it never goes back.
-upgrades_from=(ad82777b85e7f48765e19a16e6c5db845a467abd)
+upgrades_from=(ad82777b85e7f48765e19a16e6c5db845a467abd 5d9a61585a1b82ba48d2f368e9b5581e17d5787b)
 # Debian 13 is older than the Dell's Ubuntu, so what is built here runs there.
 image=rust:1.100.1-slim-trixie@sha256:bdf548b9314415469f081d13981d641e7720fb716ca288af2006993cdf8fd819
 
@@ -105,6 +107,12 @@ free_or_ours() { port_free || ours_running; }
 right_source() { [ "$(git get-tar-commit-id < "$source_file")" = "$commit" ]; }
 
 health() { [ "$(curl -fsS --max-time 5 "http://$tail:$port/health" 2>/dev/null)" = ok ]; }
+# Newer servers answer 503 when they can't write a file of 1 MiB, and remember that answer for a minute.
+cant_store() { [ "$(curl -s --max-time 5 -o /dev/null -w '%{http_code}' "http://$tail:$port/health")" = 503 ]; }
+store_note() {
+    ! cant_store || echo "note:    the server answers, but can't store anything (503). Look for a full or read-only disk:
+         df -h /var/lib/pdmlite    and    journalctl -u pdmlite"
+}
 # A service that is "active" may still be unable to listen, so only an answer counts.
 wait_for_health() { local _; for _ in $(seq 30); do ! health || return 0; sleep 1; done; return 1; }
 # Any answer at all counts, so only a refused or lost connection passes.
@@ -124,7 +132,8 @@ works() {
     result "$(yes_if systemctl is-active --quiet pdmlite.service)" "the server is running"
     result "$(yes_if systemctl is-enabled --quiet pdmlite.service)" "and starts with the machine"
     result "$(yes_if keeps_trying)" "and keeps trying if its address isn't there yet"
-    result "$(yes_if health)" "/health answers on http://$tail:$port"
+    result "$(yes_if health)" "/health answers ok on http://$tail:$port"
+    store_note
     result "$(yes_if silent_at_home)" "nothing answers on the home address, http://$home:$port"
     result "$(yes_if only_on_tailscale)" "port $port is open on the Tailscale address only"
     result "$(yes_if refused)" "a request without a key is refused"
@@ -184,6 +193,9 @@ copy_old() { # FOLDER
     sync "$new"/* "$new" && mv "$new" "$1" && sync "$copies" && copy_complete "$1"
 }
 
+# Whether two programs are, byte for byte, the ones in a folder.
+installed_are() { cmp -s "$1/pdm" /usr/local/bin/pdm && cmp -s "$1/pdm-server" /usr/local/bin/pdm-server; }
+
 go_back() {
     local back current copy aside
     [ "$(id -u)" -eq 0 ] || fail "--go-back needs sudo"
@@ -195,6 +207,22 @@ go_back() {
     [ "$state" != none ] && [ "$state" != foreign ] && [ -n "$back" ] && [ -n "$copy" ] ||
         fail "there is no upgrade to go back from. Nothing was changed"
     copy_complete "$copy" || fail "the copy from before the upgrade, $copy, isn't complete. Nothing was changed"
+
+    # An upgrade that stopped before the new programs were in place. The database is the old server's own, perhaps
+    # with work done since the copy, so it stays.
+    if [ "$state" = upgrading ] && installed_are "$copy"; then
+        systemctl reset-failed pdmlite.service 2>/dev/null || true
+        systemctl start pdmlite.service
+        wait_for_health || true
+        works
+        pihole_checked
+        [ "$problems" -eq 0 ] || fail "not everything is as it should be. See MISSING above and: journalctl -u pdmlite
+The database was not touched"
+        mark installed "$back"
+        echo
+        echo "Nothing to undo: the programs were never replaced. PDMLite $back is running, with its database as it is."
+        return
+    fi
 
     mark going-back "$current" "from=$back" "copy=$copy"
     systemctl stop pdmlite.service
@@ -346,6 +374,15 @@ if [ "$mode" = apply ]; then
     state=installed
     wait_for_health || true
 else
+    marker_before=''
+    if [ "$state" = upgrading ]; then
+        copy=$(marked copy)
+        copy_complete "$copy" || fail "the copy from before the upgrade, $copy, isn't complete. Nothing was changed"
+        # Still the old programs, so the old server may have run, and been used, since that copy. Make a new one.
+        ! installed_are "$copy" || state=old
+    else
+        marker_before=$(cat "$marker")
+    fi
     if [ "$state" = old ]; then
         copy=$copies/${was:0:7}-$(date -u +%Y-%m-%dT%H%M%SZ)
         echo "Copying the database and the old programs to $copy"
@@ -355,11 +392,9 @@ else
             fail "the copy before the upgrade could not be made. Nothing was changed"
         fi
         mark upgrading "$was" "to=$commit" "copy=$copy"
-    else
-        copy=$(marked copy)
-        copy_complete "$copy" || fail "the copy from before the upgrade, $copy, isn't complete. Nothing was changed"
     fi
-    way_back="To try again:  sudo bash $here/pdmlite.sh --upgrade
+    again="To try again:  sudo bash $here/pdmlite.sh --upgrade"
+    way_back="$again
 See also: journalctl -u pdmlite
 
 ONLY TO UNDO THE UPGRADE, not as a next step. This goes back to $was, with the database as it was before:
@@ -367,8 +402,41 @@ ONLY TO UNDO THE UPGRADE, not as a next step. This goes back to $was, with the d
 The copy it uses is in $copy."
     echo "Running PDMLite's deploy/install.sh."
     # Without settings, so that it keeps the ones it has.
-    bash "$work/src/deploy/install.sh" || fail "PDMLite's installer failed. See above.
+    if ! bash "$work/src/deploy/install.sh"; then
+        # The old programs still there, and not because the new ones are the same: the database hasn't been
+        # opened by anything new.
+        if installed_are "$copy" && ! installed_are "$work/src/target/release"; then
+            systemctl reset-failed pdmlite.service 2>/dev/null || true
+            systemctl start pdmlite.service || true
+            wait_for_health || fail "PDMLite's installer failed before it replaced the programs, and the old server
+$was is not answering. See above and: journalctl -u pdmlite
+$again"
+            # As it was, including what an earlier upgrade left to go back to.
+            if [ -n "$marker_before" ]; then
+                printf '%s\n' "$marker_before" > "$marker.new"
+                mv "$marker.new" "$marker"
+                sync "$marker"
+            else
+                mark installed "$was"
+            fi
+            fail "PDMLite's installer failed before it replaced the programs. See above.
+$was is running again, with its database. There is nothing to undo.
+$again"
+        fi
+        # The installer itself waits for /health, so it can fail with the new server in either condition.
+        if health; then
+            fail "PDMLite's installer failed. See above. The new server does answer, so the vault can be used.
 $way_back"
+        fi
+        if cant_store; then
+            fail "THE NEW SERVER CAN'T STORE ANYTHING. Look for a full or read-only disk (df -h /var/lib/pdmlite)
+before anything else: going back doesn't mend that. Then try again.
+$way_back"
+        fi
+        fail "PDMLite's installer failed. See above.
+THE NEW SERVER IS NOT ANSWERING. The vault can't be used until this is put right.
+$way_back"
+    fi
     state=installed
     wait_for_health || fail "THE NEW SERVER IS NOT ANSWERING. The vault can't be used until this is put right.
 $way_back"

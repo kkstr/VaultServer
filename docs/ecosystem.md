@@ -145,7 +145,7 @@ k decided that backups can wait. Until step 5 the vault is the only copy, so k k
   addresses, the restic password and licence keys. k keeps them in Dashlane. A repository only lists their names.
 - **CAD files and vault data** never go into Git. Test on new parts or throwaway copies, because the student version watermarks
   every file it saves, permanently.
-- **No employer or customer files**, names or vault details anywhere here without written approval.
+- **Only k's own files.** Nobody else's files, names or vault details anywhere here without written approval.
 - **Student licence:** personal learning only. Paid work needs another SOLIDWORKS licence.
 - **Network:** no ports opened on the router. Away from home, use Tailscale.
 - **Released files** are always read-only to agents.

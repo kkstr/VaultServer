@@ -6,12 +6,21 @@ The script, the choice of commit and the settings are Claude's proposal.
 
 | | |
 | --- | --- |
-| Pinned commit | `5d9a61585a1b82ba48d2f368e9b5581e17d5787b`, PDMLite's `main` on 2026-12-24, after its pull request #27. Build the add-in from the same commit |
-| Its tree (checksum of all its files) | `7d723a7a09b9cdbdbd43760490c9431d3f38bca6` |
+| Pinned commit | `9db09de603da25001606efd0a485e8c6b7c2ac94`, PDMLite's `main` on 2026-12-24, after its pull requests #29 and #30. **Not on the Dell yet.** Build the add-in from the same commit |
+| Its tree (checksum of all its files) | `0bcb558376a45542a6fa521a501bcf057c3ef120` |
 | Built with | `rust:1.100.1-slim-trixie`, pinned by checksum, in a container that is removed afterwards |
 
-To pin another commit, change `commit` and `tree` in the script and here. `git rev-parse COMMIT "COMMIT^{tree}"` prints both.
-For the script to upgrade from the commit before, add that one to `upgrades_from` in the script.
+### Pinning another commit
+
+`git rev-parse COMMIT "COMMIT^{tree}"` prints the two checksums. Then change:
+
+1. `commit` and `tree` in `setup/pdmlite.sh`.
+2. `upgrades_from` in the same script: add the commit that the Dell runs now.
+3. The two rows of the table above. The tests fail if they don't match the script.
+
+The copy commands under [Install](#install) read the commit from the script. The container image in the script has its own
+checksum, and only changes for another Rust. "Running commit" above, the README's table and the CHANGELOG say what is
+on the Dell, so they change after an upgrade, not with the pin.
 
 > **Backups are not connected. Put only throwaway files in this vault:** new test parts, or copies that you also keep
 > elsewhere. A dead drive loses all of it.
@@ -36,7 +45,8 @@ cd C:\Users\krist\Documents\VSC\VaultServer
 git pull
 $clone = "$env:TEMP\pdmlite-$(Get-Random)"
 git clone -q https://github.com/kkstr/PDMLite.git $clone
-git -C $clone -c core.autocrlf=false -c core.eol=lf archive -o "$clone\pdmlite-source.tar" 5d9a61585a1b82ba48d2f368e9b5581e17d5787b
+$commit = (Select-String '^commit=' setup\pdmlite.sh).Line.Substring(7)
+git -C $clone -c core.autocrlf=false -c core.eol=lf archive -o "$clone\pdmlite-source.tar" $commit
 ssh krist@vault "mkdir -p VaultServer"
 scp -r setup services krist@vault:VaultServer/
 scp "$clone\pdmlite-source.tar" krist@vault:VaultServer/
@@ -90,6 +100,9 @@ Then, logged in to the Dell:
 ```bash
 sudo bash ~/VaultServer/setup/pdmlite.sh
 ```
+
+From `9db09de` on, `/health` answers 503 when the server can't write a file of 1 MiB, as with a full or read-only disk, so
+the Pi's monitor reports that too.
 
 Without `--apply` the script only checks. It passed on 2026-12-24, and `/health` answered `ok` from the main PC. The Pi can
 now be given a monitor for `http://100.109.203.88:7300/health`; VaultAssist has the list.
@@ -177,6 +190,16 @@ It goes only from a commit listed in `upgrades_from`, installed by this script, 
 builds it while the old server keeps running. Then it stops the server, copies the database and the old programs to
 `/var/lib/vaultserver/pdmlite-before/`, checks the copy, and runs PDMLite's `install.sh`, which makes a copy of its own too.
 It ends with the same checks as an install. If it stops half way, run it again.
+
+PDMLite's installer now needs `curl` (the script checks for it) and fails by itself unless `/health` answers within about
+half a minute. What the script does then:
+
+| What happened | What is left | What to do |
+| --- | --- | --- |
+| It failed before replacing the programs | The old server is started again, and the script's record is as before | Put right what it says, and upgrade again. There is nothing to undo |
+| The new server doesn't answer | The new programs, and a database they may have changed | Upgrade again once the cause is gone, or undo it |
+| The new server answers 503: it can't store anything | The same | Free disk space first. Undoing it doesn't help |
+| The new server answers, and a job after it failed | The vault can be used | Look in the journal, then upgrade again |
 
 ### Undo the last upgrade
 

@@ -78,7 +78,8 @@ fn main() {
         let mut buffer = [0; 2048];
         let read = stream.read(&mut buffer).unwrap_or(0);
         let health = buffer[..read].starts_with(b"GET /health ");
-        let status = if health || std::env::var_os("OPEN").is_some() { "200 OK" } else { "401 Unauthorized" };
+        let full = false;
+        let status = if health && full { "503 Service Unavailable" } else if health || std::env::var_os("OPEN").is_some() { "200 OK" } else { "401 Unauthorized" };
         let _ = write!(stream, "HTTP/1.1 {status}\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok");
     }
 }
@@ -88,9 +89,25 @@ cat > "$s/deploy/install.sh" <<'INSTALL'
 # STAND-IN, not PDMLite's installer.
 set -euo pipefail
 if [ "${1-}" = --listen ]; then listen=$2; else . /etc/pdmlite.conf; listen=$PDM_LISTEN; fi
+command -v curl >/dev/null
+# As PDMLite's does: a failure while the server is stopped starts it again.
+stopped=''
+trap '[ -z "$stopped" ] || systemctl start pdmlite.service' EXIT
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 id pdmlite >/dev/null 2>&1 || useradd --system --home-dir /var/lib/pdmlite --shell /usr/sbin/nologin pdmlite
 install -d -o pdmlite -g pdmlite -m 750 /var/lib/pdmlite
+if [ -d /var/lib/pdmlite/vault ] && [ -x /usr/local/bin/pdm ]; then
+    stopped=yes
+    systemctl stop pdmlite.service
+fi
+# A power cut before the programs are replaced: the script is killed, and the server stays stopped.
+if [ -e /tmp/stand-in-interrupts-early ]; then
+    rm /tmp/stand-in-interrupts-early
+    stopped=''
+    kill -9 "$PPID"
+    exit 1
+fi
+[ ! -e /tmp/stand-in-fails-early ]
 install -m 755 "$here/../target/release/pdm" "$here/../target/release/pdm-server" /usr/local/bin/
 install -m 755 /bin/true /usr/local/bin/pdmlite
 install -d /usr/local/lib/pdmlite
@@ -115,6 +132,16 @@ UNIT
 systemctl daemon-reload
 systemctl enable --quiet pdmlite.service
 systemctl restart pdmlite.service
+stopped=''
+answers() {
+    for _ in {1..10}; do
+        [ "$(curl -fsS --max-time 5 "http://$listen/health" 2>/dev/null)" != ok ] || return 0
+        sleep 1
+    done
+    return 1
+}
+answers
+[ ! -e /tmp/stand-in-job-fails ]
 [ ! -e /tmp/stand-in-breaks-pihole ] || docker stop pihole >/dev/null
 # The script that runs this is killed, as by a power cut half way through.
 if [ -e /tmp/stand-in-interrupts ]; then
@@ -132,8 +159,14 @@ g commit -qm one
 g archive -o "$work/good.tar" HEAD
 commit=$(g rev-parse HEAD)
 tree=$(g rev-parse 'HEAD^{tree}')
-# A newer version. It changes the database when it starts, and can be made to fail after that.
+# A newer version. It changes the database when it starts, and can be made to fail after that, or to say that it
+# can't store anything. It leaves out the database library, so that every upgrade below builds in seconds: the first
+# install has already shown that the container can download and compile it.
 sed -i 's|^fn main() {$|&\n    migrate();|' "$s/crates/server/src/main.rs"
+sed -i 's|let full = false;|let full = std::path::Path::new("/etc/stand-in-cant-store").exists();|' "$s/crates/server/src/main.rs"
+sed -i '/^\[dependencies\]/,$d' "$s/crates/pdm/Cargo.toml"
+printf 'fn main() {\n    println!("newer");\n}\n' > "$s/crates/pdm/src/main.rs"
+(cd "$s" && cargo generate-lockfile -q)
 cat >> "$s/crates/server/src/main.rs" <<'RUST'
 fn migrate() {
     let path = std::env::var("PDM_VAULT").unwrap() + "/vault.db";
@@ -364,6 +397,66 @@ cmp "$marker" "$work/mark-old"
 [ "$(db_sum)" = "$db_old" ]
 [ "$(program_sum)" = "$program_old" ]
 answers
+
+step "The installer fails before it replaces the programs: the old server runs again, nothing to undo"
+touch /tmp/stand-in-fails-early
+exits 1 "$work/out" sudo bash "$upgrade" --upgrade
+cat "$work/out"
+grep -qF 'failed before it replaced the programs' "$work/out"
+grep -qF 'There is nothing to undo' "$work/out"
+fails grep -qF -- '--go-back' "$work/out"
+rm /tmp/stand-in-fails-early
+cmp "$marker" "$work/mark-old"
+[ "$(db_sum)" = "$db_old" ]
+[ "$(program_sum)" = "$program_old" ]
+answers
+
+step "Cut off before the programs are replaced, then used: the database used since is kept"
+cut_off_and_use() {
+    touch /tmp/stand-in-interrupts-early
+    fails sudo bash "$upgrade" --upgrade > "$work/out" 2>&1
+    grep -qx 'state=upgrading' "$marker"
+    # The machine starts again, with the old server, and someone uses it.
+    sudo systemctl start pdmlite
+    # Not answers(): the script's own check refuses while an upgrade is half way.
+    curl -fsS --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null "http://$tail:7300/health"
+    echo "work-since-$1" | sudo tee -a /var/lib/pdmlite/vault/vault.db >/dev/null
+    db_used=$(db_sum)
+}
+cut_off_and_use one
+sudo bash "$upgrade" --go-back > "$work/out"
+cat "$work/out"
+grep -qF 'Nothing to undo' "$work/out"
+grep -qx 'state=installed' "$marker"
+[ "$(marked commit)" = "$commit" ]
+[ "$(db_sum)" = "$db_used" ]
+# Upgrading again instead takes a new copy, so that going back later keeps that work.
+cut_off_and_use two
+first_copy=$(marked copy)
+sudo bash "$upgrade" --upgrade > "$work/out"
+cat "$work/out"
+[ "$(marked commit)" = "$new" ]
+[ "$(marked copy)" != "$first_copy" ]
+[ "$(sudo sha256sum "$(marked copy)/vault.db" | cut -d' ' -f1)" = "$db_used" ]
+sudo bash "$upgrade" --go-back > "$work/out"
+[ "$(db_sum)" = "$db_used" ]
+db_old=$db_used
+
+step "A new server that can't store anything, or an installer that fails although it answers: said plainly"
+for flag in /etc/stand-in-cant-store /tmp/stand-in-job-fails; do
+    sudo touch "$flag"
+    exits 1 "$work/out" sudo bash "$upgrade" --upgrade
+    cat "$work/out"
+    case $flag in
+        */stand-in-cant-store) grep -qF "THE NEW SERVER CAN'T STORE ANYTHING" "$work/out" ;;
+        *) grep -qF 'The new server does answer' "$work/out" ;;
+    esac
+    grep -qx 'state=upgrading' "$marker"
+    sudo rm "$flag"
+    sudo bash "$upgrade" --go-back > "$work/out"
+    [ "$(marked commit)" = "$commit" ]
+    [ "$(db_sum)" = "$db_old" ]
+done
 
 step "A new server that doesn't answer: said plainly, and going back works"
 sudo touch /etc/stand-in-unhealthy

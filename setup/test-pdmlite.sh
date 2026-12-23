@@ -263,12 +263,14 @@ done
 
 step "A vault without this script's mark, or from another commit, is refused"
 before=$(pid)
+sudo cp "$marker" "$work/mark"
 sudo sed -i 's/^commit=.*/commit=0000/' "$marker"
 refused_apply "this script installed another commit"
 sudo rm "$marker"
 refused_apply "that this script did not make"
 [ "$(pid)" = "$before" ]
 sudo test -e /var/lib/pdmlite/vault/made-by-the-first-run
+sudo install -m 644 "$work/mark" "$marker"
 
 step "Removing it, as pdmlite/README.md says"
 # shellcheck disable=SC2016 # The backticks are Markdown's, not a command.

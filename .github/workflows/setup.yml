@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - run: shellcheck setup/*.sh
+      - run: shellcheck setup/*.sh monitor/*.sh
       - name: Install Tailscale, not signed in, and an SSH server
         run: |
           curl -fsSL https://tailscale.com/install.sh | sh
@@ -65,3 +65,12 @@ jobs:
           sudo apt-get install -qy openssh-server expect bind9-dnsutils nftables curl
           sudo systemctl start ssh tailscaled
       - run: bash setup/test-pdmlite.sh
+
+  monitor:
+    # The same Ubuntu as the Dell. A stand-in takes the place of Gatus on the Pi.
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y -q expect curl
+      - run: bash setup/test-monitor.sh

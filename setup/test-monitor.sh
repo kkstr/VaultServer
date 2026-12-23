@@ -1,0 +1,226 @@
+#!/bin/bash
+# Tests monitor.sh and the scripts it installs, with a stand-in for Gatus and made-up sensors and drive. Only for a
+# throwaway machine: it installs packages and units.
+set -Eeuo pipefail
+[ "${GITHUB_ACTIONS-}" = true ] || { echo "only for GitHub's throwaway machines" >&2; exit 1; }
+trap 'echo "failed at line $LINENO: $BASH_COMMAND" >&2' ERR
+
+here=$(cd "$(dirname "$0")" && pwd)
+script=$here/monitor.sh
+work=$(mktemp -d)
+# The units see neither /tmp nor /home, so what stands in for the hardware goes here.
+fake=/var/lib/monitor-test
+token=$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')
+url=http://127.0.0.1:3002/api/v1/endpoints
+config=/etc/vaultserver/report.conf
+counts=/run/vaultserver-health/counts
+stamp=/var/lib/vaultserver/last-backup-good
+
+step() { printf '\n== %s\n' "$*"; }
+fails() { if "$@"; then echo "this should have failed: $*" >&2; return 1; fi; }
+has() { grep -F -- "$1" "$2" >/dev/null || { echo "not in $2: $1" >&2; cat "$2" >&2; return 1; }; }
+
+sudo mkdir -p "$fake/bin" "$fake/sys/class/hwmon/hwmon0"
+
+cat > "$work/gatus.py" <<'PY'
+import http.server, sys, urllib.parse
+token, log = sys.argv[1], sys.argv[2]
+class H(http.server.BaseHTTPRequestHandler):
+    def do_POST(self):
+        u = urllib.parse.urlsplit(self.path)
+        q = urllib.parse.parse_qs(u.query)
+        ok = self.headers.get('Authorization') == 'Bearer ' + token
+        with open(log, 'a') as f:
+            f.write('%s %s success=%s error=%s\n' % (200 if ok else 401, u.path.split('/')[-2], q['success'][0],
+                                                     q.get('error', [''])[0]))
+        self.send_response(200 if ok else 401)
+        self.end_headers()
+    def log_message(self, *a): pass
+http.server.HTTPServer(('127.0.0.1', 3002), H).serve_forever()
+PY
+gatus_log=$work/gatus.log
+start_gatus() {
+    python3 "$work/gatus.py" "$token" "$gatus_log" & gatus=$!
+    for _ in $(seq 50); do ! (: </dev/tcp/127.0.0.1/3002) 2>/dev/null || return 0; sleep 0.1; done
+    return 1
+}
+trap 'kill "${gatus:-0}" 2>/dev/null || true' EXIT
+start_gatus
+
+# Types the answers, as k would.
+apply() { # ADDRESS TOKEN [ARGUMENTS]
+    ADDRESS=$1 TOKEN=$2 expect -c '
+        set timeout 300
+        spawn -noecho sudo bash {*}$argv
+        expect {
+            "Address of the reports" { send -- "$env(ADDRESS)\r"; exp_continue }
+            "Token from the Pi" { send -- "$env(TOKEN)\r"; exp_continue }
+            eof
+        }
+        exit [lindex [wait] 3]
+    ' "$script" "${@:3}"
+}
+
+step "Checking changes nothing"
+rc=0; bash "$script" > "$work/out" || rc=$?
+[ "$rc" = 3 ]
+has 'Nothing was changed' "$work/out"
+[ ! -e /usr/local/lib/vaultserver ]
+
+step "Without a terminal, or with a wrong token: refused, and nothing is changed"
+fails sudo setsid -w bash "$script" --apply > "$work/out" 2>&1
+has 'ssh -t' "$work/out"
+fails apply "$url" not-a-token --apply > "$work/out"
+has 'the token is 48 characters' "$work/out"
+[ ! -e /usr/local/lib/vaultserver ] && [ ! -e /etc/vaultserver ]
+
+step "Install. The token is neither shown nor logged"
+sudo systemctl reset-failed
+apply "$url" "$token" --apply > "$work/out"
+cat "$work/out"
+has 'The first report was accepted' "$work/out"
+has 'Done.' "$work/out"
+fails grep -F "$token" "$work/out"
+sudo journalctl --no-pager > "$work/journal"
+fails grep -F "$token" "$work/journal" >/dev/null
+[ "$(sudo stat -c '%a %U' "$config")" = '600 root' ]
+has '200 _dell-health success=true' "$gatus_log"
+sudo bash "$script" > "$work/out"
+sudo bash "$script" --apply > "$work/out"
+has 'Done.' "$work/out"
+
+step "Made-up sensors and drive"
+sudo systemctl stop vaultserver-health.timer
+sudo mkdir -p /etc/systemd/system/vaultserver-health.service.d
+printf '%s\n' '[Unit]' 'StartLimitIntervalSec=0' '[Service]' \
+    "Environment=PATH=$fake/bin:/usr/sbin:/usr/bin HEALTH_SYS=$fake/sys HEALTH_REBOOT_FILE=$fake/reboot" \
+    "EnvironmentFile=-$fake/limits" |
+    sudo tee /etc/systemd/system/vaultserver-health.service.d/test.conf >/dev/null
+printf '#!/bin/sh\ncat %s/smart\n' "$fake" | sudo tee "$fake/bin/smartctl" >/dev/null
+sudo chmod 755 "$fake/bin/smartctl"
+echo coretemp | sudo tee "$fake/sys/class/hwmon/hwmon0/name" >/dev/null
+heat() { echo "$1" | sudo tee "$fake/sys/class/hwmon/hwmon0/temp1_input" >/dev/null; }
+drive() { # HEALTH WARNING TEMPERATURE SPARE USED ERRORS
+    printf '%s\n' "SMART overall-health self-assessment test result: $1" "Critical Warning:                   $2" \
+        "Temperature:                        $3 Celsius" "Available Spare:                    $4%" \
+        "Available Spare Threshold:          5%" "Percentage Used:                    $5%" \
+        "Media and Data Integrity Errors:    $6" | sudo tee "$fake/smart" >/dev/null
+}
+well() { heat 40000; drive PASSED 0x00 40 100 1 0; sudo rm -f /var/lib/monitor-test/limits /var/lib/monitor-test/reboot; }
+sudo systemctl daemon-reload
+run() { : > "$gatus_log"; sudo systemctl start vaultserver-health.service; cat "$gatus_log"; }
+
+well
+run
+has '200 _dell-health success=true error=' "$gatus_log"
+
+# A fault is only reported when it has been there three times in a row.
+alarms() { # REASON
+    run; has 'success=true' "$gatus_log"
+    run; has 'success=true' "$gatus_log"
+    run; has "success=false error=$1" "$gatus_log"
+    well
+    run; has 'success=true' "$gatus_log"
+}
+
+step "Each fault is reported after three checks, and clears"
+heat 91000; alarms 'CPU 91 C'
+drive 'FAILED!' 0x00 40 100 1 0; alarms 'drive health is not PASSED'
+drive PASSED 0x04 40 100 1 0; alarms 'drive warning 0x04'
+drive PASSED 0x00 75 100 1 0; alarms 'drive 75 C'
+drive PASSED 0x00 40 3 1 0; alarms 'drive spare blocks low'
+drive PASSED 0x00 40 100 95 0; alarms 'drive 95% worn'
+drive PASSED 0x00 40 100 1 '1,204'; alarms 'drive has 1204 media errors'
+echo 'Permission denied' | sudo tee "$fake/smart" >/dev/null; alarms "can't read the drive's health"
+printf 'HEALTH_DISK_LIMIT=0\nHEALTH_MOUNTS=/\n' | sudo tee "$fake/limits" >/dev/null; alarms '/ '
+fails sudo systemd-run --wait --unit=stand-in-broken false
+alarms 'failed: stand-in-broken.service'
+# The last "alarms" left the unit failed, so clear it.
+sudo systemctl reset-failed
+
+step "A pending restart is only a note, and a long reason is cut to 100 characters"
+sudo systemctl reset-failed
+well
+sudo touch "$fake/reboot"
+run; has 'success=true' "$gatus_log"
+sudo journalctl -u vaultserver-health --no-pager -n 20 > "$work/journal"
+has 'waiting for a restart' "$work/journal"
+well
+heat 99000; drive 'FAILED!' 0x04 80 1 99 123456
+run; run; run
+[ "$(sed -n 's/.*error=//p' "$gatus_log" | awk '{print length($0)}')" = 100 ]
+well
+
+step "A damaged state file, and a power cut while writing it"
+printf 'garbage\n\0\0\0cpu 99999999999999999999\ncpu x[$(id)]\n' | sudo tee "$counts" >/dev/null
+sudo truncate -s 3 "$counts"
+echo 'cpu 2' | sudo tee "$counts.new" >/dev/null
+heat 91000
+run; has 'success=true' "$gatus_log"
+run; run; has 'success=false error=CPU 91 C' "$gatus_log"
+well
+
+step "The Pi unreachable, or refusing the token: the run fails and says why"
+run
+kill "$gatus"; wait "$gatus" || true
+fails sudo systemctl start vaultserver-health.service
+sudo journalctl -u vaultserver-health --no-pager -n 20 > "$work/journal"
+has 'could not report _dell-health: answer 000' "$work/journal"
+start_gatus
+sudo systemctl reset-failed
+apply "$url" "$(printf '0%.0s' {1..48})" --apply --new-token > "$work/out"
+has 'refused the token (401)' "$work/out"
+apply "$url" "$token" --apply --new-token > "$work/out"
+has 'The first report was accepted' "$work/out"
+sudo systemctl stop vaultserver-health.timer
+
+step "A test alarm"
+: > "$gatus_log"
+sudo bash "$script" --test-alarm
+has '200 _dell-health success=false error=test alarm sent on purpose' "$gatus_log"
+
+step "Backups: off until asked for, and only once one has succeeded"
+fails systemctl is-enabled --quiet vaultserver-backup-report.timer
+fails sudo bash "$script" --apply --with-backup > "$work/out" 2>&1
+has 'no good backup has been recorded' "$work/out"
+backup_does() {
+    printf '%s\n' '[Service]' 'Type=oneshot' "ExecStart=$1" |
+        sudo tee /etc/systemd/system/pdmlite-backup.service >/dev/null
+    sudo systemctl daemon-reload
+}
+backup_does /bin/false
+fails sudo systemctl start pdmlite-backup.service
+sleep 2
+[ ! -e "$stamp" ]
+sudo systemctl reset-failed
+backup_does /bin/true
+sudo systemctl start pdmlite-backup.service
+for _ in $(seq 50); do [ ! -e "$stamp" ] || break; sleep 0.2; done
+[ -e "$stamp" ]
+: > "$gatus_log"
+sudo bash "$script" --apply --with-backup > "$work/out"
+systemctl is-enabled --quiet vaultserver-backup-report.timer
+sudo systemctl start vaultserver-backup-report.service
+has '200 _nightly-backup success=true' "$gatus_log"
+sudo touch -d '27 hours ago' "$stamp"
+: > "$gatus_log"
+sudo systemctl start vaultserver-backup-report.service
+has 'success=false error=last good backup 27 hours old' "$gatus_log"
+# The note failing must not fail the backup.
+printf '%s\n' '[Service]' 'ExecStart=' 'ExecStart=/bin/false' | {
+    sudo mkdir -p /etc/systemd/system/vaultserver-backup-good.service.d
+    sudo tee /etc/systemd/system/vaultserver-backup-good.service.d/test.conf >/dev/null
+}
+sudo systemctl daemon-reload
+sudo systemctl start pdmlite-backup.service
+
+step "Undo, twice"
+sudo rm -f /etc/systemd/system/vaultserver-health.service.d/test.conf \
+    /etc/systemd/system/vaultserver-backup-good.service.d/test.conf
+sudo bash "$script" --undo
+sudo bash "$script" --undo
+[ ! -e /usr/local/lib/vaultserver ] && [ ! -e /etc/vaultserver ] && [ ! -e "$stamp" ]
+[ ! -e /etc/systemd/system/pdmlite-backup.service.d ]
+fails systemctl is-active --quiet vaultserver-health.timer
+echo
+echo "all passed"

@@ -160,7 +160,8 @@ Docker stays. The install can then be run again from the start.
 
 ## Connect the add-in to the Dell
 
-Step 4 of the build order. **Under way, not done** until k has checked a test part in and out from SOLIDWORKS. The Dell's vault is the only one: k had the vault in WSL on the main PC
+Step 4 of the build order. **Done on 2026-12-24:** k checked a new test part in, out and in again from SOLIDWORKS, and the copy on
+the main PC was the same as version 3 in the vault. The Dell's vault is the only one: k had the vault in WSL on the main PC
 deleted on 2026-12-24.
 
 1. Done: the Dell has sign-in. [Set the password](#password-and-keys) if it isn't set.
@@ -168,7 +169,7 @@ deleted on 2026-12-24.
    [PDMLite's add-in guide](https://github.com/kkstr/PDMLite/blob/main/addin/README.md) has the steps.
 3. In SOLIDWORKS, **Tools > PDMLite > Settings**: server `http://100.109.203.88:7300`, the username and password, and a
    **new, empty vault folder**. Press **Connect**.
-4. Check a new test part in, out and in again.
+4. Check a new test part in, out and in again. The first check-in makes two versions, the second with the part number in the file.
 
 **Backups are not connected, so only test files until they are.** Before real CAD files go in, see the list under that name
 in [CLAUDE.md](../CLAUDE.md#before-real-cad-files-go-in).

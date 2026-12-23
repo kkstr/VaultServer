@@ -8,8 +8,8 @@ rules for every machine, and how the Dell, the main PC and the Pi work together.
 
 **Despite the name, no CAD files or vault data belong here.** They live in the vault and its backups.
 
-**Current stage (2026-12-24): Pi-hole and PDMLite run on the Dell, with a new, empty, throwaway vault.** Backups are not
-connected. It is the only vault. The add-in on the main PC is installed, and hasn't checked a part in or out yet. k set up the Dell by hand. `RESTORE.md` says how to do it
+**Current stage (2026-12-24): Pi-hole and PDMLite run on the Dell, with a throwaway vault that holds one test part.** Backups are not
+connected. It is the only vault. The add-in on the main PC works with it: k checked a test part in, out and in again. k set up the Dell by hand. `RESTORE.md` says how to do it
 again, and it has not been tried as a rebuild. [README.md](README.md) records the machine as last seen. Check it before relying on it.
 
 **The modem** hands out this Pi-hole to the whole house, so the names in the house depend on the Dell. Say so before anything
@@ -59,7 +59,7 @@ guide here.
 
 ### 3. Connect the add-in to the Dell
 
-The steps are in [pdmlite/README.md](pdmlite/README.md#connect-the-add-in-to-the-dell). **Under way.**
+The steps are in [pdmlite/README.md](pdmlite/README.md#connect-the-add-in-to-the-dell). **Done on 2026-12-24.**
 
 **Done when** k has checked a test part out and in from SOLIDWORKS against the Dell.
 

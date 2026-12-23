@@ -5,7 +5,7 @@ that it runs on the Dell and that the Pi only monitors it. The settings here are
 
 | | |
 | --- | --- |
-| Image | `pihole/pihole:2026.12.0`, in [compose.yaml](compose.yaml) |
+| Image | `pihole/pihole:2026.12.0`, pinned by checksum in [compose.yaml](compose.yaml) |
 | DNS | Port 53, on `192.168.0.110` and `100.109.203.88` only |
 | Admin page | `http://192.168.0.110:8080/admin/` at home, `http://100.109.203.88:8080/admin/` over Tailscale. Plain HTTP |
 | Password | Dashlane. On the Dell in `/etc/vaultserver/pihole-password`, readable by root only |
@@ -124,12 +124,23 @@ The Pi only watches. The monitors, for Pi-hole too, are listed in
 ## Updating
 
 1. In the admin page, **Settings > Teleporter > Export**.
-2. Change the version in `compose.yaml` to a newer [release](https://github.com/pi-hole/docker-pi-hole/releases), after
-   reading its notes, and merge it.
+2. In `compose.yaml`, change both the version and the checksum to a newer
+   [release](https://github.com/pi-hole/docker-pi-hole/releases), after reading its notes, and merge it. The checksum is the
+   "Index digest" on [Docker Hub](https://hub.docker.com/r/pihole/pihole/tags) for that version.
 3. Run the commands under Install again. It asks no new password.
 
-To go back, restore the old version number and run them again. Docker itself is not updated automatically:
-`sudo apt update && sudo apt upgrade` does it, and restarts Pi-hole.
+**If the new one doesn't answer, the script puts the image that was working back by itself**, and says so. Then set
+`compose.yaml` back before the next run. It waits up to two minutes first, and names are down meanwhile. It only brings back
+the image: a fault in `compose.yaml` itself, or settings that a newer version has changed, stay. The export is for those.
+
+To put the previous image back by hand, on the Dell (`ssh krist@vault`):
+
+<!-- previous image: test-pihole.sh runs this block -->
+```bash
+sudo env PIHOLE_IMAGE=vaultserver/pihole:previous docker compose -f ~/VaultServer/services/pihole/compose.yaml up -d --force-recreate --pull never
+```
+
+Docker itself is not updated automatically: `sudo apt update && sudo apt upgrade` does it, and restarts Pi-hole.
 
 Updating, a new password and restarting the Dell all stop names in the house while Pi-hole is down.
 

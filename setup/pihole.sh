@@ -1,6 +1,7 @@
 #!/bin/bash
 # Installs or updates Pi-hole from services/pihole/compose.yaml, and checks that it works. It is safe to run twice.
-# It installs Docker first, with docker.sh, if that is missing.
+# It installs Docker first, with docker.sh, if that is missing. If a new image doesn't answer, it goes back by itself to
+# the image that was working before.
 #
 #   bash pihole.sh                              check only, changes nothing (the default)
 #   sudo bash pihole.sh --apply                 install, or bring up to date
@@ -12,7 +13,7 @@
 set -euo pipefail
 export LC_ALL=C
 export PATH="$PATH:/usr/local/sbin:/usr/sbin:/sbin"
-unset COMPOSE_FILE COMPOSE_PROJECT_NAME COMPOSE_PROFILES
+unset COMPOSE_FILE COMPOSE_PROJECT_NAME COMPOSE_PROFILES PIHOLE_IMAGE
 
 # The same two addresses are in compose.yaml.
 export PIHOLE_HOME_ADDRESS=${PIHOLE_HOME_ADDRESS:-192.168.0.110}
@@ -25,6 +26,8 @@ secret=/etc/vaultserver/pihole-password
 # Lets Docker open the ports at boot before the addresses exist. Without this, the container stays down for good.
 sysctl_file=/etc/sysctl.d/60-pihole.conf
 volume=pihole_etc
+# Names the image that was working before the last change of image.
+previous=vaultserver/pihole:previous
 web_port=8080
 normal_name=example.com
 blocked_name=ad.doubleclick.net
@@ -54,19 +57,37 @@ exists() { docker container inspect "$1" >/dev/null 2>&1; }
 ours() { [ "$(docker container inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' pihole 2>/dev/null)" = pihole ]; }
 running() { [ "$(docker container inspect -f '{{.State.Running}}' pihole 2>/dev/null)" = true ]; }
 healthy() { [ "$(docker container inspect -f '{{.State.Health.Status}}' pihole 2>/dev/null)" = healthy ]; }
-has_address() { ip -4 -o address show | grep -qF " inet $1/"; }
+# Never "grep -q" at the end of a pipe: it stops reading early, which can fail the pipe under pipefail.
+has_address() { ip -4 -o address show | grep -F " inet $1/" >/dev/null; }
 # Something listens on this address and port, or on all addresses.
 listening() { # -t|-u ADDRESS PORT
     ss -Hln "$1" "sport = :$3" |
         awk -v a="$2" -v p="$3" '{ l = $4; sub(/%[^:]*:/, ":", l) } l == a":"p || l == "0.0.0.0:"p || l == "*:"p || l == "[::]:"p { f = 1 } END { exit !f }'
 }
-holds() { ours && running && docker port pihole "$1" 2>/dev/null | grep -qxF "$2"; } # CONTAINER-PORT/PROTOCOL ADDRESS:PORT
+holds() { ours && running && docker port pihole "$1" 2>/dev/null | grep -xF "$2" >/dev/null; } # CONTAINER-PORT/PROTOCOL ADDRESS:PORT
 free_or_ours() { ! listening "$1" "$2" "$3" || holds "$4" "$2:$3"; }
 enough_disk() { [ "$(df -Pk /var/lib | awk 'NR==2 {print $4}')" -ge 2097152 ]; }
 ask() { dig +short +time=3 +tries=3 "$@"; }
-resolves() { ask "@$1" "$normal_name" A "${@:2}" | grep -Eq '^[1-9][0-9]*(\.[0-9]+){3}$'; }
+resolves() { ask "@$1" "$normal_name" A "${@:2}" | grep -E '^[1-9][0-9]*(\.[0-9]+){3}$' >/dev/null; }
 blocks() { [ "$(ask "@$1" "$blocked_name" A)" = 0.0.0.0 ]; }
 page_answers() { curl -fsSL --max-time 10 -o /dev/null "http://$1:$web_port/admin/"; }
+answers() {
+    local address
+    healthy || return 1
+    for address in "${addresses[@]}"; do resolves "$address" && blocks "$address" || return 1; done
+}
+image_of() { docker image inspect -f '{{.Id}}' "$1" 2>/dev/null; }
+# Waits for it to be healthy, for at most this many times two seconds.
+wait_for_pihole() {
+    local _
+    for _ in $(seq "$1"); do
+        if healthy; then return; fi
+        # A container that keeps restarting, or says that it is unwell, won't get better by waiting.
+        [ "$(docker container inspect -f '{{.RestartCount}}' pihole 2>/dev/null)" -lt 3 ] || return 0
+        [ "$(docker container inspect -f '{{.State.Health.Status}}' pihole 2>/dev/null)" != unhealthy ] || return 0
+        sleep 2
+    done
+}
 kept_at_boot() { [ "$(cat /proc/sys/net/ipv4/ip_nonlocal_bind)" = 1 ] && [ -s "$sysctl_file" ]; }
 guard_loaded() { nft list table inet agent_guard >/dev/null 2>&1; }
 
@@ -205,20 +226,41 @@ chmod 600 "$secret"
 printf '# Written by VaultServer/setup/pihole.sh, so that Pi-hole can start before the addresses are there.\nnet.ipv4.ip_nonlocal_bind = 1\n' > "$sysctl_file"
 sysctl -qp "$sysctl_file"
 
-started=yes
-if [ "$new_password" = yes ]; then
-    compose up -d --force-recreate
-else
-    compose up -d
+# The house depends on this one, so the image that works now is kept by name before another one takes its place.
+changes_image=no
+if [ "$had_container" = yes ]; then
+    old_image=$(docker container inspect -f '{{.Image}}' pihole)
+    new_image=$(image_of "$(compose config --images)")
+    if [ "$old_image" != "$new_image" ]; then
+        changes_image=yes
+        if answers; then docker tag "$old_image" "$previous"; fi
+    fi
 fi
 
+started=yes
+recreate=()
+[ "$new_password" = no ] || recreate=(--force-recreate)
+# A failure here is seen by the checks below.
+compose up -d "${recreate[@]}" || echo "warning: Docker could not start it" >&2
+
 echo "Waiting for Pi-hole. The first start downloads the block list."
-for _ in $(seq 150); do
-    if healthy; then break; fi
-    # A container that keeps restarting won't get better by waiting.
-    [ "$(docker container inspect -f '{{.RestartCount}}' pihole)" -lt 3 ] || break
-    sleep 2
-done
+if [ "$had_container" = yes ]; then wait_for_pihole 60; else wait_for_pihole 150; fi
+
+if [ "$changes_image" = yes ] && ! answers; then
+    echo "The new Pi-hole doesn't answer. The last lines of its log:" >&2
+    docker logs --tail 30 pihole >&2 || true
+    if before_image=$(image_of "$previous") && [ "$before_image" != "$new_image" ]; then
+        echo "Going back to the image from before." >&2
+        PIHOLE_IMAGE=$previous compose up -d --force-recreate --pull never || true
+        wait_for_pihole 60
+        started=no
+        ! answers || fail "the new Pi-hole did not answer, so the one from before is running again, and names work.
+Look at the log above, or set the version in compose.yaml back"
+    fi
+    started=no
+    fail "the new Pi-hole does not answer, and there is no working one to go back to. To give the house its names back,
+set the modem to DHCP: services/pihole/README.md"
+fi
 
 works
 result "$(yes_if test "$(cat /etc/resolv.conf)" = "$resolv_before")" "the Dell's own DNS settings are unchanged"

@@ -3,8 +3,8 @@ name: pihole
 
 services:
   pihole:
-    # Pinned. To update, change the version here: see README.md.
-    image: pihole/pihole:2026.12.0
+    # Pinned by version and checksum. To update, change both: see README.md. PIHOLE_IMAGE is only for going back by hand.
+    image: ${PIHOLE_IMAGE:-pihole/pihole:2026.12.0@sha256:dfc42061ef48df869b8ac128ff7a5d4af021d113419ac1458995f100f870d026}
     container_name: pihole
     restart: unless-stopped
     # Only on the Dell's home and Tailscale addresses, never on all of them. That leaves systemd-resolved its port 53 on

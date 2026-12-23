@@ -5,6 +5,9 @@ step is marked. When you try one, change its mark and fix what was wrong.
 
 The Dell's vault is empty and throwaway, so there is nothing to restore after the rebuild. See step 10.
 
+If the main PC is lost as well, see [The main PC](#the-main-pc) and
+[Getting in without its keys](#getting-in-without-its-keys) at the end.
+
 **You need:** this repository on the main PC, Dashlane, a USB stick with Ubuntu Server 26.04, and a screen and keyboard for
 the Dell. The names of the secrets are in [.env.example](.env.example).
 
@@ -99,10 +102,14 @@ sudo tailscale set --auto-update
 
 In the admin console, turn key expiry off for `vault` ("Disable key expiry"), or it will one day drop off the network.
 
-The old address was `100.109.203.88`. A new registration usually gets another one. The console can change a machine's address;
-otherwise update the address in this repository, in PDMLite's settings and in the add-in.
+The old address was `100.109.203.88`. A new registration usually gets another one. The console can change it back, which is
+the least work. A new address breaks all of these until each is changed:
 
-## 7b. The user for agents (not tried on the Dell; tested on a throwaway machine by GitHub)
+- the Pi's monitors of the Dell (VaultAssist);
+- the address pinned in `setup/pdmlite.sh`, `setup/pihole.sh` and `services/pihole/compose.yaml`;
+- `PDM_LISTEN` in `/etc/pdmlite.conf`, and the server address in the add-in and browser.
+
+## 7b. The user for agents (on the Dell since 2026-12-23; not tried as part of a rebuild)
 
 After Tailscale, because it closes Tailscale to that user. The commands are in the [README](README.md#the-user-for-agents).
 
@@ -139,7 +146,7 @@ k's own window: `ssh -t krist@vault "sudo pdmlite password-set NAME"`. A restore
 [PDMLite's install guide](https://github.com/kkstr/PDMLite/blob/main/deploy/README.md). **Backups are not connected, so there
 is nothing to restore from, and a dead drive loses the vault.**
 
-## 10b. Docker and Pi-hole (not tried on the Dell; tested on a throwaway machine by GitHub)
+## 10b. Docker and Pi-hole (on the Dell since 2026-12-23; not tried as part of a rebuild)
 
 After the modem reservation and Tailscale, because Pi-hole listens on both addresses. Follow
 [services/pihole/README.md](services/pihole/README.md), then import the last Teleporter export. If the address on Tailscale
@@ -160,3 +167,28 @@ Get-Content -Raw setup/record-machine.sh | ssh krist@vault bash -s
 Compare it with the table in [README.md](README.md#the-dell-as-last-seen). The script itself has been run on the Dell.
 
 The firewall was off, so there is nothing to set up for it.
+
+## The main PC
+
+What it holds that the rebuild steps use, to set up again on a replacement (not tried). Secrets are in Dashlane, never here.
+
+- Git and the GitHub sign-in, then clones of PDMLite, VaultServer and VaultAssist in one folder, with `docs/ecosystem.md`
+  copied there as `CLAUDE.md`.
+- Tailscale, signed in to k's account.
+- A new SSH key (`ssh-keygen -t ed25519`). The old private keys can't be recovered, and don't need to be.
+- New keys for the agent logins, `agent_vault` and `agent_raspi`, and the `vault-agent` and `raspi-agent` entries in
+  `.ssh\config`. Put their public halves in `setup/`.
+- Claude Code and its sign-in.
+- For building the add-in: SOLIDWORKS and Rust, as in [PDMLite's add-in guide](https://github.com/kkstr/PDMLite/blob/main/addin/README.md).
+
+## Getting in without its keys
+
+Not tried. Either way, add the new public key afterwards, as in step 5.
+
+- **Tailscale SSH**, which is on for the Dell and the Pi, logs in with the Tailscale account and no SSH key: `ssh krist@vault`
+  from a computer signed in to Tailscale. Whether a new computer is let in depends on Tailscale's access rules, which have
+  not been checked.
+- **A screen and keyboard** on the machine, with the `krist` password from Dashlane. SSH passwords being off doesn't stop
+  this. Then add the new public key to `~/.ssh/authorized_keys`.
+- **For `agent`,** run `setup/agent-user.sh` again with the new public key. It replaces the old one.
+

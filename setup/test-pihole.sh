@@ -28,7 +28,7 @@ in_terminal() { # OUTPUT-FILE PASSWORD SCRIPT ARGUMENTS
 }
 # The password goes to curl on standard input, so it is not on a command line.
 login() { # PASSWORD
-    printf '{"password":"%s"}' "$1" | curl -s -X POST --data-binary @- "http://$home:8080/api/auth" | grep -q '"valid":true'
+    printf '{"password":"%s"}' "$1" | curl -s -X POST --data-binary @- "http://$home:8080/api/auth" | grep '"valid":true' >/dev/null
 }
 absent() { # TEXT FILE...
     if grep -qF -f <(printf '%s\n' "$1") "${@:2}"; then echo "the password is in: ${*:2}" >&2; return 1; fi
@@ -141,8 +141,8 @@ login "$typed"
 
 step "A computer at home is answered, and seen by its own address"
 [ "$(client dig +short +time=5 "@$home" ad.doubleclick.net)" = 0.0.0.0 ]
-client dig +short +time=5 "@$home" example.org | grep -q .
-client dig +short +time=5 +tcp "@$tail" example.net | grep -q .
+client dig +short +time=5 "@$home" example.org | grep . >/dev/null
+client dig +short +time=5 +tcp "@$tail" example.net | grep . >/dev/null
 sudo docker exec pihole grep -F 'example.org from 192.168.0.50' /var/log/pihole/pihole.log
 
 step "Not open on any other address"
@@ -207,6 +207,40 @@ sudo docker inspect pihole > "$work/inspect"
 absent "$typed" "$work/first" "$work/second" "$work/third" "$work/again" "$work/new" "$work/log" "$work/inspect"
 absent "$made" "$work/log" "$work/inspect"
 fails grep -i 'random password' "$work/log"
+
+step "A new image that doesn't answer: the one from before comes back by itself"
+good=$(sudo docker inspect -f '{{.Image}}' pihole)
+# shellcheck disable=SC2016 # It is the text in compose.yaml that is looked for.
+image=$(sed -n 's/^    image: ${PIHOLE_IMAGE:-\(.*\)}$/\1/p' "$here/../services/pihole/compose.yaml")
+[ -n "$image" ]
+mkdir "$work/upgrade"
+cp -r "$here" "$here/../services" "$work/upgrade/"
+sed -i 's|:-pihole/pihole[^}]*}|:-stand-in/pihole:broken}|' "$work/upgrade/services/pihole/compose.yaml"
+# One that stops at once, and one that runs without ever answering.
+for entrypoint in '["false"]' '["sleep", "infinity"]'; do
+    printf 'FROM %s\nENTRYPOINT %s\n' "$image" "$entrypoint" | sudo docker build -q -t stand-in/pihole:broken -
+    fails sudo setsid -w bash "$work/upgrade/setup/pihole.sh" --apply > "$work/out" 2>&1
+    cat "$work/out"
+    grep -q 'the one from before is running again' "$work/out"
+    [ "$(sudo docker inspect -f '{{.Image}}' pihole)" = "$good" ]
+    sudo bash "$script" > "$work/out"
+    [ "$(client dig +short +time=5 "@$home" ad.doubleclick.net)" = 0.0.0.0 ]
+    login "$made"
+done
+
+step "The previous image by hand, as README says"
+sudo env PIHOLE_IMAGE=stand-in/pihole:broken docker compose -f "$here/../services/pihole/compose.yaml" up -d --force-recreate
+fails sudo bash "$script" > "$work/out"
+# shellcheck disable=SC2016 # The backticks are Markdown's, not a command.
+sed -n '/<!-- previous image: test-pihole.sh runs this block -->/,/^```$/p' "$here/../services/pihole/README.md" |
+    sed '1,/^```bash$/d; /^```$/d' | sed "s|~/VaultServer|$here/..|" > "$work/previous.sh"
+bash -e "$work/previous.sh"
+for _ in $(seq 60); do
+    if sudo bash "$script" > "$work/out"; then break; fi
+    sleep 2
+done
+sudo bash "$script"
+[ "$(sudo docker inspect -f '{{.Image}}' pihole)" = "$good" ]
 
 step "Removing it, as README says"
 sudo docker compose -f "$here/../services/pihole/compose.yaml" down --volumes

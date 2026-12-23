@@ -43,7 +43,7 @@ result() { # OK? TEXT
 yes_if() { if "$@" >/dev/null 2>&1; then echo yes; else echo no; fi; }
 has_own_group_only() { [ "$(id -Gn "$user")" = "$user" ]; }
 socket_closed() { [ "$(stat -c '%a %G' "$socket_folder")" = "705 $user" ]; }
-no_sudo() { sudo -l -U "$user" | grep -q 'not allowed to run sudo'; }
+no_sudo() { sudo -l -U "$user" | grep 'not allowed to run sudo' >/dev/null; }
 
 check() {
     if ! id "$user" >/dev/null 2>&1; then

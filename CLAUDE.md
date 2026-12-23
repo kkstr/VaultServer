@@ -67,9 +67,9 @@ The steps are in [pdmlite/README.md](pdmlite/README.md#connect-the-add-in-to-the
 
 - The plan is a 2 TB USB drive every night and an encrypted cloud copy. The drive isn't recorded as bought, and no provider is chosen.
 - PDMLite already has the backup jobs, timers and warnings. This repository only adds the drive's mount and the settings.
-- Mount the drive by its UUID with `nofail`, so that the Dell still starts without it. Then run
-  `sudo deploy/install.sh --backups FOLDER`. The Dell keeps no built programs to run it from, so `setup/pdmlite.sh` needs a
-  way to do this first.
+- Mount the drive by its UUID with `nofail`, so that the Dell still starts without it.
+- **Turning backups on needs building first.** PDMLite does it with `deploy/install.sh --backups FOLDER`, which needs the
+  source and built programs beside it, and the Dell keeps neither. `setup/pdmlite.sh` has to get a way to pass the folder on.
 - Save the cloud password in Dashlane first. Without it, the cloud copy can't be read.
 - Tell VaultAssist, so that the Pi can warn when a backup doesn't happen.
 - **Done when** a restore from the drive and one from the cloud have both been tried on a spare folder or machine.

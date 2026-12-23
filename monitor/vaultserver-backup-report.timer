@@ -1,0 +1,9 @@
+[Unit]
+Description=Report the age of the last good vault backup every hour
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=1h
+
+[Install]
+WantedBy=timers.target

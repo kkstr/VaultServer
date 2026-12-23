@@ -1,0 +1,6 @@
+[Unit]
+Description=Note that the vault's backup succeeded
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/touch /var/lib/vaultserver/last-backup-good

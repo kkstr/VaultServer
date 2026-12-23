@@ -1,0 +1,33 @@
+[Unit]
+Description=Check the Dell and report to the Pi
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+# Root, because only root can read the drive's health. What it may do is narrowed below.
+ExecStart=/usr/local/lib/vaultserver/dell-health.sh
+RuntimeDirectory=vaultserver-health
+RuntimeDirectoryPreserve=yes
+TimeoutStartSec=120
+CapabilityBoundingSet=CAP_SYS_ADMIN CAP_SYS_RAWIO
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+SystemCallArchitectures=native
+DevicePolicy=closed
+DeviceAllow=char-nvme r
+UMask=0077

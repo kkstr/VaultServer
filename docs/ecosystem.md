@@ -36,13 +36,13 @@ parent folder on the main PC
 | | Main PC | Dell | Pi |
 | --- | --- | --- | --- |
 | Name | not recorded | `vault` | `raspi` |
-| Role | Workshop: CAD, building the add-in, heavy local AI | Brain: vault, automation and agents | Watchdog and backup way in |
+| Role | Workshop: CAD, building the add-in, heavy local AI | Brain: vault, automation and agents, and Pi-hole | Watchdog and backup way in |
 | Hardware | Ryzen 7 7800X3D, RTX 5080 | OptiPlex 5000 SFF, 16 GB, 256 GB drive | Raspberry Pi 4 Model B Rev 1.4, 4 GB |
 | System | Windows, WSL2, SOLIDWORKS 2026 student version | Ubuntu Server 26.04.1 | Debian 13 (trixie) |
 | Power | Sleeps when not needed | Always on | Always on |
 | Reach it | k sits at it | `ssh krist@vault` | `ssh krist@raspi` |
 | Works today | PDMLite server in WSL, add-in installed, Claude Code | SSH, Tailscale, Claude Code installed | SSH, Tailscale, Uptime Kuma, email alerts, Claude Code installed |
-| Not there yet | CAD worker, local AI jobs | PDMLite; backups; n8n; agents | A check on the vault itself |
+| Not there yet | CAD worker, local AI jobs | PDMLite; Pi-hole; backups; n8n; agents | A check on the vault itself |
 
 ## How they work together
 
@@ -55,6 +55,7 @@ flowchart TB
     end
     subgraph DELL["Dell 'vault': brain"]
         API["PDMLite server, port 7300"] --> DATA[("SQLite and file store")]
+        HOLE["Later: Pi-hole, ad blocking for name lookups"]
         AUTO["Later: n8n, Claude Code, job queue"] --> MCP["Later: MCP servers in Docker"]
         MCP -->|"read-only key"| API
     end
@@ -77,13 +78,15 @@ flowchart TB
 | Browser | Dell, port 7300 | Same | Read-only key. The page only views |
 | Agents on the Dell | Vault API | Through MCP servers | Own read-only key (proposed). Never the files or database directly |
 | Pi | Dell, ports 22 and 7300 | Uptime Kuma checks | None needed. `/health` works without a key |
+| Pi | Dell, ports 53 and 8080 | Uptime Kuma checks of Pi-hole (proposed) | None needed |
 | Main PC | Dell and Pi | SSH | SSH passwords are off. Tailscale SSH is on for both: by name, the login goes through it without k's key. At home addresses, k's key is used |
 | Dell | Main PC | Wake-on-LAN, then the PC's worker collects its jobs from the queue (proposed) | No SSH login from the Dell to the main PC (proposed) |
 
 **If one stops**
 
 - **Pi:** the vault keeps working, but nobody is told when something breaks.
-- **Dell:** files that are checked out stay editable and are checked in later. The Pi sends an email.
+- **Dell:** files that are checked out stay editable and are checked in later. The Pi sends an email. Devices that
+  only use Pi-hole can't look up names, so the Pi and the Dell keep other DNS servers (proposed).
 - **Main PC:** the vault and agents carry on. CAD jobs wait.
 - **Home internet or power:** the Pi can't send its email either, so silence doesn't prove that all is well.
 

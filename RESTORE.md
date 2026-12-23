@@ -119,6 +119,12 @@ PDMLite is not installed on the Dell yet. When it is: install it as in [pdmlite/
 [PDMLite's install guide](https://github.com/kkstr/PDMLite/blob/main/deploy/README.md). Backups are not connected, so until
 they are, a dead drive loses the vault.
 
+## 10b. Docker and Pi-hole (not tried on the Dell; tested on a throwaway machine by GitHub)
+
+After the router reservation and Tailscale, because Pi-hole listens on both addresses. Follow
+[services/pihole/README.md](services/pihole/README.md), then import the last Teleporter export. If the address on Tailscale
+changed, change it in `services/pihole/compose.yaml` and `setup/pihole.sh` first.
+
 ## 11. Check (not tried as part of a rebuild)
 
 ```powershell

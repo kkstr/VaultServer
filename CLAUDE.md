@@ -20,7 +20,7 @@ Seen on the machine, read-only and without `sudo`. `setup/record-machine.sh` pri
 | Hardware | OptiPlex 5000 SFF, i5-12500T (12 threads), 16 GB memory, one 256 GB NVMe drive. k says Dell's published size doesn't match this unit |
 | System | Ubuntu Server 26.04.1, kernel 7.0.0-56, host name `vault`, user `krist` with `sudo`, Secure Boot on, Australia/Sydney |
 | Disk | The root volume is 253 GB of the 256 GB drive, with nothing left in the volume group: 8 GB used, 213 GB free. Not encrypted |
-| Users | Only `root` and `krist` have a login shell. There is no user `optiplex` |
+| Users | `root`, `krist` and `agent` (for unattended agents, no `sudo`) have a login shell. There is no user `optiplex` |
 | Addresses | `192.168.0.110` at home, by DHCP. `100.109.203.88` on Tailscale |
 | Network ports | `enp0s31f6`, wired, in use. Wi-Fi `wlp0s20f3` is there and down |
 | SSH | Keys only, set in `/etc/ssh/sshd_config.d/00-keys-only.conf`. At home it offered only key login |

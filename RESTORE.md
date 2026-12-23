@@ -156,6 +156,6 @@ itself.
 Get-Content -Raw setup/record-machine.sh | ssh krist@vault bash -s
 ```
 
-Compare it with the table in [CLAUDE.md](CLAUDE.md). The script itself has been run on the Dell.
+Compare it with the table in [README.md](README.md#the-dell-as-last-seen). The script itself has been run on the Dell.
 
 The firewall was off, so there is nothing to set up for it.

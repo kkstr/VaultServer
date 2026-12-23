@@ -27,6 +27,31 @@ It is meant to run the vault, k's automation, and the AI agents too.
 `ssh krist@vault` goes over Tailscale SSH, which logs in without the SSH key. `ssh krist@192.168.0.110` uses the key, and
 is the way in if Tailscale is down.
 
+## The Dell as last seen
+
+Seen on the machine, read-only and without `sudo`, on 2026-12-23, and most of it again on 2026-12-24.
+`setup/record-machine.sh` prints it again (see [Files](#files)). Check it before relying on it.
+
+| | |
+| --- | --- |
+| Hardware | OptiPlex 5000 SFF, i5-12500T (12 threads), 16 GB memory, one 256 GB NVMe drive. k says Dell's published size doesn't match this unit |
+| System | Ubuntu Server 26.04.1, kernel 7.0.0-56, host name `vault`, user `krist` with `sudo`, Secure Boot on, Australia/Sydney |
+| Disk | The root volume is 253 GB of the 256 GB drive, with nothing left in the volume group: 8 GB used, 213 GB free. Not encrypted |
+| Users | `root`, `krist` and `agent` (for unattended agents, no `sudo`) have a login shell. There is no user `optiplex` |
+| Its own DNS | Quad9, not the router's, set by `/etc/netplan/90-own-dns.yaml` (2026-12-23). Still so after a restart on 2026-12-24 |
+| Network ports | `enp0s31f6`, wired, in use. Wi-Fi `wlp0s20f3` is there and down |
+| SSH | Keys only, set in `/etc/ssh/sshd_config.d/00-keys-only.conf`. At home it offered only key login |
+| Tailscale | 1.106.6, updates itself, key expiry off. Tailscale SSH is on, so Tailscale logins don't use the SSH key |
+| Firewall | `ufw` is turned off |
+| Updates | Automatic security updates on, without automatic restart. None waiting |
+| Claude Code | 2.1.357, installed for `krist` |
+| Docker | Installed, running Pi-hole |
+| PDMLite, n8n, Rust | Not installed |
+
+**Not confirmed:** whether the modem has any port opened, what the SSH settings in effect are
+(`50-cloud-init.conf` and `sshd -T` need `sudo`), which firewall rules are loaded, the drive's health, what the BIOS does when
+power comes back, and whether Wi-Fi is set up.
+
 ## Ports
 
 Seen on 2026-12-23. The rules say that no ports are opened on the router. Whether any is has not been checked.
@@ -47,15 +72,13 @@ The Dell's own lookups go to Quad9, not to Pi-hole or the router: see [setup/del
 
 ## The user for agents
 
-`agent` is for AI agents that run unattended, on the Dell and the Pi. It has no `sudo`, no password and no way onto Tailscale.
-It logs in over the home network only, with its own key for each machine. **On the Dell since 2026-12-23, and not on the Pi
-yet.** After a restart of the Dell on 2026-12-24 it still had no Tailscale, Docker or `sudo` rights. From the main PC, log in with `ssh vault-agent`. k runs this, from this folder on the main PC:
+`agent` is for AI agents that run unattended, on the Dell. It has no `sudo`, no password and no way onto Tailscale.
+It logs in over the home network only, with its own key for each machine. **On the Dell since 2026-12-23.** The script also
+works on the Pi, and `agent-raspi.pub` is its key there, but neither is used: the Pi only monitors. After a restart of the Dell on 2026-12-24 it still had no Tailscale, Docker or `sudo` rights. From the main PC, log in with `ssh vault-agent`. k runs this, from this folder on the main PC:
 
 ```powershell
 scp setup/agent-user.sh setup/agent-vault.pub krist@vault:
 ssh -t krist@vault "sudo bash agent-user.sh --apply --key agent-vault.pub"
-scp setup/agent-user.sh setup/agent-raspi.pub krist@raspi:
-ssh -t krist@raspi "sudo bash agent-user.sh --apply --key agent-raspi.pub"
 ```
 
 What it does not do:

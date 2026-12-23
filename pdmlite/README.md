@@ -90,6 +90,9 @@ has not been through one.
 ssh -t krist@vault "sudo reboot"
 ```
 
+`pdmlite.service` keeps trying until the Tailscale address is there. If the server still doesn't come back, fix it in PDMLite
+if anyone using `--listen` would hit it, and otherwise with a systemd drop-in kept in `pdmlite/`.
+
 `http://100.109.203.88:7300` in a browser is the view-only page. Give it its own read-only key:
 `sudo pdmlite key-add BROWSER --read-only`.
 

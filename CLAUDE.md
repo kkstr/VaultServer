@@ -53,7 +53,7 @@ guide here.
   restart of the Dell. A power cut has not been tried.
 - Use new test parts only. Backups are not connected.
 - k sets the password and makes the keys, not Claude.
-- **Upgraded to `5d9a615`, with password sign-in, on 2026-12-24 at 01:30:** see
+- **Upgraded on 2026-12-24** to `5d9a615`, with password sign-in, at 01:30, and to `9db09de`, which runs now, at 09:13: see
   [pdmlite/README.md](pdmlite/README.md#what-has-been-tried).
 - The Pi watches `/health`, and the Dell reports its own health to it (2026-12-24).
 
@@ -109,7 +109,8 @@ The steps are in [pdmlite/README.md](pdmlite/README.md#connect-the-add-in-to-the
 
 - Look before changing, and show k each change to the machine before it is made.
 - Anything that needs `sudo` goes in a script here for k to read and run, for example
-  `ssh -t krist@vault "sudo bash ~/VaultServer/setup/NAME.sh"`.
+  `sudo bash ~/VaultServer/setup/NAME.sh`, logged in to the Dell. k wants Linux commands to run there, not PowerShell ones
+  (2026-12-24).
 - Never change SSH, Tailscale and the firewall in one go. Keep a second session open, because a mistake means a trip to the
   Dell with a screen and keyboard.
 - If the change isn't in this repository, it isn't finished.

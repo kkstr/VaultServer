@@ -45,7 +45,7 @@ Seen on the machine, read-only and without `sudo`, on 2026-12-23, and most of it
 | Updates | Automatic security updates on, without automatic restart. None waiting |
 | Claude Code | 2.1.357, installed for `krist` |
 | Docker | Installed, running Pi-hole |
-| PDMLite | Commit `5d9a615`, with password sign-in, as the system user `pdmlite`, with an empty throwaway vault. Backups off, weekly damage check on |
+| PDMLite | Commit `9db09de`, with password sign-in, as the system user `pdmlite`, with an empty throwaway vault. Backups off, weekly damage check on |
 | Reports to the Pi | Its health, every 5 minutes, since 2026-12-24: see [monitor/](monitor/README.md) |
 | n8n, Rust | Not installed |
 

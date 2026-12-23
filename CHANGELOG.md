@@ -4,6 +4,10 @@ Newest first. Add an entry in the same sitting as the change.
 
 ## 2026-12-24
 
+k upgraded PDMLite on the Dell from `5d9a615` to `9db09de` at 09:13, with `--upgrade`. Every check passed afterwards, Pi-hole
+answered and blocked, and the Pi's dashboard said that everything is all right. The add-in on the main PC was installed from the
+same commit at 08:39.
+
 k installed the Dell's health reports to Gatus on the Pi, with `setup/monitor.sh` from commit `b2eee21`. The first reports arrived
 and said that all is well. The backup report stays off until backups are connected.
 

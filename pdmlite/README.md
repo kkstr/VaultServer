@@ -1,12 +1,12 @@
 # PDMLite on the Dell
 
-**Running commit: `5d9a615`, with username and password sign-in. Upgraded by k on 2026-12-24 at 01:30** with
+**Running commit: `9db09de`. Upgraded by k on 2026-12-24 at 09:13, from `5d9a615`, which brought username and password sign-in at 01:30** with
 `setup/pdmlite.sh --upgrade`. First installed the same day at `ad82777`, with a new, empty, throwaway vault.
 The script, the choice of commit and the settings are Claude's proposal.
 
 | | |
 | --- | --- |
-| Pinned commit | `9db09de603da25001606efd0a485e8c6b7c2ac94`, PDMLite's `main` on 2026-12-24, after its pull requests #29 and #30. **Not on the Dell yet.** Build the add-in from the same commit |
+| Pinned commit | `9db09de603da25001606efd0a485e8c6b7c2ac94`, PDMLite's `main` on 2026-12-24, after its pull requests #29 and #30. On the Dell since then. Build the add-in from the same commit |
 | Its tree (checksum of all its files) | `0bcb558376a45542a6fa521a501bcf057c3ef120` |
 | Built with | `rust:1.100.1-slim-trixie`, pinned by checksum, in a container that is removed afterwards |
 
@@ -164,8 +164,7 @@ Step 4 of the build order. **Under way, not done** until k has checked a test pa
 deleted on 2026-12-24.
 
 1. Done: the Dell has sign-in. [Set the password](#password-and-keys) if it isn't set.
-2. Done: the add-in on the main PC is installed from PDMLite `6d257af` (pull request #28), newer than the server. That is
-   fine, because #28 only changes the Windows side.
+2. Done: the add-in on the main PC is installed from PDMLite `9db09de`, the same as the server, and opens the vault under This PC.
    [PDMLite's add-in guide](https://github.com/kkstr/PDMLite/blob/main/addin/README.md) has the steps.
 3. In SOLIDWORKS, **Tools > PDMLite > Settings**: server `http://100.109.203.88:7300`, the username and password, and a
    **new, empty vault folder**. Press **Connect**.

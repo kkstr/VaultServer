@@ -8,24 +8,31 @@ rules for every machine, and how the Dell, the main PC and the Pi work together.
 
 **Despite the name, no CAD files or vault data belong here.** They live in the vault and its backups.
 
-**Current stage: nothing built yet.** This file is the plan. k has set up the Dell by hand so far.
+**Current stage: the machine is recorded, and nothing is built on it yet.** k set up the Dell by hand. `RESTORE.md` says how to
+do it again, and none of its steps has been tried.
 
 ## The Dell as last seen (2026-12-23)
 
-Taken from k's screenshots and messages. Check it on the machine before relying on it.
+Seen on the machine, read-only and without `sudo`. `setup/record-machine.sh` prints it again. Check it before relying on it.
 
 | | |
 | --- | --- |
-| Hardware | OptiPlex 5000 SFF, 16 GB memory, one 256 GB drive. k says Dell's published size doesn't match this unit |
-| System | Ubuntu Server 26.04.1, host name `vault`, user `krist` with `sudo` |
-| Addresses | `192.168.0.110` at home, `100.109.203.88` on Tailscale |
-| Network port | `enp0s31f6`, wired |
-| SSH | Keys only, set in `/etc/ssh/sshd_config.d/00-keys-only.conf` |
-| Tailscale | Running with Tailscale SSH on, so Tailscale logins don't use the SSH key |
-| PDMLite, Docker, n8n, Claude Code | Not known to be installed |
+| Hardware | OptiPlex 5000 SFF, i5-12500T (12 threads), 16 GB memory, one 256 GB NVMe drive. k says Dell's published size doesn't match this unit |
+| System | Ubuntu Server 26.04.1, kernel 7.0.0-56, host name `vault`, user `krist` with `sudo`, Secure Boot on, Australia/Sydney |
+| Disk | The root volume is 253 GB of the 256 GB drive, with nothing left in the volume group: 8 GB used, 213 GB free. Not encrypted |
+| Users | Only `root` and `krist` have a login shell. There is no user `optiplex` |
+| Addresses | `192.168.0.110` at home, by DHCP. `100.109.203.88` on Tailscale |
+| Network ports | `enp0s31f6`, wired, in use. Wi-Fi `wlp0s20f3` is there and down |
+| SSH | Keys only, set in `/etc/ssh/sshd_config.d/00-keys-only.conf`. At home it offered only key login |
+| Tailscale | 1.106.6, updates itself, key expiry off. Tailscale SSH is on, so Tailscale logins don't use the SSH key |
+| Firewall | `ufw` is turned off |
+| Updates | Automatic security updates on, without automatic restart. None waiting |
+| Claude Code | 2.1.357, installed for `krist` |
+| PDMLite, Docker, n8n, Rust | Not installed |
 
-**Not confirmed:** whether the drive was extended from 98 GB to its full size, whether the old user `optiplex` is gone, whether
-Tailscale key expiry is off, and whether the router reserves the home address.
+**Not confirmed:** whether the router reserves the home address or has any port opened, what the SSH settings in effect are
+(`50-cloud-init.conf` and `sshd -T` need `sudo`), which firewall rules are loaded, the drive's health, what the BIOS does when
+power comes back, and whether Wi-Fi is set up.
 
 ## What k has decided
 
@@ -46,7 +53,7 @@ VaultServer/
 ├─ CHANGELOG.md      what changed on the machine, when and why
 ├─ docs/ecosystem.md how all the machines work together (master copy)
 ├─ setup/            scripts for the user, SSH, Tailscale, disk and updates
-├─ pdmlite/          which PDMLite commit runs, its settings, and the start-up fix below
+├─ pdmlite/          which PDMLite commit runs, and its settings
 ├─ services/         one Docker Compose folder per service, n8n first
 ├─ backup/           the USB drive's mount, and how to set up the cloud copy
 └─ .env.example      names of the secrets needed, with no values
@@ -72,8 +79,10 @@ sudo deploy/install.sh --listen 100.109.203.88:7300
 
 - Start with a throwaway vault and new test parts.
 - **Test a restart.** `pdmlite.service` waits for the network but not for Tailscale. The Tailscale address may not exist yet when it
-  starts, and systemd can give up after several quick failures. If it doesn't come back, fix it with a systemd drop-in kept in
-  `pdmlite/`. If anyone using `--listen` would hit it, fix it in PDMLite instead.
+  starts, and systemd can give up after several quick failures. The retry fix (`StartLimitIntervalSec=0` in
+  `deploy/pdmlite.service`, so that systemd keeps trying) is in PDMLite once its pull request is merged. Check that the commit
+  being installed has it. **The restart must still be tested on the Dell.** If it doesn't come back, fix it in PDMLite if anyone
+  using `--listen` would hit it, and otherwise with a systemd drop-in kept in `pdmlite/`.
 - Make one key per computer, such as `sudo pdmlite key-add MAIN-PC`. It prints the key once. k saves it, not Claude.
 - Record the PDMLite commit and the settings from `/etc/pdmlite.conf` in `pdmlite/`.
 - **Done when** `http://vault:7300/health` answers from the main PC, also after a restart. Then tell k that the Pi can watch it.

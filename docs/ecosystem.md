@@ -11,8 +11,9 @@ what to build in it.
 **To change this file,** edit the master, `docs/ecosystem.md` in VaultServer. Then copy it over the `CLAUDE.md` in the
 folder that holds the repositories. That folder isn't a repository, so a change made only there gets lost.
 
-Written 2026-12-23 from the project's notes and chat, not from the machines. **(proposed)** marks Claude's suggestions that k
-hasn't confirmed. Never present those as k's decisions.
+Written 2026-12-23 from the project's notes and chat. The same day, the Dell was recorded read-only from the machine, and SSH
+from the main PC to the Dell and the Pi was confirmed working. **(proposed)** marks Claude's suggestions that k hasn't
+confirmed. Never present those as k's decisions.
 
 ## Folders
 
@@ -36,12 +37,12 @@ parent folder on the main PC
 | --- | --- | --- | --- |
 | Name | not recorded | `vault` | `raspi` |
 | Role | Workshop: CAD, building the add-in, heavy local AI | Brain: vault, automation and agents | Watchdog and backup way in |
-| Hardware | Ryzen 7 7800X3D, RTX 5080 | OptiPlex 5000 SFF, 16 GB, 256 GB drive | Model not recorded |
-| System | Windows, WSL2, SOLIDWORKS 2026 student version | Ubuntu Server 26.04.1 | Raspberry Pi OS assumed |
+| Hardware | Ryzen 7 7800X3D, RTX 5080 | OptiPlex 5000 SFF, 16 GB, 256 GB drive | Raspberry Pi 4 Model B Rev 1.4, 4 GB |
+| System | Windows, WSL2, SOLIDWORKS 2026 student version | Ubuntu Server 26.04.1 | Debian 13 (trixie) |
 | Power | Sleeps when not needed | Always on | Always on |
 | Reach it | k sits at it | `ssh krist@vault` | `ssh krist@raspi` |
-| Works today | PDMLite server in WSL, add-in installed | SSH, Tailscale | SSH, Tailscale, Uptime Kuma, email alerts |
-| Not there yet | Claude Code, when last seen | PDMLite, as far as we know; backups; n8n; agents | A check on the vault itself |
+| Works today | PDMLite server in WSL, add-in installed, Claude Code | SSH, Tailscale, Claude Code installed | SSH, Tailscale, Uptime Kuma, email alerts, Claude Code installed |
+| Not there yet | CAD worker, local AI jobs | PDMLite; backups; n8n; agents | A check on the vault itself |
 
 ## How they work together
 
@@ -76,7 +77,7 @@ flowchart TB
 | Browser | Dell, port 7300 | Same | Read-only key. The page only views |
 | Agents on the Dell | Vault API | Through MCP servers | Own read-only key (proposed). Never the files or database directly |
 | Pi | Dell, ports 22 and 7300 | Uptime Kuma checks | None needed. `/health` works without a key |
-| Main PC | Dell and Pi | SSH | k's key. SSH passwords are off. Tailscale SSH is also on for the Dell |
+| Main PC | Dell and Pi | SSH | SSH passwords are off. Tailscale SSH is on for both: by name, the login goes through it without k's key. At home addresses, k's key is used |
 | Dell | Main PC | Wake-on-LAN, then the PC's worker collects its jobs from the queue (proposed) | No SSH login from the Dell to the main PC (proposed) |
 
 **If one stops**
@@ -154,6 +155,7 @@ k decided that backups can wait. Until step 5 the vault is the only copy, so k k
 - **No employer or customer files**, names or vault details anywhere here without written approval.
 - **Student licence:** personal learning only. Paid work needs another SOLIDWORKS licence.
 - **Network:** no ports opened on the router. Away from home, use Tailscale.
+- **Testing on the Pi:** k has said that code may be run and tested on it.
 - **Released files** are always read-only to agents.
 - **Anything that opens or edits a SOLIDWORKS file** runs on the main PC. The Dell treats those files as opaque.
 - **Don't run `PDMLite/deploy/test.sh` on any of these machines.** It wipes the vault.

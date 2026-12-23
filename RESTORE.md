@@ -1,0 +1,126 @@
+# Rebuild the Dell from a blank drive
+
+**None of these steps has been tried.** k set the Dell up by hand, and this was written afterwards from what is on it. Each
+step is marked. When you try one, change its mark and fix what was wrong.
+
+There is no vault data yet, so there is nothing to restore after the rebuild. See step 10.
+
+**You need:** this repository on the main PC, Dashlane, a USB stick with Ubuntu Server 26.04, and a screen and keyboard for
+the Dell. The names of the secrets are in [.env.example](.env.example).
+
+Commands for the Dell are in `bash` blocks. Commands for the main PC are in `powershell` blocks, run from this folder. Use
+your own address where it says `192.168.0.110`.
+
+## 1. BIOS (not tried)
+
+Start from the USB stick. Secure Boot was on, under BIOS 1.44.0. Also find the setting for what the Dell does when power
+comes back, and set it to turn on. It has not been checked on this unit.
+
+## 2. Install Ubuntu Server (not tried)
+
+- Host name `vault`, user `krist`, with the password from Dashlane.
+- Use the whole drive, with LVM. Encryption was not used.
+- Tick "Install OpenSSH server".
+- Use the wired network port (`enp0s31f6`).
+
+Then set the time zone:
+
+```bash
+sudo timedatectl set-timezone Australia/Sydney
+```
+
+## 3. Updates (not tried)
+
+```bash
+sudo apt update && sudo apt full-upgrade
+sudo reboot
+```
+
+Automatic security updates were on without any change. Check with `cat /etc/apt/apt.conf.d/20auto-upgrades`, where both lines
+should say `"1"`. The Dell does not restart by itself for them: restart it when `/var/run/reboot-required` exists.
+
+## 4. Use the whole drive (not tried)
+
+The installer may give the root volume only part of the drive. k saw 98 GB.
+
+```bash
+sudo vgs                                              # VFree is what is still unused
+sudo lvextend -r -l +100%FREE /dev/ubuntu-vg/ubuntu-lv
+df -h /                                               # about 232G on the 256 GB drive
+```
+
+Running it again is harmless: `lvextend` says that the size already matches, and changes nothing.
+
+## 5. SSH key (not tried)
+
+The rebuilt Dell has a new host key, so first forget the old one on the main PC:
+
+```powershell
+ssh-keygen -R vault
+ssh-keygen -R 192.168.0.110
+```
+
+Copy the main PC's public key over. This asks for the password.
+
+```powershell
+Get-Content "$env:USERPROFILE\.ssh\id_ed25519.pub" | ssh krist@192.168.0.110 "umask 077; mkdir -p ~/.ssh; tr -d '\r' >> ~/.ssh/authorized_keys"
+```
+
+Check that `ssh krist@192.168.0.110` now logs in without the password. Don't go on until it does.
+
+## 6. Turn SSH passwords off (not tried: only the check has been run)
+
+Keep a second session open. Don't do this together with step 7 or a firewall change.
+
+```powershell
+scp setup/ssh-keys-only.sh krist@192.168.0.110:
+ssh -t krist@192.168.0.110 "bash ssh-keys-only.sh"                # checks, changes nothing
+ssh -t krist@192.168.0.110 "sudo bash ssh-keys-only.sh --apply"
+```
+
+Then open a new session before closing the old one.
+
+## 7. Tailscale (not tried)
+
+In [Tailscale's admin console](https://login.tailscale.com/admin/machines), remove the old `vault` first, so that the name is
+free. Then, on the Dell, with [Tailscale's installer](https://tailscale.com/download/linux):
+
+```bash
+curl -fsSL https://tailscale.com/install.sh | sh
+sudo tailscale up --ssh           # prints a sign-in link. Don't save or share it
+sudo tailscale set --auto-update
+```
+
+In the admin console, turn key expiry off for `vault` ("Disable key expiry"), or it will one day drop off the network.
+
+The old address was `100.109.203.88`. A new registration usually gets another one. The console can change a machine's address;
+otherwise update the address in this repository, in PDMLite's settings and in the add-in.
+
+## 8. Router (not tried, and not known to be done today)
+
+Reserve `192.168.0.110` for the Dell's wired port.
+
+## 9. Claude Code (not tried)
+
+As `krist`, without `sudo`, following [its setup guide](https://code.claude.com/docs/en/setup):
+
+```bash
+curl -fsSL https://claude.ai/install.sh | bash
+```
+
+## 10. PDMLite and the data (not tried)
+
+PDMLite is not installed on the Dell yet. When it is: install it as in [pdmlite/README.md](pdmlite/README.md), then use
+"Restore, or move to another machine" in
+[PDMLite's install guide](https://github.com/kkstr/PDMLite/blob/main/deploy/README.md). Backups are not connected, so until
+they are, a dead drive loses the vault.
+
+## 11. Check (not tried as part of a rebuild)
+
+```powershell
+Get-Content -Raw setup/record-machine.sh | ssh krist@vault bash -s
+```
+
+Compare it with the table in [CLAUDE.md](CLAUDE.md). The script itself has been run on the Dell.
+
+The firewall was off, so there is nothing to set up for it.

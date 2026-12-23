@@ -129,9 +129,8 @@ k decided that backups can wait. Until step 5 the vault is the only copy, so k k
 - **Ask k first** before deleting, sending, ordering, pushing code, or changing a machine that holds real data.
 - **Admin commands:** never ask for, store or type the `sudo` password, and don't set up passwordless `sudo`. Write a script, and k
   reads and runs it (proposed).
-- **Merging:** k has delegated reviewing, merging and pulling in the three repositories to the coordinating Claude session
-  (2026-12-23). Subagents don't merge. Asking k first still applies to deleting, sending, ordering and changing machines that
-  hold real data.
+- **Merging:** on 2026-12-23 k let the Claude session then at work push, review and merge in the three repositories. That was for that
+  session. A new one asks k first whether it may. Subagents open pull requests and never merge (proposed).
 - **The modem and `sudo`:** changes to the modem, and anything that needs `sudo`, are k's to approve or run.
 - **The Pi only monitors** (k, 2026-12-23): no Pi-hole, agents or tests on it.
 - **Unattended agents** run on the Dell as the user `agent`, without `sudo` or Tailscale, and never as `krist`.

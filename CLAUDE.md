@@ -9,7 +9,7 @@ rules for every machine, and how the Dell, the main PC and the Pi work together.
 **Despite the name, no CAD files or vault data belong here.** They live in the vault and its backups.
 
 **Current stage (2026-12-24): Pi-hole and PDMLite run on the Dell, with a new, empty, throwaway vault.** Backups are not
-connected. It is the only vault. The add-in on the main PC is not connected to it. k set up the Dell by hand. `RESTORE.md` says how to do it
+connected. It is the only vault. The add-in on the main PC is installed, and hasn't checked a part in or out yet. k set up the Dell by hand. `RESTORE.md` says how to do it
 again, and it has not been tried as a rebuild. [README.md](README.md) records the machine as last seen. Check it before relying on it.
 
 **The modem** hands out this Pi-hole to the whole house, so the names in the house depend on the Dell. Say so before anything
@@ -53,13 +53,13 @@ guide here.
   restart of the Dell. A power cut has not been tried.
 - Use new test parts only. Backups are not connected.
 - k sets the password and makes the keys, not Claude.
-- **A newer commit with password sign-in is pinned and not yet on the Dell.** k runs
-  `sudo bash VaultServer/setup/pdmlite.sh --upgrade`: see [pdmlite/README.md](pdmlite/README.md#upgrades).
+- **Upgraded to `5d9a615`, with password sign-in, on 2026-12-24 at 01:30:** see
+  [pdmlite/README.md](pdmlite/README.md#what-has-been-tried).
 - The Pi can watch `/health` now.
 
 ### 3. Connect the add-in to the Dell
 
-The steps are in [pdmlite/README.md](pdmlite/README.md#connect-the-add-in-to-the-dell). It needs the upgrade first.
+The steps are in [pdmlite/README.md](pdmlite/README.md#connect-the-add-in-to-the-dell). **Under way.**
 
 **Done when** k has checked a test part out and in from SOLIDWORKS against the Dell.
 

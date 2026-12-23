@@ -45,7 +45,7 @@ Seen on the machine, read-only and without `sudo`, on 2026-12-23, and most of it
 | Updates | Automatic security updates on, without automatic restart. None waiting |
 | Claude Code | 2.1.357, installed for `krist` |
 | Docker | Installed, running Pi-hole |
-| PDMLite | Commit `ad82777`, as the system user `pdmlite`, with an empty throwaway vault. Backups off, weekly damage check on |
+| PDMLite | Commit `5d9a615`, with password sign-in, as the system user `pdmlite`, with an empty throwaway vault. Backups off, weekly damage check on |
 | n8n, Rust | Not installed |
 
 **Not confirmed:** whether the modem has any port opened, what the SSH settings in effect are
@@ -104,6 +104,8 @@ To undo it: `sudo systemctl disable --now agent-guard`, delete the three files n
 | [setup/pihole.sh](setup/pihole.sh) | Installs and checks Pi-hole. Only checks, unless given `--apply` |
 | [setup/dell-own-dns.yaml](setup/dell-own-dns.yaml) | Keeps the Dell's own lookups off Pi-hole. On the Dell since 2026-12-23, also after a restart |
 | [setup/pdmlite.sh](setup/pdmlite.sh) | Installs or upgrades PDMLite, and checks it. Only checks, unless given `--apply`, `--upgrade` or `--go-back` |
+| [setup/monitor.sh](setup/monitor.sh) | Sets up the reports to the Pi. Only checks, unless given `--apply` |
+| [monitor/](monitor/README.md) | The Dell's health report and, later, the backup report. Not on the Dell yet |
 | [services/pihole/](services/pihole/README.md) | Pi-hole: install, use, update, remove |
 | [pdmlite/](pdmlite/README.md) | PDMLite: which commit, install, check, remove, and settings |
 | [.env.example](.env.example) | Names of the secrets, with no values |

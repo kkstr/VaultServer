@@ -158,6 +158,10 @@ Only once Pi-hole answers. A new or reset modem has its IPv6 for the home networ
 [services/pihole/README.md](services/pihole/README.md#the-whole-house-through-the-modem). The modem's page can't set it by
 itself.
 
+## 10d. The reports to the Pi (not tried on the Dell)
+
+Follow [monitor/README.md](monitor/README.md). The token comes from the Pi.
+
 ## 11. Check (not tried as part of a rebuild)
 
 ```powershell

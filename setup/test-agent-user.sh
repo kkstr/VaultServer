@@ -32,7 +32,10 @@ limits() {
     fails as_agent sudo -n true
     fails as_agent tailscale status
     fails as_agent timeout 5 tailscale nc 100.99.99.2 22
-    as_agent tailscale status 2>&1 | grep -qi 'permission denied\|failed to connect'
+    # Refused by the socket itself, and not only because this machine isn't signed in.
+    local answer
+    answer=$(as_agent tailscale status 2>&1 || true)
+    grep -qi 'permission denied' <<<"$answer"
     # Other users keep their access. Not signed in is an answer from Tailscale, unlike being refused.
     test -r /run/tailscale/tailscaled.sock
     local before after

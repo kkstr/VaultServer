@@ -148,6 +148,7 @@ k decided that backups can wait. Until step 5 the vault is the only copy, so k k
 - **Ask k first** before deleting, sending, ordering, pushing code, or changing a machine that holds real data.
 - **Admin commands:** never ask for, store or type the `sudo` password, and don't set up passwordless `sudo`. Write a script, and k
   reads and runs it (proposed).
+- **Unattended agents** on the Dell and the Pi run as the user `agent`, without `sudo` or Tailscale, and never as `krist`.
 - **Secrets** never go into Git, prompts or logs: passwords, vault keys, private SSH keys, the Gmail app password, Kuma push
   addresses, the restic password and licence keys. k keeps them in Dashlane. A repository only lists their names.
 - **CAD files and vault data** never go into Git. Test on new parts or throwaway copies, because the student version watermarks

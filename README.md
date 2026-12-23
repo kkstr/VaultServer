@@ -39,6 +39,28 @@ Seen on 2026-12-23. The rules say that no ports are opened on the router. The ro
 
 The `ufw` firewall is turned off.
 
+## The user for agents
+
+`agent` is for AI agents that run unattended, on the Dell and the Pi. It has no `sudo`, no password and no way onto Tailscale.
+It logs in over the home network only, with its own key for each machine. **Not made on either machine yet.** k runs this, from
+this folder on the main PC:
+
+```powershell
+scp setup/agent-user.sh setup/agent-vault.pub krist@vault:
+ssh -t krist@vault "sudo bash agent-user.sh --apply --key agent-vault.pub"
+scp setup/agent-user.sh setup/agent-raspi.pub krist@raspi:
+ssh -t krist@raspi "sudo bash agent-user.sh --apply --key agent-raspi.pub"
+```
+
+What it does not do:
+
+- **It does not limit an agent on the main PC**, which can still log in as `krist`.
+- `agent` can still reach the internet and the home network.
+- Tailscale SSH may still let k's own devices log in *as* `agent`. That is set in Tailscale's access rules.
+
+To undo it: `sudo systemctl disable --now agent-guard`, delete the three files named at the top of the script, run
+`sudo systemctl daemon-reload` and `sudo nft delete table inet agent_guard`, then `sudo userdel agent`, which leaves its files.
+
 ## Files
 
 | File | What |
@@ -47,6 +69,8 @@ The `ufw` firewall is turned off.
 | [CHANGELOG.md](CHANGELOG.md) | What changed on the machine |
 | [setup/record-machine.sh](setup/record-machine.sh) | Prints the facts recorded here. Only reads, needs no `sudo` |
 | [setup/ssh-keys-only.sh](setup/ssh-keys-only.sh) | Turns SSH password logins off. Only checks, unless given `--apply` |
+| [setup/agent-user.sh](setup/agent-user.sh) | Makes the user `agent` for unattended agents. Only checks, unless given `--apply` |
+| `setup/agent-vault.pub`, `setup/agent-raspi.pub` | The public keys that `agent` logs in with. The private ones are on the main PC |
 | [pdmlite/](pdmlite/README.md) | Which PDMLite commit runs, and its settings |
 | [.env.example](.env.example) | Names of the secrets, with no values |
 

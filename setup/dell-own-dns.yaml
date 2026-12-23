@@ -1,4 +1,4 @@
-# Keeps the Dell's own name lookups off Pi-hole. Needed BEFORE the router hands out Pi-hole: see
+# Keeps the Dell's own name lookups off Pi-hole. Needed BEFORE the modem hands out Pi-hole: see
 # services/pihole/README.md. Copy to /etc/netplan/90-own-dns.yaml, then "sudo netplan try".
 network:
   version: 2

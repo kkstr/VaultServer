@@ -12,6 +12,11 @@ that it runs on the Dell and that the Pi only monitors it. The settings here are
 | Asks | Quad9. To change it, edit `FTLCONF_dns_upstreams` in `compose.yaml` |
 | History | Who looked up what, for 30 days |
 | Limits | One processor thread and 512 MB, so that it can't starve the vault |
+| Who uses it | The whole house, since 2026-12-24. The modem's IPv6 for the home network is off: see below |
+
+> **The names in the house depend on the Dell.** While it restarts, is off or has failed, devices that only know Pi-hole
+> can't look up any name, so to the people in the house the internet is down. To get names back without the Dell, open
+> `http://192.168.0.1`, which works without DNS, and go to **Settings > DNS IPv4 > DHCP > Apply**.
 
 ## Install
 
@@ -25,6 +30,9 @@ scp -r setup services krist@vault:VaultServer/
 ssh -t krist@vault "sudo bash VaultServer/setup/pihole.sh --apply"
 ```
 
+**Running it on a working Dell can stop names in the house for a moment:** it recreates Pi-hole if `compose.yaml` changed,
+and installs Docker's packages, which restarts Docker, if Docker is missing or stopped.
+
 It asks for the `sudo` password, then for a new admin password. Type one and save it in Dashlane, or press Enter to have one
 made, which is shown once. **Keep a second session to the Dell open**, because installing Docker adds firewall rules.
 
@@ -35,7 +43,7 @@ starts Pi-hole and checks it. It can be run again at any time. Without `--apply`
 ssh -t krist@vault "sudo bash VaultServer/setup/pihole.sh"
 ```
 
-Installing changes no device's DNS, not even the Dell's. Nothing uses Pi-hole until you make it.
+Installing changes no device's DNS, not even the Dell's. That is set on the modem and the devices.
 
 What it changes on the Dell besides the container:
 
@@ -45,65 +53,56 @@ What it changes on the Dell besides the container:
   addresses. Without this, Pi-hole would then fail to start and **stay down**. It lets any program on the Dell open a port on
   an address that isn't there yet.
 
-## 1. Try it on one device
+## Check it
 
-First ask it directly. This changes nothing:
+Ask it directly. This changes nothing:
 
 ```powershell
 Resolve-DnsName example.com -Server 192.168.0.110             # an ordinary address
 Resolve-DnsName ad.doubleclick.net -Server 192.168.0.110      # 0.0.0.0, so it is blocked
 ```
 
-Then point one device at it for a few days. On a phone, set the DNS server of the home Wi-Fi to `192.168.0.110`. On the main
-PC, in PowerShell as administrator, where `Get-NetAdapter` shows the adapter's name:
+The admin page's query log shows which devices' lookups arrive.
+
+## The whole house, through the modem
+
+k approved it, and it was set on 2026-12-24. The modem hands out `192.168.0.110` as the DNS server over IPv4. Devices
+switch when they renew their lease, up to a day, or when they reconnect. Checked: a renewed lease on the main PC got it.
+
+The modem is a Telstra Smart Modem 4 (Sagemcom, profile `telstra_f5988`). The Dell (`192.168.0.110`) and the Pi
+(`192.168.0.221`) have reserved addresses on it.
+
+**Its page can't do this by itself.** **Settings > DNS IPv4** ("LAN DNS IPv4") only offers a list of public providers, and
+its two address boxes are read-only. It was set by choosing STATIC and Quad9, then changing `servers` in the page's own
+request to `/api/v1/dns/ipv4` from Quad9's addresses to `192.168.0.110`. The modem accepted it (204), still shows it after
+a reload, and labels it Quad9. **A modem update or reset may undo it**, and the label does not show whether it has. A
+device that got a new lease should name `192.168.0.110` as its DNS server (`ipconfig /all` on Windows).
+
+**To undo:** at `http://192.168.0.1`, **Settings > DNS IPv4 > DHCP > Apply**. That is how it was before, handing out
+`192.168.0.1`.
+
+**IPv6 is off on the modem's home network**, as k asked (2026-12-24). With it on, the modem also handed out itself as an
+IPv6 DNS server ("LAN DNS IPv6", also only a list), and lookups sent there skipped Pi-hole. It was changed in the modem's
+own page: **Settings > LAN > LAN / DHCP IPv6 > LAN IPv6 Address Settings > Enable: Off > Apply**, and was still off after a
+reload. To undo, set it to **On** and press **Apply**, which opens that gap again.
+
+Checked on the main PC afterwards: three ad names were blocked in three rounds through the normal lookup, the modem's old
+IPv6 DNS server no longer answered, and ordinary sites loaded. The Dell, the Pi, Tailscale, Uptime Kuma and Pi-hole over
+Tailscale still worked. Devices lose their old IPv6 addresses and DNS server when they reconnect or as those expire, and so
+does the Dell: it then has no public IPv6 address from the modem.
+
+**What Pi-hole can't do:** it can't block YouTube's ads, and a device with its own encrypted DNS, a VPN or iCloud Private
+Relay skips it.
+
+The Dell and the Pi don't use Pi-hole. Both ask Quad9 themselves, checked, the Pi also after a restart. So the Pi can still
+send its email when the Dell is dead. The Dell's setting is [dell-own-dns.yaml](../../setup/dell-own-dns.yaml). It has to be
+in place before the modem points at Pi-hole. After a rebuild:
 
 ```powershell
-Set-DnsClientServerAddress -InterfaceAlias "Ethernet" -ServerAddresses 192.168.0.110
-Set-DnsClientServerAddress -InterfaceAlias "Ethernet" -ResetServerAddresses      # to undo
+ssh -t krist@vault "sudo install -m 600 VaultServer/setup/dell-own-dns.yaml /etc/netplan/90-own-dns.yaml && sudo netplan try"
 ```
 
-Your router also hands out an IPv6 DNS server, which Pi-hole doesn't replace. A device may use it and skip the blocking. The
-admin page's query log shows whether the device's lookups arrive.
-
-## Before the whole house uses it
-
-Read this first. **It is k's choice, and it is still open.** While the Dell restarts, is switched off or has failed, a device
-that only knows Pi-hole can't look up any name. To the people in the house, the internet is down. A restart takes a minute or
-two. A dead Dell takes until someone changes the router back.
-
-| Choice | Blocking | When the Dell is down |
-| --- | --- | --- |
-| **A.** Only chosen devices use it, by hand or through Tailscale | Those devices | The rest of the house doesn't notice |
-| **B.** The router hands out Pi-hole only | The whole house | No names anywhere in the house |
-| **C.** The router hands out Pi-hole and a public server | Unreliable: devices use either at any time | Names still work |
-
-**Claude recommends A** to start with, then B if the blocking is worth an outage now and then. Not C.
-
-## 2. The whole house, through the router
-
-Do all of this, in this order. k does it.
-
-1. **Reserve `192.168.0.110`** for the Dell on the router. Pi-hole listens on that address and no other.
-2. **Give the Dell its own DNS**, so that it never depends on its own Pi-hole:
-
-   ```powershell
-   ssh -t krist@vault "sudo install -m 600 VaultServer/setup/dell-own-dns.yaml /etc/netplan/90-own-dns.yaml && sudo netplan try"
-   ```
-
-   Press Enter to keep it. Without that, it goes back by itself. `resolvectl status` should then show Quad9 for `enp0s31f6`.
-3. **Give the Pi its own DNS.** Otherwise, when the Dell dies, the Pi can't look up the mail server and **can't email you about
-   it**. On the Pi, `nmcli connection show --active` gives the names of the wired and Wi-Fi connections. For each of the two:
-
-   ```bash
-   sudo nmcli connection modify "NAME" ipv4.ignore-auto-dns yes ipv4.dns "9.9.9.9 149.112.112.112" ipv6.ignore-auto-dns yes
-   ```
-
-   Then `sudo reboot`. Not tried.
-4. In the router's DHCP settings, set the DNS server to `192.168.0.110`, with no second one. Devices pick it up when they
-   reconnect. To undo, set the router back to automatic.
-
-Some routers don't allow this. Yours appears to call itself `mymodem`, as Telstra's do, and some of those have the setting
-locked. It has not been checked. The router may also go on handing out its IPv6 DNS server: turn that off if it can be.
+Press Enter to keep it. Without that, it goes back by itself. `resolvectl status` should then show Quad9 for `enp0s31f6`.
 
 ## 3. Through Tailscale
 
@@ -136,6 +135,8 @@ Add these in Uptime Kuma on the Pi. Not tried.
 To go back, restore the old version number and run them again. Docker itself is not updated automatically:
 `sudo apt update && sudo apt upgrade` does it, and restarts Pi-hole.
 
+Updating, a new password and restarting the Dell all stop names in the house while Pi-hole is down.
+
 A new admin password: `ssh -t krist@vault "sudo bash VaultServer/setup/pihole.sh --apply --new-password"`.
 
 ## Settings, lists and restoring them
@@ -146,7 +147,8 @@ never commit it. To restore: install, then **Settings > Teleporter > Import**.
 
 ## Removing it
 
-First undo the router, Tailscale and device settings. Then, on the Dell:
+**First set the modem back to DHCP** (above) and undo any Tailscale and device settings, or the house is left without
+names. Then, on the Dell:
 
 ```bash
 sudo docker compose -f ~/VaultServer/services/pihole/compose.yaml down --volumes     # --volumes deletes its settings
@@ -160,5 +162,6 @@ Docker stays, because other services will use it.
 
 GitHub runs both scripts for real on a throwaway Ubuntu 26.04 machine with made-up copies of the Dell's two addresses. On the
 Dell, after k installed it, names resolved, a blocked name was blocked and the admin page answered on both addresses, asked from the
-main PC. Not tried anywhere: a real reboot, the router, and the
-netplan file on the Dell's own settings.
+main PC. k applied the netplan file the same day, and the Dell still resolved names. The modem setting was checked as
+described above. k restarted the Dell on 2026-12-24: within a minute, with nothing done by hand, Pi-hole answered and
+blocked on both addresses and the admin page was up, seen from the main PC.

@@ -11,6 +11,12 @@ the Dell. The names of the secrets are in [.env.example](.env.example).
 Commands for the Dell are in `bash` blocks. Commands for the main PC are in `powershell` blocks, run from this folder. Use
 your own address where it says `192.168.0.110`.
 
+## 0. Give the house its names back (not tried)
+
+The modem hands out the Dell's Pi-hole as the DNS server, so without the Dell, nothing that relies on it can look up a name.
+**Before anything else,** open `http://192.168.0.1` and go to **Settings > DNS IPv4 > DHCP > Apply**, then reconnect the main
+PC. Step 10c points it back.
+
 ## 1. BIOS (not tried)
 
 Start from the USB stick. Secure Boot was on, under BIOS 1.44.0. Also find the setting for what the Dell does when power
@@ -100,9 +106,21 @@ otherwise update the address in this repository, in PDMLite's settings and in th
 
 After Tailscale, because it closes Tailscale to that user. The commands are in the [README](README.md#the-user-for-agents).
 
-## 8. Router (not tried, and not known to be done today)
+## 8. Modem: reserve the address (done by k; not tried as part of a rebuild)
 
-Reserve `192.168.0.110` for the Dell's wired port.
+Reserve `192.168.0.110` for the Dell's wired port. The modem has a reservation now. A replaced network port or modem needs
+a new one.
+
+## 8b. The Dell's own DNS (applied on the Dell 2026-12-23; not tried as part of a rebuild)
+
+So that the Dell never depends on its own Pi-hole. After the files are on the Dell, as in
+[services/pihole/README.md](services/pihole/README.md):
+
+```powershell
+ssh -t krist@vault "sudo install -m 600 VaultServer/setup/dell-own-dns.yaml /etc/netplan/90-own-dns.yaml && sudo netplan try"
+```
+
+Press Enter to keep it. It names the wired port `enp0s31f6`. `resolvectl status` should then show Quad9 for it.
 
 ## 9. Claude Code (not tried)
 
@@ -114,16 +132,23 @@ curl -fsSL https://claude.ai/install.sh | bash
 
 ## 10. PDMLite and the data (not tried)
 
-PDMLite is not installed on the Dell yet. When it is: install it as in [pdmlite/README.md](pdmlite/README.md), then use
-"Restore, or move to another machine" in
-[PDMLite's install guide](https://github.com/kkstr/PDMLite/blob/main/deploy/README.md). Backups are not connected, so until
-they are, a dead drive loses the vault.
+PDMLite is not installed on the Dell yet. When it is: install it as in [pdmlite/README.md](pdmlite/README.md), after step 7
+because it listens on the Tailscale address. Then use "Restore, or move to another machine" in
+[PDMLite's install guide](https://github.com/kkstr/PDMLite/blob/main/deploy/README.md). **Backups are not connected, so there
+is nothing to restore from, and a dead drive loses the vault.** The install script has only been run on a throwaway machine
+by GitHub, with a stand-in for PDMLite.
 
 ## 10b. Docker and Pi-hole (not tried on the Dell; tested on a throwaway machine by GitHub)
 
-After the router reservation and Tailscale, because Pi-hole listens on both addresses. Follow
+After the modem reservation and Tailscale, because Pi-hole listens on both addresses. Follow
 [services/pihole/README.md](services/pihole/README.md), then import the last Teleporter export. If the address on Tailscale
 changed, change it in `services/pihole/compose.yaml` and `setup/pihole.sh` first.
+
+## 10c. Point the house at Pi-hole again (done 2026-12-24; not tried as part of a rebuild)
+
+Only once Pi-hole answers. A new or reset modem has its IPv6 for the home network on, so switch that off too. Follow "The whole house, through the modem" in
+[services/pihole/README.md](services/pihole/README.md#the-whole-house-through-the-modem). The modem's page can't set it by
+itself.
 
 ## 11. Check (not tried as part of a rebuild)
 

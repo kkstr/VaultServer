@@ -41,8 +41,8 @@ parent folder on the main PC
 | System | Windows, WSL2, SOLIDWORKS 2026 student version | Ubuntu Server 26.04.1 | Debian 13 (trixie) |
 | Power | Sleeps when not needed | Always on | Always on |
 | Reach it | k sits at it | `ssh krist@vault` | `ssh krist@raspi` |
-| Works today | PDMLite server in WSL, add-in installed, Claude Code | SSH, Tailscale, Docker, Pi-hole (no device uses it yet), Claude Code installed | SSH, Tailscale, Uptime Kuma, email alerts, Claude Code installed |
-| Not there yet | CAD worker, local AI jobs | PDMLite; backups; n8n; agents | A check on the vault itself |
+| Works today | PDMLite server in WSL, add-in installed, Claude Code | SSH, Tailscale, Docker, Pi-hole for the whole house, Claude Code installed | SSH, Tailscale, Uptime Kuma, email alerts, Claude Code installed |
+| Not there yet | CAD worker, local AI jobs | PDMLite (an install script is written, not run); backups; n8n; agents | A check on the vault itself |
 
 ## How they work together
 
@@ -74,6 +74,7 @@ flowchart TB
 
 | From | To | How | Access |
 | --- | --- | --- | --- |
+| Every device at home | Dell, port 53 | DNS over IPv4, handed out by the modem (since 2026-12-24). LAN IPv6 is off on the modem | None needed |
 | Add-in, helper, Explorer folder | Dell, port 7300 | HTTP over Tailscale, which encrypts it | One read-write key per computer |
 | Browser | Dell, port 7300 | Same | Read-only key. The page only views |
 | Agents on the Dell | Vault API | Through MCP servers | Own read-only key (proposed). Never the files or database directly |
@@ -85,8 +86,9 @@ flowchart TB
 **If one stops**
 
 - **Pi:** the vault keeps working, but nobody is told when something breaks.
-- **Dell:** files that are checked out stay editable and are checked in later. The Pi sends an email. Devices that
-  only use Pi-hole can't look up names, so the Pi and the Dell keep other DNS servers (proposed).
+- **Dell:** files that are checked out stay editable and are checked in later. The Pi sends an email. **Names in the
+  house stop working** for devices that only know Pi-hole, until the modem is set back to DHCP (see
+  `services/pihole/README.md` in VaultServer). The Dell and the Pi ask Quad9 themselves, so the email still goes.
 - **Main PC:** the vault and agents carry on. CAD jobs wait.
 - **Home internet or power:** the Pi can't send its email either, so silence doesn't prove that all is well.
 

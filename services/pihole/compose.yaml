@@ -8,7 +8,7 @@ services:
     container_name: pihole
     restart: unless-stopped
     # Only on the Dell's home and Tailscale addresses, never on all of them. That leaves systemd-resolved its port 53 on
-    # 127.0.0.53, and keeps Pi-hole off the Dell's public IPv6 addresses. Docker's ports bypass a firewall on the Dell,
+    # 127.0.0.53, and keeps Pi-hole off any other address, such as a public IPv6 one. Docker's ports bypass a firewall on the Dell,
     # so this is what stops it being open to the internet. The same two addresses are in setup/pihole.sh.
     ports:
       - "${PIHOLE_HOME_ADDRESS:-192.168.0.110}:53:53/tcp"

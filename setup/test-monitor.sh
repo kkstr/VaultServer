@@ -72,7 +72,7 @@ has 'Nothing was changed' "$work/out"
 
 step "Without a terminal, or with a wrong token: refused, and nothing is changed"
 fails sudo setsid -w bash "$script" --apply > "$work/out" 2>&1
-has 'ssh -t' "$work/out"
+has 'run it there, in a terminal' "$work/out"
 fails apply "$url" not-a-token --apply > "$work/out"
 has 'the token is 48 characters' "$work/out"
 [ ! -e /usr/local/lib/vaultserver ] && [ ! -e /etc/vaultserver ]

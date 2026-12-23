@@ -147,7 +147,7 @@ preconditions
 need_password=no
 if [ "$new_password" = yes ] || [ ! -s "$secret" ]; then need_password=yes; fi
 if [ "$need_password" = yes ] && ! { : </dev/tty; } 2>/dev/null; then
-    fail "the password has to be typed, so run this in a terminal (ssh -t)"
+    fail "the password has to be typed: log in to this machine and run it there, in a terminal"
 fi
 
 # What must still be so afterwards.

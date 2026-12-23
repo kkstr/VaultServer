@@ -75,11 +75,19 @@ The Dell's own lookups go to Quad9, not to Pi-hole or the router: see [setup/del
 
 `agent` is for AI agents that run unattended, on the Dell. It has no `sudo`, no password and no way onto Tailscale.
 It logs in over the home network only, with its own key for each machine. **On the Dell since 2026-12-23.** The script also
-works on the Pi, and `agent-raspi.pub` is its key there, but neither is used: no agents run on the Pi. After a restart of the Dell on 2026-12-24 it still had no Tailscale, Docker or `sudo` rights. It can reach PDMLite's `/health` on the Dell itself, as intended: the vault needs a key. From the main PC, log in with `ssh vault-agent`. k runs this, from this folder on the main PC:
+works on the Pi, and `agent-raspi.pub` is its key there, but neither is used: no agents run on the Pi. After a restart of the Dell on 2026-12-24 it still had no Tailscale, Docker or `sudo` rights. It can reach PDMLite's `/health` on the Dell itself, as intended: the vault needs a key. From the main PC, log in with `ssh vault-agent`.
+
+To make the user, k first copies the files, from this folder on the main PC:
 
 ```powershell
-scp setup/agent-user.sh setup/agent-vault.pub krist@vault:
-ssh -t krist@vault "sudo bash agent-user.sh --apply --key agent-vault.pub"
+ssh krist@vault "mkdir -p VaultServer"
+scp -r setup krist@vault:VaultServer/
+```
+
+Then k logs in to the Dell (`ssh krist@vault`) and runs:
+
+```bash
+sudo bash ~/VaultServer/setup/agent-user.sh --apply --key ~/VaultServer/setup/agent-vault.pub
 ```
 
 What it does not do:
@@ -88,7 +96,7 @@ What it does not do:
 - `agent` can still reach the internet and the home network.
 - Tailscale SSH lets the main PC log in *as* `agent` without the key. That is set in Tailscale's access rules.
 
-To undo it: `sudo systemctl disable --now agent-guard`, delete the three files named at the top of the script, run
+**To undo it** (not part of making the user), on the Dell: `sudo systemctl disable --now agent-guard`, delete the three files named at the top of the script, run
 `sudo systemctl daemon-reload` and `sudo nft delete table inet agent_guard`, then `sudo userdel agent`, which leaves its files.
 
 ## Files
@@ -111,16 +119,17 @@ To undo it: `sudo systemctl disable --now agent-guard`, delete the three files n
 | [pdmlite/](pdmlite/README.md) | PDMLite: which commit, install, check, remove, and settings |
 | [.env.example](.env.example) | Names of the secrets, with no values |
 
-To record the machine again, from this folder on the main PC, in Git Bash:
-
-```bash
-ssh krist@vault bash -s < setup/record-machine.sh
-```
-
-In PowerShell, which has no `<`:
+To record the machine again, first copy the script, from this folder on the main PC:
 
 ```powershell
-Get-Content -Raw setup/record-machine.sh | ssh krist@vault bash -s
+ssh krist@vault "mkdir -p VaultServer"
+scp -r setup krist@vault:VaultServer/
+```
+
+Then log in to the Dell (`ssh krist@vault`) and run:
+
+```bash
+bash ~/VaultServer/setup/record-machine.sh
 ```
 
 Tailscale, the disk and updates are a few commands each, so they are in `RESTORE.md` and have no scripts.

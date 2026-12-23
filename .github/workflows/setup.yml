@@ -51,3 +51,17 @@ jobs:
           sudo apt-get install -qy openssh-server expect bind9-dnsutils nftables curl
           sudo systemctl start ssh tailscaled
       - run: bash setup/test-pihole.sh
+
+  pdmlite:
+    # The same Ubuntu as the Dell. PDMLite itself is private, so the test uses a stand-in: see the script.
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install what the Dell already has
+        run: |
+          curl -fsSL https://tailscale.com/install.sh | sh
+          sudo apt-get update -q
+          sudo apt-get install -qy openssh-server expect bind9-dnsutils nftables curl
+          sudo systemctl start ssh tailscaled
+      - run: bash setup/test-pdmlite.sh

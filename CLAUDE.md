@@ -8,9 +8,9 @@ rules for every machine, and how the Dell, the main PC and the Pi work together.
 
 **Despite the name, no CAD files or vault data belong here.** They live in the vault and its backups.
 
-**Current stage: the machine is recorded, and Pi-hole runs on it. PDMLite does not yet.** k set up the Dell by hand. `RESTORE.md` says how to
-do it again, and none of its steps has been tried. Docker and Pi-hole were
-installed on 2026-12-23 with `setup/pihole.sh`.
+**Current stage: the machine is recorded, and Pi-hole runs on it. PDMLite does not yet.** `setup/pdmlite.sh` is written to
+install it with a throwaway vault, and has not been run on the Dell. k set up the Dell by hand. `RESTORE.md` says how to do
+it again, and it has not been tried as a rebuild. Docker and Pi-hole were installed on 2026-12-23 with `setup/pihole.sh`.
 
 ## The Dell as last seen (2026-12-23)
 
@@ -23,13 +23,15 @@ Seen on the machine, read-only and without `sudo`. `setup/record-machine.sh` pri
 | Disk | The root volume is 253 GB of the 256 GB drive, with nothing left in the volume group: 8 GB used, 213 GB free. Not encrypted |
 | Users | `root`, `krist` and `agent` (for unattended agents, no `sudo`) have a login shell. There is no user `optiplex` |
 | Addresses | `192.168.0.110` at home, by DHCP. `100.109.203.88` on Tailscale |
+| Its own DNS | Quad9, not the router's, set by `/etc/netplan/90-own-dns.yaml` (2026-12-23) |
 | Network ports | `enp0s31f6`, wired, in use. Wi-Fi `wlp0s20f3` is there and down |
 | SSH | Keys only, set in `/etc/ssh/sshd_config.d/00-keys-only.conf`. At home it offered only key login |
 | Tailscale | 1.106.6, updates itself, key expiry off. Tailscale SSH is on, so Tailscale logins don't use the SSH key |
 | Firewall | `ufw` is turned off |
 | Updates | Automatic security updates on, without automatic restart. None waiting |
 | Claude Code | 2.1.357, installed for `krist` |
-| PDMLite, Docker, n8n, Rust | Not installed |
+| Docker | Installed, running Pi-hole |
+| PDMLite, n8n, Rust | Not installed |
 
 **Not confirmed:** whether the router reserves the home address or has any port opened, what the SSH settings in effect are
 (`50-cloud-init.conf` and `sshd -T` need `sudo`), which firewall rules are loaded, the drive's health, what the BIOS does when
@@ -80,30 +82,21 @@ VaultServer/
 
 ### 2. Install PDMLite
 
-Follow [its install guide](https://github.com/kkstr/PDMLite/blob/main/deploy/README.md). Don't copy that guide or its scripts here.
+[pdmlite/README.md](pdmlite/README.md) has the commands. `setup/pdmlite.sh` builds a pinned commit in a container and runs
+[PDMLite's own installer](https://github.com/kkstr/PDMLite/blob/main/deploy/README.md). Don't copy that installer or its
+guide here.
 
-```bash
-cd ~/PDMLite && git pull && cargo build --release
-sudo deploy/install.sh --listen 100.109.203.88:7300
-```
-
-- Start with a throwaway vault and new test parts.
-- **Test a restart.** `pdmlite.service` waits for the network but not for Tailscale. The Tailscale address may not exist yet when it
-  starts, and systemd can give up after several quick failures. The retry fix (`StartLimitIntervalSec=0` in
-  `deploy/pdmlite.service`, so that systemd keeps trying) is in PDMLite once its pull request ([#18](https://github.com/kkstr/PDMLite/pull/18)) is merged. Check that the commit
-  being installed has it. **The restart must still be tested on the Dell.** If it doesn't come back, fix it in PDMLite if anyone
+- Start with a throwaway vault and new test parts. Backups are not connected.
+- **Test a restart on the Dell.** `pdmlite.service` keeps trying until the Tailscale address is there. GitHub tests the script
+  with a stand-in, not with PDMLite, so this has never been tried. If the server doesn't come back, fix it in PDMLite if anyone
   using `--listen` would hit it, and otherwise with a systemd drop-in kept in `pdmlite/`.
-- Make one key per computer, such as `sudo pdmlite key-add MAIN-PC`. It prints the key once. k saves it, not Claude.
-- Record the PDMLite commit and the settings from `/etc/pdmlite.conf` in `pdmlite/`.
+- Make one key per computer with `sudo pdmlite key-add NAME`. It prints the key once. k runs it and saves the key, not Claude.
+- Afterwards, record the running commit in `pdmlite/README.md`.
 - **Done when** `http://vault:7300/health` answers from the main PC, also after a restart. Then tell k that the Pi can watch it.
 
 ### 3. Move the vault from the main PC
 
-1. Check everything in, then stop the server in WSL so that nothing changes during the move.
-2. Back up there, copy the backup over, and restore it using "Restore, or move to another machine" in the install guide.
-3. Compare file counts and run `sudo pdmlite verify`.
-4. In SOLIDWORKS, change the server address in **Tools > PDMLite > Settings**. Keys move with the vault.
-5. Leave the old vault untouched, and its server off, until k says that it can go. Two running servers would mean two histories.
+The steps are in [pdmlite/README.md](pdmlite/README.md#later-move-the-real-vault-from-wsl). Not done and not tried.
 
 **Done when** k has checked a test part out and in from SOLIDWORKS against the Dell.
 

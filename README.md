@@ -9,7 +9,8 @@ How k's Dell server, `vault`, is set up, and how to rebuild it. The vault softwa
 ## What the Dell does
 
 **Today it runs Pi-hole,** an ad blocker for name lookups: see [services/pihole/](services/pihole/README.md). It answers SSH and is
-on Tailscale. Docker and Claude Code are installed. PDMLite is not.
+on Tailscale. Docker and Claude Code are installed. PDMLite is not: [pdmlite/](pdmlite/README.md) says how to install it, with a
+throwaway vault. Backups are not connected.
 
 It is meant to run the vault, k's automation, and the AI agents too.
 
@@ -40,6 +41,8 @@ Seen on 2026-12-23. The rules say that no ports are opened on the router. The ro
 | TCP 7300 | PDMLite. **Not installed yet** | Planned for Tailscale only |
 
 The `ufw` firewall is turned off.
+
+The Dell's own lookups go to Quad9, not to Pi-hole or the router: see [setup/dell-own-dns.yaml](setup/dell-own-dns.yaml).
 
 ## The user for agents
 
@@ -75,9 +78,10 @@ To undo it: `sudo systemctl disable --now agent-guard`, delete the three files n
 | `setup/agent-vault.pub`, `setup/agent-raspi.pub` | The public keys that `agent` logs in with. The private ones are on the main PC |
 | [setup/docker.sh](setup/docker.sh) | Installs Docker. Only checks, unless given `--apply` |
 | [setup/pihole.sh](setup/pihole.sh) | Installs and checks Pi-hole. Only checks, unless given `--apply` |
-| [setup/dell-own-dns.yaml](setup/dell-own-dns.yaml) | Keeps the Dell's own lookups off Pi-hole, once the router hands it out |
+| [setup/dell-own-dns.yaml](setup/dell-own-dns.yaml) | Keeps the Dell's own lookups off Pi-hole. On the Dell since 2026-12-23 |
+| [setup/pdmlite.sh](setup/pdmlite.sh) | Installs PDMLite with a new, empty vault, and checks it. Only checks, unless given `--apply` |
 | [services/pihole/](services/pihole/README.md) | Pi-hole: install, use, update, remove |
-| [pdmlite/](pdmlite/README.md) | Which PDMLite commit runs, and its settings |
+| [pdmlite/](pdmlite/README.md) | PDMLite: which commit, install, check, remove, and settings |
 | [.env.example](.env.example) | Names of the secrets, with no values |
 
 To record the machine again, from this folder on the main PC, in Git Bash:

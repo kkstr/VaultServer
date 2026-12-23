@@ -42,7 +42,7 @@ parent folder on the main PC
 | Power | Sleeps when not needed | Always on | Always on |
 | Reach it | k sits at it | `ssh krist@vault` | `ssh krist@raspi` |
 | Works today | PDMLite server in WSL, add-in installed, Claude Code | SSH, Tailscale, Docker, Pi-hole (no device uses it yet), Claude Code installed | SSH, Tailscale, Uptime Kuma, email alerts, Claude Code installed |
-| Not there yet | CAD worker, local AI jobs | PDMLite; backups; n8n; agents | A check on the vault itself |
+| Not there yet | CAD worker, local AI jobs | PDMLite (an install script is written, not run); backups; n8n; agents | A check on the vault itself |
 
 ## How they work together
 
@@ -86,7 +86,8 @@ flowchart TB
 
 - **Pi:** the vault keeps working, but nobody is told when something breaks.
 - **Dell:** files that are checked out stay editable and are checked in later. The Pi sends an email. Devices that
-  only use Pi-hole can't look up names, so the Pi and the Dell keep other DNS servers (proposed).
+  only use Pi-hole can't look up names. The Dell asks Quad9 for its own lookups (since 2026-12-23), and the Pi
+  should keep other DNS servers too (proposed).
 - **Main PC:** the vault and agents carry on. CAD jobs wait.
 - **Home internet or power:** the Pi can't send its email either, so silence doesn't prove that all is well.
 

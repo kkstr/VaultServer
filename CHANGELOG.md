@@ -22,3 +22,6 @@ Tailscale, and no access to `/home/krist`. Not tried after a restart of the Dell
 
 Then k installed Docker and Pi-hole with `setup/pihole.sh --apply`. Checked from the main PC on both addresses. `agent` is still
 kept off Tailscale.
+
+Then k gave the Dell its own DNS, Quad9, with `setup/dell-own-dns.yaml` as `/etc/netplan/90-own-dns.yaml` and `netplan try`.
+It still resolved names after the undo window, and `resolvectl` showed Quad9 for `enp0s31f6`.

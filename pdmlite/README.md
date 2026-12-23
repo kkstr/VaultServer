@@ -1,11 +1,92 @@
 # PDMLite on the Dell
 
-**Running commit: none. PDMLite is not installed yet** (checked 2026-12-23).
+**Running commit: none. PDMLite is not installed yet** (checked 2026-12-23, read-only).
 
-To install it, follow [PDMLite's install guide](https://github.com/kkstr/PDMLite/blob/main/deploy/README.md), then step 2 in
-[CLAUDE.md](../CLAUDE.md). Afterwards, record the commit here (`git -C ~/PDMLite rev-parse HEAD`) with its date.
+`setup/pdmlite.sh` installs this one, with a new, empty vault. The script, the choice of commit and the settings are
+Claude's proposal.
 
-## Settings to be used
+| | |
+| --- | --- |
+| Commit | `5e37efc4b61d629040b98f523448705dc80e047a`, PDMLite's `main` on 2026-12-23, after its pull request #21 |
+| Its tree (checksum of all its files) | `701926e8a08a068aa1552489634545c2440af5ab` |
+| Built with | `rust:1.100.1-slim-trixie`, pinned by checksum, in a container that is removed afterwards |
+
+To install another commit, change `commit` and `tree` in the script and here. `git rev-parse COMMIT "COMMIT^{tree}"` prints both.
+
+> **Backups are not connected. Put only throwaway files in this vault:** new test parts, or copies that you also keep
+> elsewhere. A dead drive loses all of it.
+
+## How the programs get onto the Dell
+
+The Dell has no Rust, and PDMLite is private. So the main PC fetches the source of the pinned commit, as one file, and
+the Dell builds it in a container and then runs PDMLite's own `deploy/install.sh`. The Dell needs no GitHub login and no
+token, and no compiler is installed on it.
+
+The other ways: GitHub could build it, but neither repository publishes programs, and fetching them would need a token on
+the Dell. WSL on the main PC could build it (the same Ubuntu), but that is where the real vault server runs, and the
+programs would then depend on what is installed there.
+
+## Install
+
+In your own PowerShell window on the main PC. First copy the files, which changes nothing but two folders in your home
+folders. It uses a new, temporary clone of PDMLite, and needs the Git login you already have:
+
+```powershell
+cd C:\Users\krist\Documents\VSC\VaultServer
+git pull
+$clone = "$env:TEMP\pdmlite-$(Get-Random)"
+git clone -q https://github.com/kkstr/PDMLite.git $clone
+git -C $clone -c core.autocrlf=false -c core.eol=lf archive -o "$clone\pdmlite-source.tar" 5e37efc4b61d629040b98f523448705dc80e047a
+ssh krist@vault "mkdir -p VaultServer"
+scp -r setup services krist@vault:VaultServer/
+scp "$clone\pdmlite-source.tar" krist@vault:VaultServer/
+Remove-Item -Recurse -Force $clone
+```
+
+Then the one command that installs. Keep a second session to the Dell open:
+
+```powershell
+ssh -t krist@vault "sudo bash VaultServer/setup/pdmlite.sh --apply"
+```
+
+It asks for the `sudo` password. It takes a few minutes, mostly building. It ends with `Done`, or says what is `MISSING`.
+If it stops half way, run it again. It refuses if there is a vault that it did not make, and never removes one.
+
+Before changing anything it checks port 7300, the two addresses, 10 GB of free disk and the source file. The script
+installs Docker if that is missing. Afterwards it checks that:
+
+- `/health` answers on `100.109.203.88:7300` and nothing answers on `192.168.0.110:7300`;
+- a request without a key, or with a wrong one, is refused;
+- Pi-hole still answers and blocks, and Docker's containers, Tailscale, the `agent_guard` rule and the Dell's DNS are as
+  before.
+
+## Keys
+
+Make one key for each computer, **in your own PowerShell window, not through Claude**. It is printed once. Save it in
+Dashlane and type it into the add-in. The script never makes or sees a key.
+
+```powershell
+ssh -t krist@vault "sudo pdmlite key-add MAIN-PC"
+```
+
+A key that was lost or shown to someone: `sudo pdmlite key-revoke MAIN-PC`, then make a new one.
+
+## Check
+
+From the main PC:
+
+```powershell
+Invoke-RestMethod http://100.109.203.88:7300/health     # ok
+ssh -t krist@vault "sudo bash VaultServer/setup/pdmlite.sh"
+```
+
+Without `--apply` the script only checks. Then **restart the Dell once** (`ssh -t krist@vault "sudo reboot"`) and run both
+again. Pi-hole's users are without names while it restarts. That restart is not covered by any test.
+
+`http://100.109.203.88:7300` in a browser is the view-only page. Give it its own read-only key:
+`sudo pdmlite key-add BROWSER --read-only`.
+
+## Settings
 
 `deploy/install.sh --listen 100.109.203.88:7300` writes these to `/etc/pdmlite.conf`. The other three are its defaults.
 
@@ -16,16 +97,54 @@ To install it, follow [PDMLite's install guide](https://github.com/kkstr/PDMLite
 | `PDM_BACKUPS` | empty: backups are off until k says |
 | `PDM_KEEP` | `14` |
 
-If the Dell is registered with Tailscale again, its address can change. Then this setting and the add-in's server address must
-change too.
+The connection is plain HTTP, which Tailscale encrypts. If the Dell is registered with Tailscale again, its address can
+change. Then the script, this setting and the add-in's server address must change too.
 
-## Copies made before an upgrade
+## Remove the throwaway vault
 
-[PDMLite pull request #18](https://github.com/kkstr/PDMLite/pull/18), not merged when this was written, makes an upgrade without
-connected backups copy the database and the old programs to `/var/lib/pdmlite/before-upgrade/`. **These are not a backup.**
-They are on the same drive and hold no CAD files.
+**This deletes the vault, its files and its keys for good.** It is for the throwaway vault only. **Never run it once the
+real vault has moved here.** Remove the test keys from Dashlane and the add-in as well. On the Dell (`ssh krist@vault`):
 
-## Still needed on the Dell
+<!-- remove: test-pdmlite.sh runs this block -->
+```bash
+sudo systemctl disable --now pdmlite.service pdmlite-verify.timer pdmlite-backup.timer pdmlite-cloud.timer
+sudo rm /etc/systemd/system/pdmlite.service /etc/systemd/system/pdmlite-{backup,verify,cloud}.{service,timer}
+sudo rm -r /usr/local/bin/pdm /usr/local/bin/pdm-server /usr/local/bin/pdmlite /usr/local/lib/pdmlite
+sudo rm -r /etc/pdmlite.conf /var/lib/pdmlite /var/lib/vaultserver/pdmlite
+sudo systemctl daemon-reload
+sudo userdel pdmlite
+```
 
-On 2026-12-23 it had `git` and `curl`, but not `gh`, a C compiler (`build-essential`), Rust or `restic`. The install guide
-installs all of them.
+Docker stays. The install can then be run again from the start.
+
+## Later: move the real vault from WSL
+
+Step 4 of the build order. **Not done and not tried.** Do it only after the Dell's vault has been checked and restarted,
+and think about backups first, because from then on the Dell holds real work.
+
+1. Check everything in. Back up the WSL vault to a new folder, then stop the server there so that nothing changes during
+   the move. Both servers must run the same PDMLite commit, or the Dell's a newer one.
+2. Copy the backup folder to the Dell and restore it as in "Restore, or move to another machine" in
+   [PDMLite's install guide](https://github.com/kkstr/PDMLite/blob/main/deploy/README.md). This replaces the throwaway vault;
+   its test keys go with it.
+3. Compare file counts and run `sudo pdmlite verify`.
+4. In SOLIDWORKS, change the server address in **Tools > PDMLite > Settings** to `http://100.109.203.88:7300`. The keys
+   of the WSL vault move with it.
+5. Leave the old vault untouched, and its server off, until k says that it can go. Two running servers would mean two
+   histories.
+
+## Upgrades
+
+Follow PDMLite's install guide: a newer source, built, then its `deploy/install.sh`. This script only installs and checks.
+Once an upgrade is made another way, it goes on checking. Without connected backups, the installer copies the database and
+the old programs to `/var/lib/pdmlite/before-upgrade/`. **These are not a backup.** They are on the same drive and hold no
+CAD files.
+
+## What has been tried
+
+GitHub runs `setup/pdmlite.sh` for real on a throwaway Ubuntu 26.04 machine, with a **stand-in** for PDMLite, because this
+repository's CI can't fetch PDMLite without a secret. That covers the script: its refusals, the container build, running
+twice, restarts, a start before the Tailscale address is there, the checks and the removal. PDMLite's own CI covers its
+installer, but on another Ubuntu.
+
+**Never tried:** this script with the real PDMLite, anything on the Dell, a real reboot, and the move from WSL.

@@ -104,6 +104,17 @@ After Tailscale, because it closes Tailscale to that user. The commands are in t
 
 Reserve `192.168.0.110` for the Dell's wired port.
 
+## 8b. The Dell's own DNS (applied on the Dell 2026-12-23; not tried as part of a rebuild)
+
+So that the Dell never depends on its own Pi-hole. After the files are on the Dell, as in
+[services/pihole/README.md](services/pihole/README.md):
+
+```powershell
+ssh -t krist@vault "sudo install -m 600 VaultServer/setup/dell-own-dns.yaml /etc/netplan/90-own-dns.yaml && sudo netplan try"
+```
+
+Press Enter to keep it. It names the wired port `enp0s31f6`. `resolvectl status` should then show Quad9 for it.
+
 ## 9. Claude Code (not tried)
 
 As `krist`, without `sudo`, following [its setup guide](https://code.claude.com/docs/en/setup):
@@ -114,10 +125,11 @@ curl -fsSL https://claude.ai/install.sh | bash
 
 ## 10. PDMLite and the data (not tried)
 
-PDMLite is not installed on the Dell yet. When it is: install it as in [pdmlite/README.md](pdmlite/README.md), then use
-"Restore, or move to another machine" in
-[PDMLite's install guide](https://github.com/kkstr/PDMLite/blob/main/deploy/README.md). Backups are not connected, so until
-they are, a dead drive loses the vault.
+PDMLite is not installed on the Dell yet. When it is: install it as in [pdmlite/README.md](pdmlite/README.md), after step 7
+because it listens on the Tailscale address. Then use "Restore, or move to another machine" in
+[PDMLite's install guide](https://github.com/kkstr/PDMLite/blob/main/deploy/README.md). **Backups are not connected, so there
+is nothing to restore from, and a dead drive loses the vault.** The install script has only been run on a throwaway machine
+by GitHub, with a stand-in for PDMLite.
 
 ## 10b. Docker and Pi-hole (not tried on the Dell; tested on a throwaway machine by GitHub)
 

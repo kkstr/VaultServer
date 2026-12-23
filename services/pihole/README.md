@@ -84,7 +84,7 @@ two. A dead Dell takes until someone changes the router back.
 Do all of this, in this order. k does it.
 
 1. **Reserve `192.168.0.110`** for the Dell on the router. Pi-hole listens on that address and no other.
-2. **Give the Dell its own DNS**, so that it never depends on its own Pi-hole:
+2. **Give the Dell its own DNS**, so that it never depends on its own Pi-hole. **Done on 2026-12-23.** After a rebuild:
 
    ```powershell
    ssh -t krist@vault "sudo install -m 600 VaultServer/setup/dell-own-dns.yaml /etc/netplan/90-own-dns.yaml && sudo netplan try"
@@ -160,5 +160,5 @@ Docker stays, because other services will use it.
 
 GitHub runs both scripts for real on a throwaway Ubuntu 26.04 machine with made-up copies of the Dell's two addresses. On the
 Dell, after k installed it, names resolved, a blocked name was blocked and the admin page answered on both addresses, asked from the
-main PC. Not tried anywhere: a real reboot, the router, and the
-netplan file on the Dell's own settings.
+main PC. k applied the netplan file the same day, and the Dell still resolved names. Not tried anywhere: a real reboot and
+the router.

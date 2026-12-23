@@ -20,14 +20,19 @@ that it runs on the Dell and that the Pi only monitors it. The settings here are
 
 ## Install
 
-In PowerShell on the main PC:
+Copy the files, in PowerShell on the main PC:
 
 ```powershell
 cd C:\Users\krist\Documents\VSC\VaultServer
 git pull
 ssh krist@vault "mkdir -p VaultServer"
 scp -r setup services krist@vault:VaultServer/
-ssh -t krist@vault "sudo bash VaultServer/setup/pihole.sh --apply"
+```
+
+Then log in to the Dell (`ssh krist@vault`) and run:
+
+```bash
+sudo bash ~/VaultServer/setup/pihole.sh --apply
 ```
 
 **Running it on a working Dell can stop names in the house for a moment:** it recreates Pi-hole if `compose.yaml` changed,
@@ -39,8 +44,8 @@ made, which is shown once. **Keep a second session to the Dell open**, because i
 The script installs Docker first if it is missing ([docker.sh](../../setup/docker.sh), from Docker's own repository), then
 starts Pi-hole and checks it. It can be run again at any time. Without `--apply` it only checks:
 
-```powershell
-ssh -t krist@vault "sudo bash VaultServer/setup/pihole.sh"
+```bash
+sudo bash ~/VaultServer/setup/pihole.sh
 ```
 
 Installing changes no device's DNS, not even the Dell's. That is set on the modem and the devices.
@@ -96,10 +101,10 @@ Relay skips it.
 
 The Dell and the Pi don't use Pi-hole. Both ask Quad9 themselves, checked, the Pi also after a restart. So the Pi can still
 send its email when the Dell is dead. The Dell's setting is [dell-own-dns.yaml](../../setup/dell-own-dns.yaml). It has to be
-in place before the modem points at Pi-hole. After a rebuild:
+in place before the modem points at Pi-hole. After a rebuild, on the Dell:
 
-```powershell
-ssh -t krist@vault "sudo install -m 600 VaultServer/setup/dell-own-dns.yaml /etc/netplan/90-own-dns.yaml && sudo netplan try"
+```bash
+sudo install -m 600 ~/VaultServer/setup/dell-own-dns.yaml /etc/netplan/90-own-dns.yaml && sudo netplan try
 ```
 
 Press Enter to keep it. Without that, it goes back by itself. `resolvectl status` should then show Quad9 for `enp0s31f6`.
@@ -144,7 +149,7 @@ Docker itself is not updated automatically: `sudo apt update && sudo apt upgrade
 
 Updating, a new password and restarting the Dell all stop names in the house while Pi-hole is down.
 
-A new admin password: `ssh -t krist@vault "sudo bash VaultServer/setup/pihole.sh --apply --new-password"`.
+A new admin password, on the Dell: `sudo bash ~/VaultServer/setup/pihole.sh --apply --new-password`.
 
 ## Settings, lists and restoring them
 

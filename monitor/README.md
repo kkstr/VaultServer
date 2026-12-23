@@ -30,23 +30,24 @@ The reason sent is at most 100 characters, such as `/ 92% full; CPU 91 C`. It ca
 
 ## Set it up
 
-From this folder's parent on the main PC, copy the files:
+From the VaultServer folder on the main PC, copy the files:
 
 ```powershell
 ssh krist@vault "mkdir -p VaultServer"
 scp -r setup monitor krist@vault:VaultServer/
 ```
 
-Show the token in k's own window, not through Claude:
+Show the token in k's own window, not through Claude. Log in to the Pi (`ssh krist@raspi`) and run:
 
-```powershell
-ssh -t krist@raspi "sudo bash VaultAssist/setup/gatus.sh --show-dell-token"
+```bash
+sudo bash ~/VaultAssist/setup/gatus.sh --show-dell-token
 ```
 
-Then, on the Dell. It asks for the address (Enter takes the Pi's) and the token, which doesn't show as it's typed:
+Then log in to the Dell (`ssh krist@vault`) and run this. It asks for the address (Enter takes the Pi's) and the token, which
+doesn't show as it's typed:
 
-```powershell
-ssh -t krist@vault "sudo bash VaultServer/setup/monitor.sh --apply"
+```bash
+sudo bash ~/VaultServer/setup/monitor.sh --apply
 ```
 
 The token is kept in `/etc/vaultserver/report.conf`, readable by root only. A new one:
@@ -58,16 +59,18 @@ It installs `smartmontools`. It doesn't restart Docker, Pi-hole or PDMLite.
 
 ## Look at it
 
-```powershell
-ssh -t krist@vault "sudo journalctl -u vaultserver-health -n 20"
-ssh -t krist@vault "sudo /usr/local/lib/vaultserver/dell-health.sh --print"
+On the Dell:
+
+```bash
+sudo journalctl -u vaultserver-health -n 20
+sudo /usr/local/lib/vaultserver/dell-health.sh --print
 ```
 
 ## Test the alarms
 
-Nothing is broken by these.
+Nothing is broken by these. Run them on the Dell.
 
-- **A fault:** `sudo bash VaultServer/setup/monitor.sh --test-alarm`. An email comes at once, and the next check reports the
+- **A fault:** `sudo bash ~/VaultServer/setup/monitor.sh --test-alarm`. An email comes at once, and the next check reports the
   real state again.
 - **Silence:** `sudo systemctl stop vaultserver-health.timer`. An email comes after 20 to 40 minutes. Start it again with
   `sudo systemctl start vaultserver-health.timer`.
@@ -80,7 +83,7 @@ which can't make the backup fail. Only the nightly backup to the drive is noted,
 Once backups are connected:
 
 1. `sudo systemctl start pdmlite-backup`, so that there is one good backup.
-2. `sudo bash VaultServer/setup/monitor.sh --apply --with-backup`
+2. `sudo bash ~/VaultServer/setup/monitor.sh --apply --with-backup`
 3. Switch `_nightly-backup` on in Gatus (VaultAssist).
 
 ## Change how it reports
@@ -89,4 +92,4 @@ Once backups are connected:
 
 ## Remove
 
-`sudo bash VaultServer/setup/monitor.sh --undo`. `smartmontools` stays.
+Only to take the reports away, on the Dell: `sudo bash ~/VaultServer/setup/monitor.sh --undo`. `smartmontools` stays.

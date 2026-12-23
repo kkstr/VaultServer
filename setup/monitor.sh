@@ -115,7 +115,7 @@ done
 ask=no
 if [ "$new_token" = yes ] || [ ! -s "$config" ]; then
     ask=yes
-    { : </dev/tty; } 2>/dev/null || fail "the token has to be typed in: run it in a terminal (ssh -t)"
+    { : </dev/tty; } 2>/dev/null || fail "the token has to be typed in: log in to this machine and run it there, in a terminal"
 fi
 
 if [ "$ask" = yes ]; then

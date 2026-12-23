@@ -11,8 +11,9 @@ If the main PC is lost as well, see [The main PC](#the-main-pc) and
 **You need:** this repository on the main PC, Dashlane, a USB stick with Ubuntu Server 26.04, and a screen and keyboard for
 the Dell. The names of the secrets are in [.env.example](.env.example).
 
-Commands for the Dell are in `bash` blocks. Commands for the main PC are in `powershell` blocks, run from this folder. Use
-your own address where it says `192.168.0.110`.
+Commands for the Dell are in `bash` blocks: log in to it first (`ssh krist@vault`, or `ssh krist@192.168.0.110` until step 7
+is done), and run them there. Commands for the main PC are in `powershell` blocks, run from this folder. Use your own address
+where it says `192.168.0.110`.
 
 ## 0. Give the house its names back (not tried)
 
@@ -81,10 +82,18 @@ Check that `ssh krist@192.168.0.110` now logs in without the password. Don't go 
 
 Keep a second session open. Don't do this together with step 7 or a firewall change.
 
+Copy the scripts from the main PC:
+
 ```powershell
-scp setup/ssh-keys-only.sh krist@192.168.0.110:
-ssh -t krist@192.168.0.110 "bash ssh-keys-only.sh"                # checks, changes nothing
-ssh -t krist@192.168.0.110 "sudo bash ssh-keys-only.sh --apply"
+ssh krist@192.168.0.110 "mkdir -p VaultServer"
+scp -r setup krist@192.168.0.110:VaultServer/
+```
+
+Then, logged in to the Dell:
+
+```bash
+bash ~/VaultServer/setup/ssh-keys-only.sh                # checks, changes nothing
+sudo bash ~/VaultServer/setup/ssh-keys-only.sh --apply
 ```
 
 Then open a new session before closing the old one.
@@ -123,8 +132,8 @@ a new one.
 So that the Dell never depends on its own Pi-hole. After the files are on the Dell, as in
 [services/pihole/README.md](services/pihole/README.md):
 
-```powershell
-ssh -t krist@vault "sudo install -m 600 VaultServer/setup/dell-own-dns.yaml /etc/netplan/90-own-dns.yaml && sudo netplan try"
+```bash
+sudo install -m 600 ~/VaultServer/setup/dell-own-dns.yaml /etc/netplan/90-own-dns.yaml && sudo netplan try
 ```
 
 Press Enter to keep it. It names the wired port `enp0s31f6`. `resolvectl status` should then show Quad9 for it.
@@ -141,7 +150,7 @@ curl -fsSL https://claude.ai/install.sh | bash
 
 PDMLite has been on the Dell since 2026-12-24, installed with `setup/pdmlite.sh`, but not as part of a rebuild. Install it as
 in [pdmlite/README.md](pdmlite/README.md), after step 7 because it listens on the Tailscale address. Set the password, in
-k's own window: `ssh -t krist@vault "sudo pdmlite password-set NAME"`. A restored vault brings its own. Then use
+k's own window, logged in to the Dell: `sudo pdmlite password-set NAME`. A restored vault brings its own. Then use
 "Restore, or move to another machine" in
 [PDMLite's install guide](https://github.com/kkstr/PDMLite/blob/main/deploy/README.md). **Backups are not connected, so there
 is nothing to restore from, and a dead drive loses the vault.**
@@ -164,8 +173,10 @@ Follow [monitor/README.md](monitor/README.md). The token comes from the Pi.
 
 ## 11. Check (not tried as part of a rebuild)
 
-```powershell
-Get-Content -Raw setup/record-machine.sh | ssh krist@vault bash -s
+On the Dell, with the scripts copied there as in step 6:
+
+```bash
+bash ~/VaultServer/setup/record-machine.sh
 ```
 
 Compare it with the table in [README.md](README.md#the-dell-as-last-seen). The script itself has been run on the Dell.

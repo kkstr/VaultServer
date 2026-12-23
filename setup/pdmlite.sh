@@ -360,8 +360,11 @@ else
         copy_complete "$copy" || fail "the copy from before the upgrade, $copy, isn't complete. Nothing was changed"
     fi
     way_back="To try again:  sudo bash $here/pdmlite.sh --upgrade
-To go back to $was, with the database as it was before this upgrade:  sudo bash $here/pdmlite.sh --go-back
-The copy is in $copy. See also: journalctl -u pdmlite"
+See also: journalctl -u pdmlite
+
+ONLY TO UNDO THE UPGRADE, not as a next step. This goes back to $was, with the database as it was before:
+    sudo bash $here/pdmlite.sh --go-back
+The copy it uses is in $copy."
     echo "Running PDMLite's deploy/install.sh."
     # Without settings, so that it keeps the ones it has.
     bash "$work/src/deploy/install.sh" || fail "PDMLite's installer failed. See above.

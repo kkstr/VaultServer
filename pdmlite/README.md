@@ -28,7 +28,7 @@ installed there.
 
 ## Install
 
-In your own PowerShell window on the main PC. First copy the files, which changes nothing but two folders in your home
+First copy the files, in your own PowerShell window on the main PC, which changes nothing but two folders in your home
 folders. It uses a new, temporary clone of PDMLite, and needs the Git login you already have:
 
 ```powershell
@@ -43,11 +43,11 @@ scp "$clone\pdmlite-source.tar" krist@vault:VaultServer/
 Remove-Item -Recurse -Force $clone
 ```
 
-Then the one command that installs. Keep a second session to the Dell open. It restarts neither the Dell nor a running
+Then the one command that installs. Log in to the Dell (`ssh krist@vault`), with a second session open. It restarts neither the Dell nor a running
 Docker, which matters because the house's name lookups go through Pi-hole on it:
 
-```powershell
-ssh -t krist@vault "sudo bash VaultServer/setup/pdmlite.sh --apply"
+```bash
+sudo bash ~/VaultServer/setup/pdmlite.sh --apply
 ```
 
 It asks for the `sudo` password. It takes a few minutes, mostly building. It ends with `Done`, or says what is `MISSING`.
@@ -63,12 +63,12 @@ installs Docker only if it is missing or stopped. Afterwards it checks that:
 
 ## Password and keys
 
-Set the username and password once, **in your own PowerShell window, not through Claude**. It asks twice and shows nothing.
+Set the username and password once, **in your own window, not through Claude**, logged in to the Dell. It asks twice and shows nothing.
 Save it in Dashlane. Then type them into the add-in or the web page. Each computer gets a key of its own by signing in, so
 the main PC needs no `key-add`. The script never asks for or sees a password or a key.
 
-```powershell
-ssh -t krist@vault "sudo pdmlite password-set NAME"
+```bash
+sudo pdmlite password-set NAME
 ```
 
 Setting it again ends every sign-in. `sudo pdmlite key-list` shows who is signed in, and `sudo pdmlite key-revoke COMPUTER`
@@ -83,7 +83,12 @@ From the main PC:
 
 ```powershell
 Invoke-RestMethod http://100.109.203.88:7300/health     # ok
-ssh -t krist@vault "sudo bash VaultServer/setup/pdmlite.sh"
+```
+
+Then, logged in to the Dell:
+
+```bash
+sudo bash ~/VaultServer/setup/pdmlite.sh
 ```
 
 Without `--apply` the script only checks. It passed on 2026-12-24, and `/health` answered `ok` from the main PC. The Pi can
@@ -97,8 +102,10 @@ k restarted it with PDMLite on it on 2026-12-24. The Dell started at 00:42:42 an
 with no automatic restarts. From the main PC within a minute, with nothing done by hand, the check passed and `/health`
 answered. That was one restart: it doesn't show what happens after a power cut, or when Tailscale is slow to start.
 
-```powershell
-ssh -t krist@vault "sudo reboot"
+To restart it, on the Dell:
+
+```bash
+sudo reboot
 ```
 
 `pdmlite.service` keeps trying until the Tailscale address is there. If the server still doesn't come back, fix it in PDMLite
@@ -160,10 +167,10 @@ afterwards. The password and keys move with the vault.
 
 ## Upgrades
 
-Copy the files as under [Install](#install), then:
+Copy the files as under [Install](#install), then, logged in to the Dell:
 
-```powershell
-ssh -t krist@vault "sudo bash VaultServer/setup/pdmlite.sh --upgrade"
+```bash
+sudo bash ~/VaultServer/setup/pdmlite.sh --upgrade
 ```
 
 It goes only from a commit listed in `upgrades_from`, installed by this script, to the pinned one. It checks the source and
@@ -171,11 +178,15 @@ builds it while the old server keeps running. Then it stops the server, copies t
 `/var/lib/vaultserver/pdmlite-before/`, checks the copy, and runs PDMLite's `install.sh`, which makes a copy of its own too.
 It ends with the same checks as an install. If it stops half way, run it again.
 
-**The new database can't be opened by the old server.** If the new server doesn't answer, the script says so and leaves it.
-To go back to the programs and database from before the last upgrade:
+### Undo the last upgrade
 
-```powershell
-ssh -t krist@vault "sudo bash VaultServer/setup/pdmlite.sh --go-back"
+**This is not part of upgrading.** Run it only to throw an upgrade away.
+
+**The new database can't be opened by the old server.** If the new server doesn't answer, the script says so and leaves it.
+To go back to the programs and database from before the last upgrade, on the Dell:
+
+```bash
+sudo bash ~/VaultServer/setup/pdmlite.sh --go-back
 ```
 
 **Going back loses everything done in the vault since the upgrade** from view: check-ins, releases, check-outs, keys and the

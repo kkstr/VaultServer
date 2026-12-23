@@ -22,7 +22,7 @@ files=$here/../monitor
 programs=/usr/local/lib/vaultserver
 units=/etc/systemd/system
 config=/etc/vaultserver/report.conf
-data=/var/lib/vaultserver
+kept=/var/lib/vaultserver
 drop_in=$units/pdmlite-backup.service.d/vaultserver.conf
 scripts=(report.sh dell-health.sh backup-report.sh)
 all_units=(vaultserver-health.service vaultserver-health.timer vaultserver-backup-report.service
@@ -110,7 +110,7 @@ fi
 for f in "${scripts[@]}" "${all_units[@]}" pdmlite-backup-drop-in.conf; do
     [ -r "$files/$f" ] || fail "$files/$f is missing. Copy the monitor folder too"
 done
-[ "$with_backup" = no ] || [ -e "$data/last-backup-good" ] ||
+[ "$with_backup" = no ] || [ -e "$kept/last-backup-good" ] ||
     fail "no good backup has been recorded. Connect backups, run --apply, then: sudo systemctl start pdmlite-backup"
 ask=no
 if [ "$new_token" = yes ] || [ ! -s "$config" ]; then
@@ -140,7 +140,7 @@ command -v smartctl >/dev/null || {
     DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends smartmontools
 }
 
-install -d -m 755 "$programs" "$data" "${drop_in%/*}"
+install -d -m 755 "$programs" "$kept" "${drop_in%/*}"
 install -m 644 "$files/report.sh" "$programs/report.sh"
 install -m 755 "$files/dell-health.sh" "$files/backup-report.sh" "$programs/"
 for u in "${all_units[@]}"; do install -m 644 "$files/$u" "$units/$u"; done

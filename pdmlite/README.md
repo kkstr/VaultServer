@@ -83,10 +83,13 @@ ssh -t krist@vault "sudo bash VaultServer/setup/pdmlite.sh"
 Without `--apply` the script only checks. It passed on 2026-12-24, and `/health` answered `ok` from the main PC. The Pi can
 now be given a monitor for `http://100.109.203.88:7300/health`; VaultAssist has the list.
 
-**Still to do:** restart the Dell once and run both again. **This restart takes name lookups
+**After a restart of the Dell, run both again.** A restart **takes name lookups
 away from the whole house** until the Dell and Pi-hole are back, so pick a moment, and have the way to set the modem back
-ready: [services/pihole](../services/pihole/README.md). Pi-hole came back by itself from a restart on 2026-12-24, before
-PDMLite was installed. PDMLite has not been through one.
+ready: [services/pihole](../services/pihole/README.md).
+
+k restarted it with PDMLite on it on 2026-12-24. The Dell started at 00:42:42 and `pdmlite.service` was active at 00:42:46,
+with no automatic restarts. From the main PC within a minute, with nothing done by hand, the check passed and `/health`
+answered. That was one restart: it doesn't show what happens after a power cut, or when Tailscale is slow to start.
 
 ```powershell
 ssh -t krist@vault "sudo reboot"
@@ -166,5 +169,7 @@ repository's CI can't fetch PDMLite without a secret. That covers the script: it
 twice, restarts, a start before the Tailscale address is there, the checks and the removal. PDMLite's own CI covers its
 installer, but on another Ubuntu.
 
-**Never tried:** a restart of the Dell with PDMLite on it, a check-in or check-out against the Dell, removing it from the
+k also restarted the Dell, and the server came back by itself (see [Check](#check)).
+
+**Never tried:** a power cut, a start where Tailscale is late on the Dell, a check-in or check-out against the Dell, removing it from the
 Dell, an upgrade, and the move from WSL.

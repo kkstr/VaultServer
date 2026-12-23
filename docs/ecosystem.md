@@ -115,7 +115,7 @@ PDMLite's own stages come first. This is the order for joining the machines up.
 | Step | Where | Done when |
 | --- | --- | --- |
 | 1. Check all three machines, read-only, and correct the notes | VaultServer, VaultAssist | Each repository describes what is really there |
-| 2. Install PDMLite on the Dell with a throwaway vault | VaultServer | It answers from the main PC, also after the Dell restarts |
+| 2. Install PDMLite on the Dell with a throwaway vault | VaultServer | It answers from the main PC, also after the Dell restarts. Done 2026-12-24 |
 | 3. Have the Pi watch the vault, not just the Dell | VaultAssist | Stopping the server on purpose sends an email |
 | 4. Move the vault from WSL to the Dell by backup and restore | VaultServer, PDMLite | The add-in works against the Dell, and the WSL server is off |
 | 5. Connect the USB backup and the cloud copy, when k says so | VaultServer | A restore from each has been tried |

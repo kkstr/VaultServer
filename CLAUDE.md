@@ -48,11 +48,12 @@ Installed, and used by the whole house. [services/pihole/README.md](services/pih
 [PDMLite's own installer](https://github.com/kkstr/PDMLite/blob/main/deploy/README.md). Don't copy that installer or its
 guide here.
 
-- **Installed on 2026-12-24** at commit `ad82777`, with a throwaway vault. It answers from the main PC.
-- **Left to do:** restart the Dell and check again. The script can't upgrade: see [pdmlite/README.md](pdmlite/README.md#upgrades).
+- **Done on 2026-12-24:** installed at commit `ad82777` with a throwaway vault. It answered from the main PC, also after a
+  restart of the Dell. A power cut has not been tried.
+- The script can't upgrade: see [pdmlite/README.md](pdmlite/README.md#upgrades).
 - Use new test parts only. Backups are not connected.
 - k makes the keys, not Claude, because each is printed once.
-- **Done when** `http://vault:7300/health` answers from the main PC, also after a restart. The Pi can watch it now.
+- The Pi can watch `/health` now.
 
 ### 3. Move the vault from the main PC
 

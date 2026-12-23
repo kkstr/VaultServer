@@ -8,10 +8,10 @@ How k's Dell server, `vault`, is set up, and how to rebuild it. The vault softwa
 
 ## What the Dell does
 
-**Today, nothing but wait to be used.** It answers SSH and is on Tailscale. Claude Code is installed. PDMLite is not.
+**Today it runs Pi-hole,** an ad blocker for name lookups: see [services/pihole/](services/pihole/README.md). It answers SSH and is
+on Tailscale. Docker and Claude Code are installed. PDMLite is not.
 
-It is meant to run the vault, k's automation, the AI agents and Pi-hole, an ad blocker for name lookups. The scripts for
-Pi-hole are written and have not been run here: see [services/pihole/](services/pihole/README.md).
+It is meant to run the vault, k's automation, and the AI agents too.
 
 ## Addresses
 
@@ -35,7 +35,7 @@ Seen on 2026-12-23. The rules say that no ports are opened on the router. The ro
 | UDP 41641 | Tailscale's connections | Home network |
 | TCP, two high numbers | Tailscale's own, and they change | Tailscale |
 | TCP and UDP 53 on `127.0.0.53` and `.54`, UDP 323 | Name lookup and clock | The Dell only |
-| TCP and UDP 53, TCP 8080 | Pi-hole and its admin page. **Not installed yet** | Planned for home and Tailscale |
+| TCP and UDP 53, TCP 8080 | Pi-hole and its admin page | Home network and Tailscale |
 | UDP 68 and 546 | Getting addresses from the router | |
 | TCP 7300 | PDMLite. **Not installed yet** | Planned for Tailscale only |
 

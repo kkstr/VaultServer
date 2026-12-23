@@ -8,8 +8,9 @@ rules for every machine, and how the Dell, the main PC and the Pi work together.
 
 **Despite the name, no CAD files or vault data belong here.** They live in the vault and its backups.
 
-**Current stage: the machine is recorded, and nothing is built on it yet.** k set up the Dell by hand. `RESTORE.md` says how to
-do it again, and none of its steps has been tried. The scripts for Docker and Pi-hole are written, and k has not run them.
+**Current stage: the machine is recorded, and Pi-hole runs on it. PDMLite does not yet.** k set up the Dell by hand. `RESTORE.md` says how to
+do it again, and none of its steps has been tried. Docker and Pi-hole were
+installed on 2026-12-23 with `setup/pihole.sh`.
 
 ## The Dell as last seen (2026-12-23)
 
@@ -72,7 +73,7 @@ VaultServer/
 
 ### Alongside: Pi-hole
 
-- k runs `setup/pihole.sh --apply`, which also installs Docker. See [services/pihole/README.md](services/pihole/README.md).
+- Installed by k on 2026-12-23. No device uses it yet, as far as is known. See [services/pihole/README.md](services/pihole/README.md).
 - It listens on the home and Tailscale addresses only, and leaves the Dell's own DNS alone.
 - **Open:** whether the whole house uses it. Then nobody in the house can look up names while the Dell is down.
 - **Done when** one device is blocked through it, also after a restart of the Dell.

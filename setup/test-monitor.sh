@@ -109,7 +109,11 @@ drive() { # HEALTH WARNING TEMPERATURE SPARE USED ERRORS
         "Available Spare Threshold:          5%" "Percentage Used:                    $5%" \
         "Media and Data Integrity Errors:    $6" | sudo tee "$fake/smart" >/dev/null
 }
-well() { heat 40000; drive PASSED 0x00 40 100 1 0; sudo rm -f /var/lib/monitor-test/limits /var/lib/monitor-test/reboot; }
+well() {
+    heat 40000; drive PASSED 0x00 40 100 1 0
+    sudo rm -f "$fake/limits" "$fake/reboot"
+    sudo systemctl reset-failed stand-in-broken.service 2>/dev/null || true
+}
 sudo systemctl daemon-reload
 run() { : > "$gatus_log"; sudo systemctl start vaultserver-health.service; cat "$gatus_log"; }
 
@@ -138,8 +142,6 @@ echo 'Permission denied' | sudo tee "$fake/smart" >/dev/null; alarms "can't read
 printf 'HEALTH_DISK_LIMIT=0\nHEALTH_MOUNTS=/\n' | sudo tee "$fake/limits" >/dev/null; alarms '/ '
 fails sudo systemd-run --wait --unit=stand-in-broken false
 alarms 'failed: stand-in-broken.service'
-# The last "alarms" left the unit failed, so clear it.
-sudo systemctl reset-failed
 
 step "A pending restart is only a note, and a long reason is cut to 100 characters"
 sudo systemctl reset-failed

@@ -9,7 +9,7 @@ rules for every machine, and how the Dell, the main PC and the Pi work together.
 **Despite the name, no CAD files or vault data belong here.** They live in the vault and its backups.
 
 **Current stage: the machine is recorded, and nothing is built on it yet.** k set up the Dell by hand. `RESTORE.md` says how to
-do it again, and none of its steps has been tried.
+do it again, and none of its steps has been tried. The scripts for Docker and Pi-hole are written, and k has not run them.
 
 ## The Dell as last seen (2026-12-23)
 
@@ -41,6 +41,7 @@ power comes back, and whether Wi-Fi is set up.
 - Backups can wait, but must be easy to connect. No NAS for now.
 - The Dell and the Pi each have their own repository, for restoring and documentation.
 - Unattended agents get their own user, `agent`, without `sudo` or Tailscale (2026-12-23). `setup/agent-user.sh` makes it.
+- Pi-hole runs on the Dell, and the Pi only monitors (2026-12-23).
 
 Everything else below is Claude's proposal.
 
@@ -55,7 +56,7 @@ VaultServer/
 ├─ docs/ecosystem.md how all the machines work together (master copy)
 ├─ setup/            scripts for the user, SSH, Tailscale, disk and updates
 ├─ pdmlite/          which PDMLite commit runs, and its settings
-├─ services/         one Docker Compose folder per service, n8n first
+├─ services/         one Docker Compose folder per service: pihole, later n8n
 ├─ backup/           the USB drive's mount, and how to set up the cloud copy
 └─ .env.example      names of the secrets needed, with no values
 ```
@@ -68,6 +69,13 @@ VaultServer/
 - Add a `.gitignore` for `.env` files, keys, databases and CAD files before anything else is committed.
 - Write `setup/` scripts that are safe to run twice, and `RESTORE.md`. Say in `RESTORE.md` which steps have been tried.
 - **Done when** someone could rebuild the Dell, without data, from this repository and Dashlane alone.
+
+### Alongside: Pi-hole
+
+- k runs `setup/pihole.sh --apply`, which also installs Docker. See [services/pihole/README.md](services/pihole/README.md).
+- It listens on the home and Tailscale addresses only, and leaves the Dell's own DNS alone.
+- **Open:** whether the whole house uses it. Then nobody in the house can look up names while the Dell is down.
+- **Done when** one device is blocked through it, also after a restart of the Dell.
 
 ### 2. Install PDMLite
 
@@ -110,7 +118,7 @@ sudo deploy/install.sh --listen 100.109.203.88:7300
 
 ### 5. Automation: n8n
 
-- Run it with Docker Compose, with a pinned version, from `services/n8n/`.
+- Run it with Docker Compose, with a pinned version, from `services/n8n/`. `setup/docker.sh` installs Docker.
 - Publish its port only on `127.0.0.1` or the Tailscale address. Ports that Docker publishes
   [bypass the `ufw` firewall](https://docs.docker.com/engine/network/packet-filtering-firewalls/).
 - Keep n8n's own data in the backup. Its encryption key is a secret.

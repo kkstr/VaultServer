@@ -10,7 +10,8 @@ How k's Dell server, `vault`, is set up, and how to rebuild it. The vault softwa
 
 **Today, nothing but wait to be used.** It answers SSH and is on Tailscale. Claude Code is installed. PDMLite is not.
 
-It is meant to run the vault, k's automation and the AI agents.
+It is meant to run the vault, k's automation, the AI agents and Pi-hole, an ad blocker for name lookups. The scripts for
+Pi-hole are written and have not been run here: see [services/pihole/](services/pihole/README.md).
 
 ## Addresses
 
@@ -33,7 +34,8 @@ Seen on 2026-12-23. The rules say that no ports are opened on the router. The ro
 | TCP 22 | SSH. OpenSSH at home, Tailscale SSH over Tailscale | Home network and Tailscale |
 | UDP 41641 | Tailscale's connections | Home network |
 | TCP, two high numbers | Tailscale's own, and they change | Tailscale |
-| TCP and UDP 53, UDP 323 | Name lookup and clock | The Dell only |
+| TCP and UDP 53 on `127.0.0.53` and `.54`, UDP 323 | Name lookup and clock | The Dell only |
+| TCP and UDP 53, TCP 8080 | Pi-hole and its admin page. **Not installed yet** | Planned for home and Tailscale |
 | UDP 68 and 546 | Getting addresses from the router | |
 | TCP 7300 | PDMLite. **Not installed yet** | Planned for Tailscale only |
 
@@ -71,6 +73,10 @@ To undo it: `sudo systemctl disable --now agent-guard`, delete the three files n
 | [setup/ssh-keys-only.sh](setup/ssh-keys-only.sh) | Turns SSH password logins off. Only checks, unless given `--apply` |
 | [setup/agent-user.sh](setup/agent-user.sh) | Makes the user `agent` for unattended agents. Only checks, unless given `--apply` |
 | `setup/agent-vault.pub`, `setup/agent-raspi.pub` | The public keys that `agent` logs in with. The private ones are on the main PC |
+| [setup/docker.sh](setup/docker.sh) | Installs Docker. Only checks, unless given `--apply` |
+| [setup/pihole.sh](setup/pihole.sh) | Installs and checks Pi-hole. Only checks, unless given `--apply` |
+| [setup/dell-own-dns.yaml](setup/dell-own-dns.yaml) | Keeps the Dell's own lookups off Pi-hole, once the router hands it out |
+| [services/pihole/](services/pihole/README.md) | Pi-hole: install, use, update, remove |
 | [pdmlite/](pdmlite/README.md) | Which PDMLite commit runs, and its settings |
 | [.env.example](.env.example) | Names of the secrets, with no values |
 

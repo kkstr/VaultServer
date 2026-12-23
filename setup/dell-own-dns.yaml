@@ -1,0 +1,15 @@
+# Keeps the Dell's own name lookups off Pi-hole. Needed BEFORE the router hands out Pi-hole: see
+# services/pihole/README.md. Copy to /etc/netplan/90-own-dns.yaml, then "sudo netplan try".
+network:
+  version: 2
+  ethernets:
+    enp0s31f6:
+      # Ignore the DNS servers that the router offers, and ask these.
+      dhcp4-overrides:
+        use-dns: false
+      dhcp6-overrides:
+        use-dns: false
+      ra-overrides:
+        use-dns: false
+      nameservers:
+        addresses: [9.9.9.9, 149.112.112.112]

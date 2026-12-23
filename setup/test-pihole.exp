@@ -1,0 +1,12 @@
+# Used by test-pihole.sh. Types PASSWORD at the prompts of pihole.sh, or presses Enter if it is empty.
+set timeout 900
+set password $env(PASSWORD)
+spawn sudo bash {*}$argv
+expect {
+    "Enter to have one made): " { send -- "$password\r"; exp_continue }
+    "Again: " { send -- "$password\r"; exp_continue }
+    "Then press Enter. " { send "\r"; exp_continue }
+    timeout { exit 2 }
+    eof
+}
+exit [lindex [wait] 3]

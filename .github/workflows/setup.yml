@@ -1,4 +1,4 @@
-# Runs the set-up scripts for real on a machine that is thrown away afterwards.
+# Runs the set-up scripts for real on machines that are thrown away afterwards.
 name: Set-up scripts
 
 on:
@@ -22,3 +22,32 @@ jobs:
           sudo apt-get install -qy openssh-server
           sudo systemctl start ssh tailscaled
       - run: bash setup/test-agent-user.sh
+
+  pihole:
+    # The same Ubuntu as the Dell.
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the netplan file
+        run: |
+          mkdir -p /tmp/netplan/etc/netplan
+          printf 'network:\n  version: 2\n  ethernets:\n    enp0s31f6:\n      dhcp4: true\n' > /tmp/netplan/etc/netplan/00-installer.yaml
+          cp setup/dell-own-dns.yaml /tmp/netplan/etc/netplan/90-own-dns.yaml
+          chmod 600 /tmp/netplan/etc/netplan/*
+          sudo netplan generate --root-dir /tmp/netplan
+          sudo grep -r 'UseDNS=false' /tmp/netplan/run/systemd/network/
+      - name: Take away the runner's own Docker, so that docker.sh starts from nothing
+        run: |
+          sudo systemctl stop docker.socket docker containerd || true
+          dpkg-query -W -f '${Package}\n' | grep -E '^(docker|containerd|moby|runc|podman-docker)' | xargs -r sudo apt-get purge -qy
+          sudo rm -rf /var/lib/docker /var/lib/containerd /etc/docker /etc/apt/sources.list.d/docker* /usr/local/bin/docker*
+          sudo groupdel docker || true
+          sudo ip link delete docker0 || true
+      - name: Install what the Dell already has
+        run: |
+          curl -fsSL https://tailscale.com/install.sh | sh
+          sudo apt-get update -q
+          sudo apt-get install -qy openssh-server expect bind9-dnsutils nftables curl
+          sudo systemctl start ssh tailscaled
+      - run: bash setup/test-pihole.sh

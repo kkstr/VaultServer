@@ -1,3 +1,6 @@
 # Scripts and settings files run on Linux, so they keep Linux line endings on every checkout.
 *.sh text eol=lf
 *.pub text eol=lf
+*.exp text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf

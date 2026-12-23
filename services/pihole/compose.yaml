@@ -1,0 +1,78 @@
+# Pi-hole on the Dell. setup/pihole.sh starts it. See README.md in this folder.
+name: pihole
+
+services:
+  pihole:
+    # Pinned. To update, change the version here: see README.md.
+    image: pihole/pihole:2026.12.0
+    container_name: pihole
+    restart: unless-stopped
+    # Only on the Dell's home and Tailscale addresses, never on all of them. That leaves systemd-resolved its port 53 on
+    # 127.0.0.53, and keeps Pi-hole off the Dell's public IPv6 addresses. Docker's ports bypass a firewall on the Dell,
+    # so this is what stops it being open to the internet. The same two addresses are in setup/pihole.sh.
+    ports:
+      - "${PIHOLE_HOME_ADDRESS:-192.168.0.110}:53:53/tcp"
+      - "${PIHOLE_HOME_ADDRESS:-192.168.0.110}:53:53/udp"
+      - "${PIHOLE_HOME_ADDRESS:-192.168.0.110}:8080:80/tcp"
+      - "${PIHOLE_TAILSCALE_ADDRESS:-100.109.203.88}:53:53/tcp"
+      - "${PIHOLE_TAILSCALE_ADDRESS:-100.109.203.88}:53:53/udp"
+      - "${PIHOLE_TAILSCALE_ADDRESS:-100.109.203.88}:8080:80/tcp"
+    environment:
+      TZ: Australia/Sydney
+      # WHO ANSWERS WHAT PI-HOLE DOESN'T BLOCK. Claude's proposal: Quad9, which also refuses known malware names.
+      # Cloudflare would be "1.1.1.1;1.0.0.1". Separate addresses with ";".
+      FTLCONF_dns_upstreams: "9.9.9.9;149.112.112.112"
+      # Every query reaches the container from outside its own network, so the default, LOCAL, would refuse them all.
+      # Who can reach it is limited by the addresses above.
+      FTLCONF_dns_listeningMode: ALL
+      FTLCONF_webserver_port: "80"
+      # How long the list of who looked up what is kept. The default is 91 days.
+      FTLCONF_database_maxDBdays: "30"
+      # No time server: the Dell already keeps its own clock.
+      FTLCONF_ntp_ipv4_active: "false"
+      FTLCONF_ntp_ipv6_active: "false"
+      FTLCONF_ntp_sync_active: "false"
+      WEBPASSWORD_FILE: pihole_password
+    # For Pi-hole's own downloads of block lists, so that they never depend on the Dell's DNS.
+    dns:
+      - 9.9.9.9
+      - 149.112.112.112
+    secrets:
+      - pihole_password
+    volumes:
+      - etc:/etc/pihole
+    # Only what the image needs to start, drop to its own user and use port 53. No NET_ADMIN: no DHCP server.
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - KILL
+      - NET_BIND_SERVICE
+      - SETFCAP
+      - SETGID
+      - SETPCAP
+      - SETUID
+    # So that it can never starve the vault: at most one of the 12 threads and 512 MB, without swap.
+    cpus: 1.0
+    mem_limit: 512m
+    memswap_limit: 512m
+    pids_limit: 300
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    healthcheck:
+      interval: 30s
+      start_period: 5m
+      start_interval: 5s
+
+volumes:
+  etc:
+
+secrets:
+  pihole_password:
+    # Made by setup/pihole.sh, readable by root only, never in Git.
+    file: /etc/vaultserver/pihole-password

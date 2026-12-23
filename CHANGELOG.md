@@ -19,3 +19,6 @@ Later the same day the machine was looked at, read-only. Nothing on it was chang
 
 After that, k made the user `agent` with `setup/agent-user.sh`. Checked by logging in as it: no `sudo`, no way to the Pi over
 Tailscale, and no access to `/home/krist`. Not tried after a restart of the Dell.
+
+Then k installed Docker and Pi-hole with `setup/pihole.sh --apply`. Checked from the main PC on both addresses. `agent` is still
+kept off Tailscale.

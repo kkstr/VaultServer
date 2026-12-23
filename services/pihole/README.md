@@ -1,6 +1,6 @@
 # Pi-hole on the Dell
 
-Pi-hole answers name lookups and refuses the ones for ads and trackers. **It is not installed yet** (2026-12-23). k decided
+Pi-hole answers name lookups and refuses the ones for ads and trackers. **Installed on 2026-12-23.** k decided
 that it runs on the Dell and that the Pi only monitors it. The settings here are Claude's proposal.
 
 | | |
@@ -159,5 +159,6 @@ Docker stays, because other services will use it.
 ## What has been tried
 
 GitHub runs both scripts for real on a throwaway Ubuntu 26.04 machine with made-up copies of the Dell's two addresses. On the
-Dell itself, only the check mode has run. Not tried anywhere: a real reboot, a real Tailscale network, the router, and the
+Dell, after k installed it, names resolved, a blocked name was blocked and the admin page answered on both addresses, asked from the
+main PC. Not tried anywhere: a real reboot, the router, and the
 netplan file on the Dell's own settings.

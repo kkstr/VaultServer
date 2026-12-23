@@ -41,8 +41,8 @@ parent folder on the main PC
 | System | Windows, WSL2, SOLIDWORKS 2026 student version | Ubuntu Server 26.04.1 | Debian 13 (trixie) |
 | Power | Sleeps when not needed | Always on | Always on |
 | Reach it | k sits at it | `ssh krist@vault` | `ssh krist@raspi` |
-| Works today | PDMLite server in WSL, add-in installed, Claude Code | SSH, Tailscale, Claude Code installed | SSH, Tailscale, Uptime Kuma, email alerts, Claude Code installed |
-| Not there yet | CAD worker, local AI jobs | PDMLite; Pi-hole; backups; n8n; agents | A check on the vault itself |
+| Works today | PDMLite server in WSL, add-in installed, Claude Code | SSH, Tailscale, Docker, Pi-hole (no device uses it yet), Claude Code installed | SSH, Tailscale, Uptime Kuma, email alerts, Claude Code installed |
+| Not there yet | CAD worker, local AI jobs | PDMLite; backups; n8n; agents | A check on the vault itself |
 
 ## How they work together
 
@@ -55,7 +55,7 @@ flowchart TB
     end
     subgraph DELL["Dell 'vault': brain"]
         API["PDMLite server, port 7300"] --> DATA[("SQLite and file store")]
-        HOLE["Later: Pi-hole, ad blocking for name lookups"]
+        HOLE["Pi-hole, ad blocking for name lookups"]
         AUTO["Later: n8n, Claude Code, job queue"] --> MCP["Later: MCP servers in Docker"]
         MCP -->|"read-only key"| API
     end

@@ -22,8 +22,8 @@ the Dell builds it in a container and then runs PDMLite's own `deploy/install.sh
 token, and no compiler is installed on it.
 
 The other ways: GitHub could build it, but neither repository publishes programs, and fetching them would need a token on
-the Dell. WSL on the main PC could build it (the same Ubuntu), but another vault server runs there, and the
-programs would then depend on what is installed there.
+the Dell. WSL on the main PC could build it (the same Ubuntu), but the programs would then depend on what is
+installed there.
 
 ## Install
 
@@ -134,17 +134,17 @@ Docker stays. The install can then be run again from the start.
 
 ## Connect the add-in to the Dell
 
-Step 4 of the build order. **Not confirmed as done.** k said on 2026-12-24 that nothing in the WSL vault is worth saving, so
-nothing is moved: the add-in starts on the Dell's new vault, and the WSL server is stopped so that there is only one.
+Step 4 of the build order. **Not done.** The add-in on the main PC is an old version, points at an old address and isn't
+connected to any vault. The Dell's vault is the only one: k had the vault in WSL on the main PC deleted on 2026-12-24.
 
-1. Build and install the add-in from the same commit as the Dell's server:
+k wants to sign in with a username and password instead of a key. PDMLite is building that. Once it is released:
+
+1. Upgrade the Dell to it. There is no tested way yet: see [Upgrades](#upgrades).
+2. Build and install the add-in from the same commit:
    [PDMLite's add-in guide](https://github.com/kkstr/PDMLite/blob/main/addin/README.md).
-2. Make a key for the main PC (see [Keys](#keys)). The WSL vault's keys don't work on the Dell.
-3. In SOLIDWORKS, **Tools > PDMLite > Settings**: server `http://100.109.203.88:7300`, the key, and a new, empty vault folder,
-   so that old test files aren't mixed in. Press **Connect**.
+3. In SOLIDWORKS, **Tools > PDMLite > Settings**: server `http://100.109.203.88:7300`, sign in as that guide says, and pick
+   a new, empty vault folder, so that old test files aren't mixed in.
 4. Check a new test part in, out and in again.
-5. Stop the WSL server, and keep it from starting again. This deletes nothing, and k runs it in PowerShell:
-   `wsl sudo systemctl disable --now pdmlite`. Deleting the WSL vault isn't needed, and is k's own step.
 
 **Backups are not connected, so only test files until they are.** Before real CAD files go in, see the list under that name
 in [CLAUDE.md](../CLAUDE.md#before-real-cad-files-go-in).

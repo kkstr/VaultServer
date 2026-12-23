@@ -42,8 +42,8 @@ The `ufw` firewall is turned off.
 ## The user for agents
 
 `agent` is for AI agents that run unattended, on the Dell and the Pi. It has no `sudo`, no password and no way onto Tailscale.
-It logs in over the home network only, with its own key for each machine. **Not made on either machine yet.** k runs this, from
-this folder on the main PC:
+It logs in over the home network only, with its own key for each machine. **On the Dell since 2026-12-23, and not on the Pi
+yet.** From the main PC, log in with `ssh vault-agent`. k runs this, from this folder on the main PC:
 
 ```powershell
 scp setup/agent-user.sh setup/agent-vault.pub krist@vault:
@@ -56,7 +56,7 @@ What it does not do:
 
 - **It does not limit an agent on the main PC**, which can still log in as `krist`.
 - `agent` can still reach the internet and the home network.
-- Tailscale SSH may still let k's own devices log in *as* `agent`. That is set in Tailscale's access rules.
+- Tailscale SSH lets the main PC log in *as* `agent` without the key. That is set in Tailscale's access rules.
 
 To undo it: `sudo systemctl disable --now agent-guard`, delete the three files named at the top of the script, run
 `sudo systemctl daemon-reload` and `sudo nft delete table inet agent_guard`, then `sudo userdel agent`, which leaves its files.

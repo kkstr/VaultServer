@@ -16,3 +16,6 @@ list may be incomplete.
 Also found, without a record of when or how: the root volume covers the whole drive, and Tailscale key expiry is off.
 
 Later the same day the machine was looked at, read-only. Nothing on it was changed.
+
+After that, k made the user `agent` with `setup/agent-user.sh`. Checked by logging in as it: no `sudo`, no way to the Pi over
+Tailscale, and no access to `/home/krist`. Not tried after a restart of the Dell.

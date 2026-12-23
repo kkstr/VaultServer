@@ -9,9 +9,8 @@ How k's Dell server, `vault`, is set up, and how to rebuild it. The vault softwa
 ## What the Dell does
 
 **Today it runs Pi-hole,** an ad blocker for name lookups, and the whole house uses it, so **names in the house
-depend on the Dell**: see [services/pihole/](services/pihole/README.md). It answers SSH and is
-on Tailscale. Docker and Claude Code are installed. PDMLite is not: [pdmlite/](pdmlite/README.md) says how to install it, with a
-throwaway vault. Backups are not connected.
+depend on the Dell**: see [services/pihole/](services/pihole/README.md). **It also runs PDMLite with an empty, throwaway
+vault** since 2026-12-24: see [pdmlite/](pdmlite/README.md). Backups are not connected, so only test files belong in it. It answers SSH and is on Tailscale. Docker and Claude Code are installed.
 
 It is meant to run the vault, k's automation, and the AI agents too.
 
@@ -46,7 +45,8 @@ Seen on the machine, read-only and without `sudo`, on 2026-12-23, and most of it
 | Updates | Automatic security updates on, without automatic restart. None waiting |
 | Claude Code | 2.1.357, installed for `krist` |
 | Docker | Installed, running Pi-hole |
-| PDMLite, n8n, Rust | Not installed |
+| PDMLite | Commit `ad82777`, as the system user `pdmlite`, with an empty throwaway vault. Backups off, weekly damage check on |
+| n8n, Rust | Not installed |
 
 **Not confirmed:** whether the modem has any port opened, what the SSH settings in effect are
 (`50-cloud-init.conf` and `sshd -T` need `sudo`), which firewall rules are loaded, the drive's health, what the BIOS does when
@@ -64,7 +64,7 @@ Seen on 2026-12-23. The rules say that no ports are opened on the router. Whethe
 | TCP and UDP 53 on `127.0.0.53` and `.54`, UDP 323 | Name lookup and clock | The Dell only |
 | TCP and UDP 53, TCP 8080 | Pi-hole and its admin page | Home network and Tailscale |
 | UDP 68 and 546 | Getting addresses from the router | |
-| TCP 7300 | PDMLite. **Not installed yet** | Planned for Tailscale only |
+| TCP 7300 | PDMLite, plain HTTP. Added 2026-12-24 | Tailscale only |
 
 The `ufw` firewall is turned off.
 
@@ -74,7 +74,7 @@ The Dell's own lookups go to Quad9, not to Pi-hole or the router: see [setup/del
 
 `agent` is for AI agents that run unattended, on the Dell. It has no `sudo`, no password and no way onto Tailscale.
 It logs in over the home network only, with its own key for each machine. **On the Dell since 2026-12-23.** The script also
-works on the Pi, and `agent-raspi.pub` is its key there, but neither is used: no agents run on the Pi. After a restart of the Dell on 2026-12-24 it still had no Tailscale, Docker or `sudo` rights. From the main PC, log in with `ssh vault-agent`. k runs this, from this folder on the main PC:
+works on the Pi, and `agent-raspi.pub` is its key there, but neither is used: no agents run on the Pi. After a restart of the Dell on 2026-12-24 it still had no Tailscale, Docker or `sudo` rights. It can reach PDMLite's `/health` on the Dell itself, as intended: the vault needs a key. From the main PC, log in with `ssh vault-agent`. k runs this, from this folder on the main PC:
 
 ```powershell
 scp setup/agent-user.sh setup/agent-vault.pub krist@vault:

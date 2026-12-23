@@ -1,9 +1,7 @@
 # PDMLite on the Dell
 
-**Running commit: none. PDMLite is not installed yet** (checked 2026-12-23, read-only).
-
-`setup/pdmlite.sh` installs this one, with a new, empty vault. The script, the choice of commit and the settings are
-Claude's proposal.
+**Running commit: `ad82777`. Installed by k on 2026-12-24** with `setup/pdmlite.sh`, with a new, empty, throwaway vault.
+The script, the choice of commit and the settings are Claude's proposal.
 
 | | |
 | --- | --- |
@@ -11,7 +9,8 @@ Claude's proposal.
 | Its tree (checksum of all its files) | `a81c981150f488a5a3ff934ce282ee64f44d2aba` |
 | Built with | `rust:1.100.1-slim-trixie`, pinned by checksum, in a container that is removed afterwards |
 
-To install another commit, change `commit` and `tree` in the script and here. `git rev-parse COMMIT "COMMIT^{tree}"` prints both.
+To pin another commit, change `commit` and `tree` in the script and here. `git rev-parse COMMIT "COMMIT^{tree}"` prints both.
+The script then refuses on a Dell that has another commit: see [Upgrades](#upgrades).
 
 > **Backups are not connected. Put only throwaway files in this vault:** new test parts, or copies that you also keep
 > elsewhere. A dead drive loses all of it.
@@ -23,8 +22,8 @@ the Dell builds it in a container and then runs PDMLite's own `deploy/install.sh
 token, and no compiler is installed on it.
 
 The other ways: GitHub could build it, but neither repository publishes programs, and fetching them would need a token on
-the Dell. WSL on the main PC could build it (the same Ubuntu), but that is where the real vault server runs, and the
-programs would then depend on what is installed there.
+the Dell. WSL on the main PC could build it (the same Ubuntu), but the programs would then depend on what is
+installed there.
 
 ## Install
 
@@ -81,10 +80,16 @@ Invoke-RestMethod http://100.109.203.88:7300/health     # ok
 ssh -t krist@vault "sudo bash VaultServer/setup/pdmlite.sh"
 ```
 
-Without `--apply` the script only checks. Then restart the Dell once and run both again. **This restart takes name lookups
+Without `--apply` the script only checks. It passed on 2026-12-24, and `/health` answered `ok` from the main PC. The Pi can
+now be given a monitor for `http://100.109.203.88:7300/health`; VaultAssist has the list.
+
+**After a restart of the Dell, run both again.** A restart **takes name lookups
 away from the whole house** until the Dell and Pi-hole are back, so pick a moment, and have the way to set the modem back
-ready: [services/pihole](../services/pihole/README.md). Pi-hole came back by itself from a restart on 2026-12-24. PDMLite
-has not been through one.
+ready: [services/pihole](../services/pihole/README.md).
+
+k restarted it with PDMLite on it on 2026-12-24. The Dell started at 00:42:42 and `pdmlite.service` was active at 00:42:46,
+with no automatic restarts. From the main PC within a minute, with nothing done by hand, the check passed and `/health`
+answered. That was one restart: it doesn't show what happens after a power cut, or when Tailscale is slow to start.
 
 ```powershell
 ssh -t krist@vault "sudo reboot"
@@ -112,8 +117,8 @@ change. Then the script, this setting and the add-in's server address must chang
 
 ## Remove the throwaway vault
 
-**This deletes the vault, its files and its keys for good.** It is for the throwaway vault only. **Never run it once the
-real vault has moved here.** Remove the test keys from Dashlane and the add-in as well. On the Dell (`ssh krist@vault`):
+**This deletes the vault, its files and its keys for good.** It is for a vault with only test files. **Never run it once
+files that matter are in it.** Remove the test keys from Dashlane and the add-in as well. On the Dell (`ssh krist@vault`):
 
 <!-- remove: test-pdmlite.sh runs this block -->
 ```bash
@@ -127,35 +132,49 @@ sudo userdel pdmlite
 
 Docker stays. The install can then be run again from the start.
 
-## Later: move the real vault from WSL
+## Connect the add-in to the Dell
 
-Step 4 of the build order. **Not done and not tried.** Do it only after the Dell's vault has been checked and restarted,
-and think about backups first, because from then on the Dell holds real work.
+Step 4 of the build order. **Not done.** The add-in on the main PC is an old version, points at an old address and isn't
+connected to any vault. The Dell's vault is the only one: k had the vault in WSL on the main PC deleted on 2026-12-24.
 
-1. Check everything in. Back up the WSL vault to a new folder, then stop the server there so that nothing changes during
-   the move. Both servers must run the same PDMLite commit, or the Dell's a newer one.
-2. Copy the backup folder to the Dell and restore it as in "Restore, or move to another machine" in
-   [PDMLite's install guide](https://github.com/kkstr/PDMLite/blob/main/deploy/README.md). This replaces the throwaway vault;
-   its test keys go with it.
-3. Compare file counts and run `sudo pdmlite verify`.
-4. In SOLIDWORKS, change the server address in **Tools > PDMLite > Settings** to `http://100.109.203.88:7300`. The keys
-   of the WSL vault move with it.
-5. Leave the old vault untouched, and its server off, until k says that it can go. Two running servers would mean two
-   histories.
+k wants to sign in with a username and password instead of a key. PDMLite is building that. Once it is released:
+
+1. Upgrade the Dell to it. There is no tested way yet: see [Upgrades](#upgrades).
+2. Build and install the add-in from the same commit:
+   [PDMLite's add-in guide](https://github.com/kkstr/PDMLite/blob/main/addin/README.md).
+3. In SOLIDWORKS, **Tools > PDMLite > Settings**: server `http://100.109.203.88:7300`, sign in as that guide says, and pick
+   a new, empty vault folder, so that old test files aren't mixed in.
+4. Check a new test part in, out and in again.
+
+**Backups are not connected, so only test files until they are.** Before real CAD files go in, see the list under that name
+in [CLAUDE.md](../CLAUDE.md#before-real-cad-files-go-in).
+
+To move a vault between machines later, follow "Restore, or move to another machine" in
+[PDMLite's install guide](https://github.com/kkstr/PDMLite/blob/main/deploy/README.md), and run `sudo pdmlite verify`
+afterwards. Keys move with the vault.
 
 ## Upgrades
 
-Follow PDMLite's install guide: a newer source, built, then its `deploy/install.sh`. This script only installs and checks.
-Once an upgrade is made another way, it goes on checking. Without connected backups, the installer copies the database and
+**There is no tested way to upgrade the Dell yet.** This script only installs and checks, and refuses another pinned commit.
+PDMLite's own way is a newer source, built, then its `deploy/install.sh`, and the Dell has no compiler. The same goes for
+connecting backups, which is also done with `install.sh`.
+
+Without connected backups, the installer copies the database and
 the old programs to `/var/lib/pdmlite/before-upgrade/`. **These are not a backup.** They are on the same drive and hold no
 CAD files.
 
 ## What has been tried
+
+**On the Dell, 2026-12-24:** the script's first run with the real PDMLite ended with `state=installed`. Its check then passed
+as `krist`: the server running and set to start with the machine, `/health` on the Tailscale address only, no key and a wrong
+key refused, Pi-hole answering and blocking. `/health` also answered from the main PC.
 
 GitHub runs `setup/pdmlite.sh` for real on a throwaway Ubuntu 26.04 machine, with a **stand-in** for PDMLite, because this
 repository's CI can't fetch PDMLite without a secret. That covers the script: its refusals, the container build, running
 twice, restarts, a start before the Tailscale address is there, the checks and the removal. PDMLite's own CI covers its
 installer, but on another Ubuntu.
 
-**Never tried:** this script with the real PDMLite, installing PDMLite on the Dell, a reboot with PDMLite on it, and the
-move from WSL.
+k also restarted the Dell, and the server came back by itself (see [Check](#check)).
+
+**Never tried:** a power cut, a start where Tailscale is late on the Dell, a check-in or check-out against the Dell, removing it from the
+Dell, and an upgrade.

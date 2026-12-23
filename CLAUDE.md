@@ -8,9 +8,9 @@ rules for every machine, and how the Dell, the main PC and the Pi work together.
 
 **Despite the name, no CAD files or vault data belong here.** They live in the vault and its backups.
 
-**Current stage (2026-12-24): Pi-hole runs on the Dell. PDMLite is not installed.** `setup/pdmlite.sh` is written to install it
-with a throwaway vault, and has not been run on the Dell. k set up the Dell by hand. `RESTORE.md` says how to do it again,
-and it has not been tried as a rebuild. [README.md](README.md) records the machine as last seen. Check it before relying on it.
+**Current stage (2026-12-24): Pi-hole and PDMLite run on the Dell, with a new, empty, throwaway vault.** Backups are not
+connected. It is the only vault. The add-in on the main PC is not connected to it. k set up the Dell by hand. `RESTORE.md` says how to do it
+again, and it has not been tried as a rebuild. [README.md](README.md) records the machine as last seen. Check it before relying on it.
 
 **The modem** hands out this Pi-hole to the whole house, so the names in the house depend on the Dell. Say so before anything
 that restarts the Dell or Docker. See [services/pihole/README.md](services/pihole/README.md).
@@ -25,6 +25,7 @@ that restarts the Dell or Docker. See [services/pihole/README.md](services/pihol
 - Pi-hole runs on the Dell, not on the Pi (2026-12-23). The Pi monitors, and is the backup way into the home network (2026-12-24).
 - The modem hands out Pi-hole to the whole house (2026-12-24).
 - LAN IPv6 is off on the modem, so that no lookup skips Pi-hole that way (2026-12-24).
+- The Dell's vault is the only one. k had the vault in WSL on the main PC deleted (2026-12-24). It held one test part.
 
 Everything else below is Claude's proposal.
 
@@ -48,14 +49,17 @@ Installed, and used by the whole house. [services/pihole/README.md](services/pih
 [PDMLite's own installer](https://github.com/kkstr/PDMLite/blob/main/deploy/README.md). Don't copy that installer or its
 guide here.
 
-- Start with a throwaway vault and new test parts. Backups are not connected.
+- **Done on 2026-12-24:** installed at commit `ad82777` with a throwaway vault. It answered from the main PC, also after a
+  restart of the Dell. A power cut has not been tried.
+- The script can't upgrade: see [pdmlite/README.md](pdmlite/README.md#upgrades).
+- Use new test parts only. Backups are not connected.
 - k makes the keys, not Claude, because each is printed once.
-- **Done when** `http://vault:7300/health` answers from the main PC, also after a restart. Then record the running commit, and
-  tell k that the Pi can watch it.
+- The Pi can watch `/health` now.
 
-### 3. Move the vault from the main PC
+### 3. Connect the add-in to the Dell
 
-The steps are in [pdmlite/README.md](pdmlite/README.md#later-move-the-real-vault-from-wsl). Not done and not tried.
+The steps are in [pdmlite/README.md](pdmlite/README.md#connect-the-add-in-to-the-dell). Waiting for PDMLite's username and
+password sign-in to be released and installed.
 
 **Done when** k has checked a test part out and in from SOLIDWORKS against the Dell.
 
@@ -64,7 +68,8 @@ The steps are in [pdmlite/README.md](pdmlite/README.md#later-move-the-real-vault
 - The plan is a 2 TB USB drive every night and an encrypted cloud copy. The drive isn't recorded as bought, and no provider is chosen.
 - PDMLite already has the backup jobs, timers and warnings. This repository only adds the drive's mount and the settings.
 - Mount the drive by its UUID with `nofail`, so that the Dell still starts without it. Then run
-  `sudo deploy/install.sh --backups FOLDER`.
+  `sudo deploy/install.sh --backups FOLDER`. The Dell has no built programs to run it from, so this needs the same work as
+  an upgrade.
 - Save the cloud password in Dashlane first. Without it, the cloud copy can't be read.
 - Tell VaultAssist, so that the Pi can warn when a backup doesn't happen.
 - **Done when** a restore from the drive and one from the cloud have both been tried on a spare folder or machine.

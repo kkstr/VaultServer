@@ -18,6 +18,15 @@ k restarted the Dell at 00:13. Seen from the main PC within a minute, with nothi
 `agent-guard` active, no failed units, Pi-hole answering and blocking on both addresses, its admin page up, the Dell still on
 Quad9, and `agent` still without Tailscale, Docker or `sudo` rights.
 
+Then k installed PDMLite with `setup/pdmlite.sh --apply`, finished at 00:35: commit `ad82777`, on `100.109.203.88:7300`, with
+a new, empty, throwaway vault. Backups are not connected. The script's check passed, and `/health` answered from the main PC.
+
+k restarted the Dell. It started at 00:42:42, and `pdmlite.service` was active at 00:42:46 with no automatic restarts. Checked
+from the main PC within a minute, with nothing done by hand: the script's check passed, `/health` answered over Tailscale,
+Docker, Tailscale and `agent-guard` were active, no units had failed, Pi-hole answered and blocked on both addresses, the
+Dell still asked Quad9, and `agent` still had no way onto Tailscale. It can reach the vault's `/health` on the Dell itself, as
+intended. This was one restart: it doesn't show what happens after a power cut or when Tailscale is slow to start.
+
 ## 2026-12-23
 
 Set up by hand by k, before this repository recorded anything. Worked out afterwards from the machine and k's notes, so the

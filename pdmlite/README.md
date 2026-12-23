@@ -19,6 +19,12 @@ To install it, follow [PDMLite's install guide](https://github.com/kkstr/PDMLite
 If the Dell is registered with Tailscale again, its address can change. Then this setting and the add-in's server address must
 change too.
 
+## Copies made before an upgrade
+
+[PDMLite pull request #18](https://github.com/kkstr/PDMLite/pull/18), not merged when this was written, makes an upgrade without
+connected backups copy the database and the old programs to `/var/lib/pdmlite/before-upgrade/`. **These are not a backup.**
+They are on the same drive and hold no CAD files.
+
 ## Still needed on the Dell
 
 On 2026-12-23 it had `git` and `curl`, but not `gh`, a C compiler (`build-essential`), Rust or `restic`. The install guide

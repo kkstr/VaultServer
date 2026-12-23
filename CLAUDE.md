@@ -80,7 +80,7 @@ sudo deploy/install.sh --listen 100.109.203.88:7300
 - Start with a throwaway vault and new test parts.
 - **Test a restart.** `pdmlite.service` waits for the network but not for Tailscale. The Tailscale address may not exist yet when it
   starts, and systemd can give up after several quick failures. The retry fix (`StartLimitIntervalSec=0` in
-  `deploy/pdmlite.service`, so that systemd keeps trying) is in PDMLite once its pull request is merged. Check that the commit
+  `deploy/pdmlite.service`, so that systemd keeps trying) is in PDMLite once its pull request ([#18](https://github.com/kkstr/PDMLite/pull/18)) is merged. Check that the commit
   being installed has it. **The restart must still be tested on the Dell.** If it doesn't come back, fix it in PDMLite if anyone
   using `--listen` would hit it, and otherwise with a systemd drop-in kept in `pdmlite/`.
 - Make one key per computer, such as `sudo pdmlite key-add MAIN-PC`. It prints the key once. k saves it, not Claude.

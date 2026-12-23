@@ -23,7 +23,7 @@ Seen on the machine, read-only and without `sudo`. `setup/record-machine.sh` pri
 | Disk | The root volume is 253 GB of the 256 GB drive, with nothing left in the volume group: 8 GB used, 213 GB free. Not encrypted |
 | Users | `root`, `krist` and `agent` (for unattended agents, no `sudo`) have a login shell. There is no user `optiplex` |
 | Addresses | `192.168.0.110` at home, by DHCP, reserved on the modem. `100.109.203.88` on Tailscale |
-| Its own DNS | Quad9, not the router's, set by `/etc/netplan/90-own-dns.yaml` (2026-12-23) |
+| Its own DNS | Quad9, not the router's, set by `/etc/netplan/90-own-dns.yaml` (2026-12-23). Still so after a restart on 2026-12-24 |
 | Network ports | `enp0s31f6`, wired, in use. Wi-Fi `wlp0s20f3` is there and down |
 | SSH | Keys only, set in `/etc/ssh/sshd_config.d/00-keys-only.conf`. At home it offered only key login |
 | Tailscale | 1.106.6, updates itself, key expiry off. Tailscale SSH is on, so Tailscale logins don't use the SSH key |
@@ -85,7 +85,8 @@ VaultServer/
   [services/pihole/README.md](services/pihole/README.md).
 - It listens on the home and Tailscale addresses only, and leaves the Dell's own DNS alone.
 - It can't block YouTube's ads, and a device with its own encrypted DNS, a VPN or iCloud Private Relay skips it.
-- **Done when** a device is still blocked through it after a restart of the Dell. That restart is not tested.
+- **Done:** after k restarted the Dell on 2026-12-24, it blocked again within a minute, asked from the main PC on both
+  addresses.
 
 ### 2. Install PDMLite
 

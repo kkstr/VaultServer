@@ -12,8 +12,11 @@ Lookups over IPv6 still went to the modem, so k had LAN IPv6 switched off on it.
 were blocked through the normal lookup and ordinary sites loaded. The Dell, the Pi, Tailscale, Uptime Kuma and Pi-hole over
 Tailscale still worked. The Dell loses its public IPv6 address from the modem once the old one expires.
 
-The modem has reserved addresses for the Dell and the Pi. The Pi has its own DNS, Quad9, checked also after a restart. A
-restart of the Dell has not been tried.
+The modem has reserved addresses for the Dell and the Pi. The Pi has its own DNS, Quad9, checked also after a restart.
+
+k restarted the Dell at 00:13. Seen from the main PC within a minute, with nothing done by hand: Docker, Tailscale, SSH and
+`agent-guard` active, no failed units, Pi-hole answering and blocking on both addresses, its admin page up, the Dell still on
+Quad9, and `agent` still without Tailscale, Docker or `sudo` rights.
 
 ## 2026-12-23
 
@@ -31,7 +34,7 @@ Also found, without a record of when or how: the root volume covers the whole dr
 Later the same day the machine was looked at, read-only. Nothing on it was changed.
 
 After that, k made the user `agent` with `setup/agent-user.sh`. Checked by logging in as it: no `sudo`, no way to the Pi over
-Tailscale, and no access to `/home/krist`. Not tried after a restart of the Dell.
+Tailscale, and no access to `/home/krist`. Tried after a restart the next day: see above.
 
 Then k installed Docker and Pi-hole with `setup/pihole.sh --apply`. Checked from the main PC on both addresses. `agent` is still
 kept off Tailscale.

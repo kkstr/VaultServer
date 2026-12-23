@@ -163,4 +163,5 @@ Docker stays, because other services will use it.
 GitHub runs both scripts for real on a throwaway Ubuntu 26.04 machine with made-up copies of the Dell's two addresses. On the
 Dell, after k installed it, names resolved, a blocked name was blocked and the admin page answered on both addresses, asked from the
 main PC. k applied the netplan file the same day, and the Dell still resolved names. The modem setting was checked as
-described above. **Not tried: whether Pi-hole comes back after a real restart of the Dell.**
+described above. k restarted the Dell on 2026-12-24: within a minute, with nothing done by hand, Pi-hole answered and
+blocked on both addresses and the admin page was up, seen from the main PC.

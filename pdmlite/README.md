@@ -7,8 +7,8 @@ Claude's proposal.
 
 | | |
 | --- | --- |
-| Commit | `5e37efc4b61d629040b98f523448705dc80e047a`, PDMLite's `main` on 2026-12-23, after its pull request #21 |
-| Its tree (checksum of all its files) | `701926e8a08a068aa1552489634545c2440af5ab` |
+| Commit | `ad82777b85e7f48765e19a16e6c5db845a467abd`, PDMLite's `main` on 2026-12-23, after its pull request #24. Build the add-in from the same commit |
+| Its tree (checksum of all its files) | `a81c981150f488a5a3ff934ce282ee64f44d2aba` |
 | Built with | `rust:1.100.1-slim-trixie`, pinned by checksum, in a container that is removed afterwards |
 
 To install another commit, change `commit` and `tree` in the script and here. `git rev-parse COMMIT "COMMIT^{tree}"` prints both.
@@ -36,7 +36,7 @@ cd C:\Users\krist\Documents\VSC\VaultServer
 git pull
 $clone = "$env:TEMP\pdmlite-$(Get-Random)"
 git clone -q https://github.com/kkstr/PDMLite.git $clone
-git -C $clone -c core.autocrlf=false -c core.eol=lf archive -o "$clone\pdmlite-source.tar" 5e37efc4b61d629040b98f523448705dc80e047a
+git -C $clone -c core.autocrlf=false -c core.eol=lf archive -o "$clone\pdmlite-source.tar" ad82777b85e7f48765e19a16e6c5db845a467abd
 ssh krist@vault "mkdir -p VaultServer"
 scp -r setup services krist@vault:VaultServer/
 scp "$clone\pdmlite-source.tar" krist@vault:VaultServer/
@@ -83,8 +83,8 @@ ssh -t krist@vault "sudo bash VaultServer/setup/pdmlite.sh"
 
 Without `--apply` the script only checks. Then restart the Dell once and run both again. **This restart takes name lookups
 away from the whole house** until the Dell and Pi-hole are back, so pick a moment, and have the way to set the modem back
-ready: [services/pihole](../services/pihole/README.md). Neither Pi-hole nor PDMLite has been through a real restart of the
-Dell.
+ready: [services/pihole](../services/pihole/README.md). Pi-hole came back by itself from a restart on 2026-12-24. PDMLite
+has not been through one.
 
 ```powershell
 ssh -t krist@vault "sudo reboot"
@@ -154,4 +154,5 @@ repository's CI can't fetch PDMLite without a secret. That covers the script: it
 twice, restarts, a start before the Tailscale address is there, the checks and the removal. PDMLite's own CI covers its
 installer, but on another Ubuntu.
 
-**Never tried:** this script with the real PDMLite, anything on the Dell, a real reboot, and the move from WSL.
+**Never tried:** this script with the real PDMLite, installing PDMLite on the Dell, a reboot with PDMLite on it, and the
+move from WSL.

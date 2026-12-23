@@ -19,8 +19,8 @@ export PATH="$PATH:/usr/local/sbin:/usr/sbin:/sbin"
 umask 022
 
 # What gets installed. The tree is Git's checksum of every file in the commit. pdmlite/README.md records the same.
-commit=5e37efc4b61d629040b98f523448705dc80e047a
-tree=701926e8a08a068aa1552489634545c2440af5ab
+commit=ad82777b85e7f48765e19a16e6c5db845a467abd
+tree=a81c981150f488a5a3ff934ce282ee64f44d2aba
 # Debian 13 is older than the Dell's Ubuntu, so what is built here runs there.
 image=rust:1.100.1-slim-trixie@sha256:bdf548b9314415469f081d13981d641e7720fb716ca288af2006993cdf8fd819
 

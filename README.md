@@ -49,7 +49,7 @@ The Dell's own lookups go to Quad9, not to Pi-hole or the router: see [setup/del
 
 `agent` is for AI agents that run unattended, on the Dell and the Pi. It has no `sudo`, no password and no way onto Tailscale.
 It logs in over the home network only, with its own key for each machine. **On the Dell since 2026-12-23, and not on the Pi
-yet.** From the main PC, log in with `ssh vault-agent`. k runs this, from this folder on the main PC:
+yet.** After a restart of the Dell on 2026-12-24 it still had no Tailscale, Docker or `sudo` rights. From the main PC, log in with `ssh vault-agent`. k runs this, from this folder on the main PC:
 
 ```powershell
 scp setup/agent-user.sh setup/agent-vault.pub krist@vault:
@@ -79,7 +79,7 @@ To undo it: `sudo systemctl disable --now agent-guard`, delete the three files n
 | `setup/agent-vault.pub`, `setup/agent-raspi.pub` | The public keys that `agent` logs in with. The private ones are on the main PC |
 | [setup/docker.sh](setup/docker.sh) | Installs Docker. Only checks, unless given `--apply` |
 | [setup/pihole.sh](setup/pihole.sh) | Installs and checks Pi-hole. Only checks, unless given `--apply` |
-| [setup/dell-own-dns.yaml](setup/dell-own-dns.yaml) | Keeps the Dell's own lookups off Pi-hole. On the Dell since 2026-12-23 |
+| [setup/dell-own-dns.yaml](setup/dell-own-dns.yaml) | Keeps the Dell's own lookups off Pi-hole. On the Dell since 2026-12-23, also after a restart |
 | [setup/pdmlite.sh](setup/pdmlite.sh) | Installs PDMLite with a new, empty vault, and checks it. Only checks, unless given `--apply` |
 | [services/pihole/](services/pihole/README.md) | Pi-hole: install, use, update, remove |
 | [pdmlite/](pdmlite/README.md) | PDMLite: which commit, install, check, remove, and settings |

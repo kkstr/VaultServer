@@ -74,8 +74,8 @@ flowchart TB
 | From | To | How | Access |
 | --- | --- | --- | --- |
 | Every device at home | Dell, port 53 | DNS over IPv4, handed out by the modem (since 2026-12-24). LAN IPv6 is off on the modem | None needed |
-| Add-in, helper, Explorer folder | Dell, port 7300 | HTTP over Tailscale, which encrypts it | One read-write key per computer |
-| Browser | Dell, port 7300 | Same | Read-only key. The page only views |
+| Add-in, helper, Explorer folder | Dell, port 7300 | HTTP over Tailscale, which encrypts it | k signs in with a username and password once, and each computer keeps a key of its own |
+| Browser | Dell, port 7300 | Same | Same sign-in. The page only views |
 | Agents on the Dell | Vault API | Through MCP servers | Own read-only key (proposed). Never the files or database directly |
 | Pi | Dell, port 22, and 7300 (can be added now) | Uptime Kuma checks | None needed. `/health` works without a key |
 | Pi | Dell, ports 53 and 8080 | Uptime Kuma checks of Pi-hole (proposed) | None needed |

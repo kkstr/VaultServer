@@ -133,7 +133,8 @@ curl -fsSL https://claude.ai/install.sh | bash
 ## 10. PDMLite and the data (not tried as part of a rebuild)
 
 PDMLite has been on the Dell since 2026-12-24, installed with `setup/pdmlite.sh`, but not as part of a rebuild. Install it as
-in [pdmlite/README.md](pdmlite/README.md), after step 7 because it listens on the Tailscale address. Then use
+in [pdmlite/README.md](pdmlite/README.md), after step 7 because it listens on the Tailscale address. Set the password, in
+k's own window: `ssh -t krist@vault "sudo pdmlite password-set NAME"`. A restored vault brings its own. Then use
 "Restore, or move to another machine" in
 [PDMLite's install guide](https://github.com/kkstr/PDMLite/blob/main/deploy/README.md). **Backups are not connected, so there
 is nothing to restore from, and a dead drive loses the vault.**

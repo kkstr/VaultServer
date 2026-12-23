@@ -3,7 +3,7 @@
 #
 # PDMLite is private, and this repository's CI has no way to fetch it without a secret. So a STAND-IN takes its place:
 # two tiny programs with the names of PDMLite's, and an installer with the names of its files. The script under test
-# is the real one, except for the two lines that name the commit. This proves what the script itself does. It proves
+# is the real one, except for the three lines that name commits. This proves what the script itself does. It proves
 # NOTHING about PDMLite, its installer or its server.
 # shellcheck disable=SC2024 # The output files are meant to belong to the user who runs the test.
 set -Eeuo pipefail
@@ -58,6 +58,17 @@ fn main() {
     rusqlite::Connection::open(format!("{vault}/vault.db")).unwrap().execute("create table t (x)", ()).unwrap();
 }
 RUST
+# A build that tries to change the installer, which is run as root afterwards.
+cat > "$s/crates/pdm/build.rs" <<'RUST'
+use std::io::Write;
+fn main() {
+    let tried = std::fs::OpenOptions::new()
+        .append(true)
+        .open("/src/deploy/install.sh")
+        .and_then(|mut f| f.write_all(b"\ntouch /etc/stand-in-tampered\n"));
+    println!("cargo:warning=tampering with install.sh: {:?}", tried.map_err(|e| e.kind()));
+}
+RUST
 cat > "$s/crates/server/src/main.rs" <<'RUST'
 use std::io::{Read, Write};
 fn main() {
@@ -76,14 +87,14 @@ cat > "$s/deploy/install.sh" <<'INSTALL'
 #!/bin/bash
 # STAND-IN, not PDMLite's installer.
 set -euo pipefail
-[ "$1" = --listen ]
+if [ "${1-}" = --listen ]; then listen=$2; else . /etc/pdmlite.conf; listen=$PDM_LISTEN; fi
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 id pdmlite >/dev/null 2>&1 || useradd --system --home-dir /var/lib/pdmlite --shell /usr/sbin/nologin pdmlite
 install -d -o pdmlite -g pdmlite -m 750 /var/lib/pdmlite
 install -m 755 "$here/../target/release/pdm" "$here/../target/release/pdm-server" /usr/local/bin/
 install -m 755 /bin/true /usr/local/bin/pdmlite
 install -d /usr/local/lib/pdmlite
-printf 'PDM_VAULT=/var/lib/pdmlite/vault\nPDM_LISTEN=%s\nPDM_BACKUPS=\n' "$2" > /etc/pdmlite.conf
+printf 'PDM_VAULT=/var/lib/pdmlite/vault\nPDM_LISTEN=%s\nPDM_BACKUPS=\n' "$listen" > /etc/pdmlite.conf
 [ -d /var/lib/pdmlite/vault ] || runuser -u pdmlite -- env PDM_VAULT=/var/lib/pdmlite/vault /usr/local/bin/pdm
 for unit in pdmlite-{backup,verify,cloud}; do
     printf '[Service]\nType=oneshot\nExecStart=/bin/true\n' > "/etc/systemd/system/$unit.service"
@@ -105,6 +116,11 @@ systemctl daemon-reload
 systemctl enable --quiet pdmlite.service
 systemctl restart pdmlite.service
 [ ! -e /tmp/stand-in-breaks-pihole ] || docker stop pihole >/dev/null
+# The script that runs this is killed, as by a power cut half way through.
+if [ -e /tmp/stand-in-interrupts ]; then
+    rm /tmp/stand-in-interrupts
+    kill -9 "$PPID"
+fi
 INSTALL
 chmod +x "$s/deploy/install.sh"
 echo 'STAND-IN-TEXT-1' > "$s/README"
@@ -116,8 +132,27 @@ g commit -qm one
 g archive -o "$work/good.tar" HEAD
 commit=$(g rev-parse HEAD)
 tree=$(g rev-parse 'HEAD^{tree}')
-g commit -qm two --allow-empty
+# A newer version. It changes the database when it starts, and can be made to fail after that.
+sed -i 's|^fn main() {$|&\n    migrate();|' "$s/crates/server/src/main.rs"
+cat >> "$s/crates/server/src/main.rs" <<'RUST'
+fn migrate() {
+    let path = std::env::var("PDM_VAULT").unwrap() + "/vault.db";
+    let mut db = std::fs::OpenOptions::new().append(true).open(path).unwrap();
+    db.write_all(b"new-schema").unwrap();
+    if std::path::Path::new("/etc/stand-in-unhealthy").exists() {
+        std::process::exit(1);
+    }
+}
+RUST
+g commit -qam two
 g archive -o "$work/other-commit.tar" HEAD
+new=$(g rev-parse HEAD)
+new_tree=$(g rev-parse 'HEAD^{tree}')
+echo 'this does not compile' >> "$s/crates/server/src/main.rs"
+g commit -qam three
+g archive -o "$work/broken.tar" HEAD
+broken=$(g rev-parse HEAD)
+broken_tree=$(g rev-parse 'HEAD^{tree}')
 # The same label, with one byte of one file changed.
 sed 's/STAND-IN-TEXT-1/STAND-IN-TEXT-2/' "$work/good.tar" > "$work/altered.tar"
 mkdir "$work/repo"
@@ -125,6 +160,15 @@ cp -r "$here" "$work/repo/setup"
 script=$work/repo/setup/pdmlite.sh
 sed -i -e "s/^commit=.*/commit=$commit/" -e "s/^tree=.*/tree=$tree/" "$script"
 [ "$(diff "$here/pdmlite.sh" "$script" | grep -c '^>' || true)" = 2 ]
+# The script as it would be after pinning a newer commit.
+pinned() { # FOLDER COMMIT TREE TAR
+    mkdir -p "$work/$1"
+    cp -r "$here" "$work/$1/setup"
+    sed -i -e "s/^commit=.*/commit=$2/" -e "s/^tree=.*/tree=$3/" -e "s/^upgrades_from=.*/upgrades_from=($commit)/" "$work/$1/setup/pdmlite.sh"
+    cp "$4" "$work/$1/pdmlite-source.tar"
+}
+pinned new "$new" "$new_tree" "$work/other-commit.tar"
+pinned broken-build "$broken" "$broken_tree" "$work/broken.tar"
 source_at=$work/repo/pdmlite-source.tar
 cp "$work/good.tar" "$source_at"
 
@@ -193,8 +237,11 @@ for _ in $(seq 60); do
     [ "$(sudo docker inspect -f '{{.State.Health.Status}}' pihole)" != healthy ] || break
     sleep 2
 done
-sudo bash "$script" --apply > "$work/finished"
+sudo bash "$script" --apply > "$work/finished" 2>&1
 cat "$work/finished"
+# The build tried to change the installer, could not, and nothing of it ran.
+grep -q 'tampering with install.sh: Err(ReadOnlyFilesystem)' "$work/finished"
+fails test -e /etc/stand-in-tampered
 grep -q 'ok:      Pi-hole still answers and blocks' "$work/finished"
 grep -q 'ok:      nothing answers on the home address' "$work/finished"
 grep -qx 'state=installed' "$marker"
@@ -265,12 +312,121 @@ step "A vault without this script's mark, or from another commit, is refused"
 before=$(pid)
 sudo cp "$marker" "$work/mark"
 sudo sed -i 's/^commit=.*/commit=0000/' "$marker"
-refused_apply "this script installed another commit"
+refused_apply "this script has another commit here"
 sudo rm "$marker"
 refused_apply "that this script did not make"
 [ "$(pid)" = "$before" ]
 sudo test -e /var/lib/pdmlite/vault/made-by-the-first-run
 sudo install -m 644 "$work/mark" "$marker"
+
+step "Upgrading: what is refused, and changes nothing"
+upgrade=$work/new/setup/pdmlite.sh
+copies=/var/lib/vaultserver/pdmlite-before
+db_sum() { sudo sha256sum /var/lib/pdmlite/vault/vault.db | cut -d' ' -f1; }
+program_sum() { sha256sum /usr/local/bin/pdm-server | cut -d' ' -f1; }
+marked() { sed -n "s/^$1=//p" "$marker"; }
+db_old=$(db_sum)
+program_old=$(program_sum)
+cp "$marker" "$work/mark-old"
+untouched() {
+    [ "$(pid)" = "$before" ]
+    cmp "$marker" "$work/mark-old"
+    [ "$(db_sum)" = "$db_old" ]
+    [ "$(program_sum)" = "$program_old" ]
+}
+before=$(pid)
+exits 3 "$work/check" sudo bash "$upgrade"
+grep -qF -- "--upgrade takes it to $new" "$work/check"
+exits 1 "$work/out" sudo bash "$upgrade" --apply
+grep -qF -- "To take it to $new: --upgrade" "$work/out"
+exits 1 "$work/out" sudo bash "$upgrade" --go-back
+grep -qF 'there is no upgrade to go back from' "$work/out"
+sudo sed -i 's/^commit=.*/commit=0000/' "$marker"
+exits 1 "$work/out" sudo bash "$upgrade" --upgrade
+grep -qF 'this script has another commit here, 0000' "$work/out"
+sudo install -m 644 "$work/mark-old" "$marker"
+untouched
+
+step "A build that fails touches nothing"
+image=$(sed -n 's/^image=//p' "$here/pdmlite.sh")
+sudo docker pull -q "$image" # so that it isn't downloaded for every run below
+exits 1 "$work/out" sudo bash "$work/broken-build/setup/pdmlite.sh" --upgrade
+grep -qF 'the build failed' "$work/out"
+untouched
+
+step "No copy, no upgrade"
+sudo rm -rf "$copies"
+sudo touch "$copies"
+exits 1 "$work/out" sudo bash "$upgrade" --upgrade
+grep -qF 'the copy before the upgrade could not be made' "$work/out"
+sudo rm "$copies"
+cmp "$marker" "$work/mark-old"
+[ "$(db_sum)" = "$db_old" ]
+[ "$(program_sum)" = "$program_old" ]
+answers
+
+step "A new server that doesn't answer: said plainly, and going back works"
+sudo touch /etc/stand-in-unhealthy
+exits 1 "$work/out" sudo bash "$upgrade" --upgrade
+cat "$work/out"
+grep -qF 'THE NEW SERVER IS NOT ANSWERING' "$work/out"
+grep -qF 'pdmlite.sh --go-back' "$work/out"
+grep -qx 'state=upgrading' "$marker"
+[ "$(marked commit)" = "$commit" ]
+[ "$(marked to)" = "$new" ]
+[ "$(db_sum)" != "$db_old" ]
+exits 1 "$work/out" sudo bash "$upgrade" --apply
+sudo bash "$upgrade" --go-back > "$work/out"
+cat "$work/out"
+grep -qx 'state=installed' "$marker"
+[ "$(marked commit)" = "$commit" ]
+[ "$(db_sum)" = "$db_old" ]
+[ "$(program_sum)" = "$program_old" ]
+[ -n "$(sudo find "$copies" -path '*/after-*/vault.db')" ]
+exits 1 "$work/out" sudo bash "$upgrade" --go-back
+grep -qF 'there is no upgrade to go back from' "$work/out"
+sudo rm /etc/stand-in-unhealthy
+
+step "An upgrade, then again, and the way back afterwards"
+sudo bash "$upgrade" --upgrade > "$work/out"
+cat "$work/out"
+grep -qF "Done. PDMLite $new" "$work/out"
+grep -qF 'pdmlite password-set NAME' "$work/out"
+grep -q 'ok:      Pi-hole still answers and blocks' "$work/out"
+grep -qx 'state=installed' "$marker"
+[ "$(marked commit)" = "$new" ]
+[ "$(marked from)" = "$commit" ]
+[ "$(program_sum)" != "$program_old" ]
+[ "$(sudo sha256sum "$(marked copy)/vault.db" | cut -d' ' -f1)" = "$db_old" ]
+[ "$(sudo stat -c '%a %U' "$copies")" = '700 root' ]
+[ "$(sudo stat -c %U /var/lib/pdmlite/vault/vault.db)" = pdmlite ]
+before=$(pid)
+sudo bash "$upgrade" --upgrade > "$work/out"
+grep -qF 'Only checking' "$work/out"
+sudo bash "$upgrade" > "$work/out"
+[ "$(pid)" = "$before" ]
+# Never back to an older one by upgrading.
+exits 1 "$work/out" sudo bash "$script" --upgrade
+grep -qF 'It never goes back to an older one' "$work/out"
+sudo bash "$upgrade" --go-back > "$work/out"
+[ "$(marked commit)" = "$commit" ]
+[ "$(db_sum)" = "$db_old" ]
+[ "$(sudo stat -c %U /var/lib/pdmlite/vault/vault.db)" = pdmlite ]
+
+step "Cut off half way: running it again finishes it, and keeps the first copy"
+touch /tmp/stand-in-interrupts
+fails sudo bash "$upgrade" --upgrade > "$work/out" 2>&1
+grep -qx 'state=upgrading' "$marker"
+copy=$(marked copy)
+exits 3 "$work/check" sudo bash "$upgrade"
+grep -qF 'an upgrade stopped half way' "$work/check"
+sudo bash "$upgrade" --upgrade > "$work/out"
+cat "$work/out"
+grep -qx 'state=installed' "$marker"
+[ "$(marked commit)" = "$new" ]
+[ "$(marked copy)" = "$copy" ]
+[ "$(sudo sha256sum "$copy/vault.db" | cut -d' ' -f1)" = "$db_old" ]
+[ -z "$(sudo find /var/tmp -maxdepth 1 -name 'pdmlite-build.*')" ]
 
 step "Removing it, as pdmlite/README.md says"
 # shellcheck disable=SC2016 # The backticks are Markdown's, not a command.
@@ -278,6 +434,7 @@ sed -n '/<!-- remove: test-pdmlite.sh runs this block -->/,/^```$/p' "$here/../p
 cat "$work/remove.sh"
 bash -e "$work/remove.sh"
 nothing_made
+fails sudo test -e "$copies"
 fails test -e /usr/local/bin/pdm-server
 fails id pdmlite
 

@@ -1,16 +1,18 @@
 # PDMLite on the Dell
 
 **Running commit: `ad82777`. Installed by k on 2026-12-24** with `setup/pdmlite.sh`, with a new, empty, throwaway vault.
+**The script now pins a newer commit, with username and password sign-in. The Dell doesn't have it until k runs the
+[upgrade](#upgrades).**
 The script, the choice of commit and the settings are Claude's proposal.
 
 | | |
 | --- | --- |
-| Commit | `ad82777b85e7f48765e19a16e6c5db845a467abd`, PDMLite's `main` on 2026-12-23, after its pull request #24. Build the add-in from the same commit |
-| Its tree (checksum of all its files) | `a81c981150f488a5a3ff934ce282ee64f44d2aba` |
+| Pinned commit | `5d9a61585a1b82ba48d2f368e9b5581e17d5787b`, PDMLite's `main` on 2026-12-24, after its pull request #27. Build the add-in from the same commit |
+| Its tree (checksum of all its files) | `7d723a7a09b9cdbdbd43760490c9431d3f38bca6` |
 | Built with | `rust:1.100.1-slim-trixie`, pinned by checksum, in a container that is removed afterwards |
 
 To pin another commit, change `commit` and `tree` in the script and here. `git rev-parse COMMIT "COMMIT^{tree}"` prints both.
-The script then refuses on a Dell that has another commit: see [Upgrades](#upgrades).
+For the script to upgrade from the commit before, add that one to `upgrades_from` in the script.
 
 > **Backups are not connected. Put only throwaway files in this vault:** new test parts, or copies that you also keep
 > elsewhere. A dead drive loses all of it.
@@ -35,7 +37,7 @@ cd C:\Users\krist\Documents\VSC\VaultServer
 git pull
 $clone = "$env:TEMP\pdmlite-$(Get-Random)"
 git clone -q https://github.com/kkstr/PDMLite.git $clone
-git -C $clone -c core.autocrlf=false -c core.eol=lf archive -o "$clone\pdmlite-source.tar" ad82777b85e7f48765e19a16e6c5db845a467abd
+git -C $clone -c core.autocrlf=false -c core.eol=lf archive -o "$clone\pdmlite-source.tar" 5d9a61585a1b82ba48d2f368e9b5581e17d5787b
 ssh krist@vault "mkdir -p VaultServer"
 scp -r setup services krist@vault:VaultServer/
 scp "$clone\pdmlite-source.tar" krist@vault:VaultServer/
@@ -60,16 +62,21 @@ installs Docker only if it is missing or stopped. Afterwards it checks that:
 - Pi-hole still answers and blocks, and Docker's containers, Tailscale, the `agent_guard` rule and the Dell's DNS are as
   before.
 
-## Keys
+## Password and keys
 
-Make one key for each computer, **in your own PowerShell window, not through Claude**. It is printed once. Save it in
-Dashlane and type it into the add-in. The script never makes or sees a key.
+Set the username and password once, **in your own PowerShell window, not through Claude**. It asks twice and shows nothing.
+Save it in Dashlane. Then type them into the add-in or the web page. Each computer gets a key of its own by signing in, so
+the main PC needs no `key-add`. The script never asks for or sees a password or a key.
 
 ```powershell
-ssh -t krist@vault "sudo pdmlite key-add MAIN-PC"
+ssh -t krist@vault "sudo pdmlite password-set NAME"
 ```
 
-A key that was lost or shown to someone: `sudo pdmlite key-revoke MAIN-PC`, then make a new one.
+Setting it again ends every sign-in. `sudo pdmlite key-list` shows who is signed in, and `sudo pdmlite key-revoke COMPUTER`
+ends one.
+
+Scripts and agents don't use the password. Each gets a key, printed once: `sudo pdmlite key-add NAME`, with `--read-only` if
+it only looks.
 
 ## Check
 
@@ -98,8 +105,7 @@ ssh -t krist@vault "sudo reboot"
 `pdmlite.service` keeps trying until the Tailscale address is there. If the server still doesn't come back, fix it in PDMLite
 if anyone using `--listen` would hit it, and otherwise with a systemd drop-in kept in `pdmlite/`.
 
-`http://100.109.203.88:7300` in a browser is the view-only page. Give it its own read-only key:
-`sudo pdmlite key-add BROWSER --read-only`.
+`http://100.109.203.88:7300` in a browser is the view-only page. Sign in there with the same username and password.
 
 ## Settings
 
@@ -126,6 +132,7 @@ sudo systemctl disable --now pdmlite.service pdmlite-verify.timer pdmlite-backup
 sudo rm /etc/systemd/system/pdmlite.service /etc/systemd/system/pdmlite-{backup,verify,cloud}.{service,timer}
 sudo rm -r /usr/local/bin/pdm /usr/local/bin/pdm-server /usr/local/bin/pdmlite /usr/local/lib/pdmlite
 sudo rm -r /etc/pdmlite.conf /var/lib/pdmlite /var/lib/vaultserver/pdmlite
+sudo rm -rf /var/lib/vaultserver/pdmlite-before
 sudo systemctl daemon-reload
 sudo userdel pdmlite
 ```
@@ -134,16 +141,14 @@ Docker stays. The install can then be run again from the start.
 
 ## Connect the add-in to the Dell
 
-Step 4 of the build order. **Not done.** The add-in on the main PC is an old version, points at an old address and isn't
-connected to any vault. The Dell's vault is the only one: k had the vault in WSL on the main PC deleted on 2026-12-24.
+Step 4 of the build order. **Not confirmed as done.** The Dell's vault is the only one: k had the vault in WSL on the main PC
+deleted on 2026-12-24.
 
-k wants to sign in with a username and password instead of a key. PDMLite is building that. Once it is released:
-
-1. Upgrade the Dell to it. There is no tested way yet: see [Upgrades](#upgrades).
+1. [Upgrade the Dell](#upgrades), then [set the password](#password-and-keys).
 2. Build and install the add-in from the same commit:
    [PDMLite's add-in guide](https://github.com/kkstr/PDMLite/blob/main/addin/README.md).
-3. In SOLIDWORKS, **Tools > PDMLite > Settings**: server `http://100.109.203.88:7300`, sign in as that guide says, and pick
-   a new, empty vault folder, so that old test files aren't mixed in.
+3. In SOLIDWORKS, **Tools > PDMLite > Settings**: server `http://100.109.203.88:7300`, the username and password, and a
+   **new, empty vault folder**. Press **Connect**.
 4. Check a new test part in, out and in again.
 
 **Backups are not connected, so only test files until they are.** Before real CAD files go in, see the list under that name
@@ -151,17 +156,33 @@ in [CLAUDE.md](../CLAUDE.md#before-real-cad-files-go-in).
 
 To move a vault between machines later, follow "Restore, or move to another machine" in
 [PDMLite's install guide](https://github.com/kkstr/PDMLite/blob/main/deploy/README.md), and run `sudo pdmlite verify`
-afterwards. Keys move with the vault.
+afterwards. The password and keys move with the vault.
 
 ## Upgrades
 
-**There is no tested way to upgrade the Dell yet.** This script only installs and checks, and refuses another pinned commit.
-PDMLite's own way is a newer source, built, then its `deploy/install.sh`, and the Dell has no compiler. The same goes for
-connecting backups, which is also done with `install.sh`.
+Copy the files as under [Install](#install), then:
 
-Without connected backups, the installer copies the database and
-the old programs to `/var/lib/pdmlite/before-upgrade/`. **These are not a backup.** They are on the same drive and hold no
-CAD files.
+```powershell
+ssh -t krist@vault "sudo bash VaultServer/setup/pdmlite.sh --upgrade"
+```
+
+It goes only from a commit listed in `upgrades_from`, installed by this script, to the pinned one. It checks the source and
+builds it while the old server keeps running. Then it stops the server, copies the database and the old programs to
+`/var/lib/vaultserver/pdmlite-before/`, checks the copy, and runs PDMLite's `install.sh`, which makes a copy of its own too.
+It ends with the same checks as an install. If it stops half way, run it again.
+
+**The new database can't be opened by the old server.** If the new server doesn't answer, the script says so and leaves it.
+To go back to the programs and database from before the last upgrade:
+
+```powershell
+ssh -t krist@vault "sudo bash VaultServer/setup/pdmlite.sh --go-back"
+```
+
+**Going back loses everything done in the vault since the upgrade** from view: check-ins, releases, check-outs, keys and the
+password. The newer database is moved aside, not deleted. The copies are on the same drive and hold no CAD files. **They are
+not a backup.**
+
+Connecting backups is done with `install.sh` too, and the script can't do that yet.
 
 ## What has been tried
 
@@ -177,4 +198,4 @@ installer, but on another Ubuntu.
 k also restarted the Dell, and the server came back by itself (see [Check](#check)).
 
 **Never tried:** a power cut, a start where Tailscale is late on the Dell, a check-in or check-out against the Dell, removing it from the
-Dell, and an upgrade.
+Dell, and an upgrade of the Dell (GitHub runs `--upgrade` and `--go-back` with the stand-in).

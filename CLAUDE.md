@@ -33,8 +33,8 @@ Seen on the machine, read-only and without `sudo`. `setup/record-machine.sh` pri
 | Docker | Installed, running Pi-hole |
 | PDMLite, n8n, Rust | Not installed |
 
-**The modem** (Telstra Smart Modem 4) hands out this Pi-hole to the whole house over IPv4 (2026-12-24), so the names in the
-house depend on the Dell. Say so before anything that restarts the Dell or Docker. See
+**The modem** (Telstra Smart Modem 4) hands out this Pi-hole to the whole house, and its IPv6 for the home network is off
+(2026-12-24), so the names in the house depend on the Dell. Say so before anything that restarts the Dell or Docker. See
 [services/pihole/README.md](services/pihole/README.md).
 
 **Not confirmed:** whether the modem has any port opened, what the SSH settings in effect are
@@ -49,7 +49,8 @@ power comes back, and whether Wi-Fi is set up.
 - The Dell and the Pi each have their own repository, for restoring and documentation.
 - Unattended agents get their own user, `agent`, without `sudo` or Tailscale (2026-12-23). `setup/agent-user.sh` makes it.
 - Pi-hole runs on the Dell, and the Pi only monitors (2026-12-23).
-- The modem hands out Pi-hole to the whole house over IPv4 (2026-12-24).
+- The modem hands out Pi-hole to the whole house (2026-12-24).
+- LAN IPv6 is off on the modem, so that no lookup skips Pi-hole that way (2026-12-24).
 
 Everything else below is Claude's proposal.
 
@@ -80,11 +81,10 @@ VaultServer/
 
 ### Alongside: Pi-hole
 
-- Installed by k on 2026-12-23. The whole house uses it over IPv4 since 2026-12-24. See
+- Installed by k on 2026-12-23. The whole house uses it since 2026-12-24. See
   [services/pihole/README.md](services/pihole/README.md).
 - It listens on the home and Tailscale addresses only, and leaves the Dell's own DNS alone.
-- **Open, k's choice:** lookups over IPv6 still go to the modem and skip Pi-hole. Switching LAN IPv6 off on the modem would
-  stop that.
+- It can't block YouTube's ads, and a device with its own encrypted DNS, a VPN or iCloud Private Relay skips it.
 - **Done when** a device is still blocked through it after a restart of the Dell. That restart is not tested.
 
 ### 2. Install PDMLite

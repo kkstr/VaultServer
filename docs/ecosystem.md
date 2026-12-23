@@ -41,7 +41,7 @@ parent folder on the main PC
 | System | Windows, WSL2, SOLIDWORKS 2026 student version | Ubuntu Server 26.04.1 | Debian 13 (trixie) |
 | Power | Sleeps when not needed | Always on | Always on |
 | Reach it | k sits at it | `ssh krist@vault` | `ssh krist@raspi` |
-| Works today | PDMLite server in WSL, add-in installed, Claude Code | SSH, Tailscale, Docker, Pi-hole for the whole house (IPv4 only), Claude Code installed | SSH, Tailscale, Uptime Kuma, email alerts, Claude Code installed |
+| Works today | PDMLite server in WSL, add-in installed, Claude Code | SSH, Tailscale, Docker, Pi-hole for the whole house, Claude Code installed | SSH, Tailscale, Uptime Kuma, email alerts, Claude Code installed |
 | Not there yet | CAD worker, local AI jobs | PDMLite (an install script is written, not run); backups; n8n; agents | A check on the vault itself |
 
 ## How they work together
@@ -74,7 +74,7 @@ flowchart TB
 
 | From | To | How | Access |
 | --- | --- | --- | --- |
-| Every device at home | Dell, port 53 | DNS, handed out by the modem over IPv4 (since 2026-12-24). IPv6 lookups still go to the modem | None needed |
+| Every device at home | Dell, port 53 | DNS over IPv4, handed out by the modem (since 2026-12-24). LAN IPv6 is off on the modem | None needed |
 | Add-in, helper, Explorer folder | Dell, port 7300 | HTTP over Tailscale, which encrypts it | One read-write key per computer |
 | Browser | Dell, port 7300 | Same | Read-only key. The page only views |
 | Agents on the Dell | Vault API | Through MCP servers | Own read-only key (proposed). Never the files or database directly |

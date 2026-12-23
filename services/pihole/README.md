@@ -12,7 +12,7 @@ that it runs on the Dell and that the Pi only monitors it. The settings here are
 | Asks | Quad9. To change it, edit `FTLCONF_dns_upstreams` in `compose.yaml` |
 | History | Who looked up what, for 30 days |
 | Limits | One processor thread and 512 MB, so that it can't starve the vault |
-| Who uses it | The whole house, over IPv4, since 2026-12-24. Not over IPv6: see below |
+| Who uses it | The whole house, since 2026-12-24. The modem's IPv6 for the home network is off: see below |
 
 > **The names in the house depend on the Dell.** While it restarts, is off or has failed, devices that only know Pi-hole
 > can't look up any name, so to the people in the house the internet is down. To get names back without the Dell, open
@@ -81,9 +81,18 @@ device that got a new lease should name `192.168.0.110` as its DNS server (`ipco
 **To undo:** at `http://192.168.0.1`, **Settings > DNS IPv4 > DHCP > Apply**. That is how it was before, handing out
 `192.168.0.1`.
 
-**Not solved: IPv6.** The modem also hands out itself as the IPv6 DNS server ("LAN DNS IPv6", also only a list), and
-lookups sent there skip Pi-hole. Seen on the main PC, which still got a real address for an ad's name. Switching LAN IPv6
-off on the modem is **open for k**.
+**IPv6 is off on the modem's home network**, as k asked (2026-12-24). With it on, the modem also handed out itself as an
+IPv6 DNS server ("LAN DNS IPv6", also only a list), and lookups sent there skipped Pi-hole. It was changed in the modem's
+own page: **Settings > LAN > LAN / DHCP IPv6 > LAN IPv6 Address Settings > Enable: Off > Apply**, and was still off after a
+reload. To undo, set it to **On** and press **Apply**, which opens that gap again.
+
+Checked on the main PC afterwards: three ad names were blocked in three rounds through the normal lookup, the modem's old
+IPv6 DNS server no longer answered, and ordinary sites loaded. The Dell, the Pi, Tailscale, Uptime Kuma and Pi-hole over
+Tailscale still worked. Devices lose their old IPv6 addresses and DNS server when they reconnect or as those expire, and so
+does the Dell: it then has no public IPv6 address from the modem.
+
+**What Pi-hole can't do:** it can't block YouTube's ads, and a device with its own encrypted DNS, a VPN or iCloud Private
+Relay skips it.
 
 The Dell and the Pi don't use Pi-hole. Both ask Quad9 themselves, checked, the Pi also after a restart. So the Pi can still
 send its email when the Dell is dead. The Dell's setting is [dell-own-dns.yaml](../../setup/dell-own-dns.yaml). It has to be

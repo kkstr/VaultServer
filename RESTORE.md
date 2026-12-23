@@ -146,7 +146,7 @@ changed, change it in `services/pihole/compose.yaml` and `setup/pihole.sh` first
 
 ## 10c. Point the house at Pi-hole again (done 2026-12-24; not tried as part of a rebuild)
 
-Only once Pi-hole answers. Follow "The whole house, through the modem" in
+Only once Pi-hole answers. A new or reset modem has its IPv6 for the home network on, so switch that off too. Follow "The whole house, through the modem" in
 [services/pihole/README.md](services/pihole/README.md#the-whole-house-through-the-modem). The modem's page can't set it by
 itself.
 

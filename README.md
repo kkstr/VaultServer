@@ -8,7 +8,7 @@ How k's Dell server, `vault`, is set up, and how to rebuild it. The vault softwa
 
 ## What the Dell does
 
-**Today it runs Pi-hole,** an ad blocker for name lookups, and the whole house uses it over IPv4, so **names in the house
+**Today it runs Pi-hole,** an ad blocker for name lookups, and the whole house uses it, so **names in the house
 depend on the Dell**: see [services/pihole/](services/pihole/README.md). It answers SSH and is
 on Tailscale. Docker and Claude Code are installed. PDMLite is not: [pdmlite/](pdmlite/README.md) says how to install it, with a
 throwaway vault. Backups are not connected.

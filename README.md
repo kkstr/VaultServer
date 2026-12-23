@@ -74,7 +74,7 @@ The Dell's own lookups go to Quad9, not to Pi-hole or the router: see [setup/del
 
 `agent` is for AI agents that run unattended, on the Dell. It has no `sudo`, no password and no way onto Tailscale.
 It logs in over the home network only, with its own key for each machine. **On the Dell since 2026-12-23.** The script also
-works on the Pi, and `agent-raspi.pub` is its key there, but neither is used: the Pi only monitors. After a restart of the Dell on 2026-12-24 it still had no Tailscale, Docker or `sudo` rights. From the main PC, log in with `ssh vault-agent`. k runs this, from this folder on the main PC:
+works on the Pi, and `agent-raspi.pub` is its key there, but neither is used: no agents run on the Pi. After a restart of the Dell on 2026-12-24 it still had no Tailscale, Docker or `sudo` rights. From the main PC, log in with `ssh vault-agent`. k runs this, from this folder on the main PC:
 
 ```powershell
 scp setup/agent-user.sh setup/agent-vault.pub krist@vault:

@@ -57,17 +57,18 @@ exists() { docker container inspect "$1" >/dev/null 2>&1; }
 ours() { [ "$(docker container inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' pihole 2>/dev/null)" = pihole ]; }
 running() { [ "$(docker container inspect -f '{{.State.Running}}' pihole 2>/dev/null)" = true ]; }
 healthy() { [ "$(docker container inspect -f '{{.State.Health.Status}}' pihole 2>/dev/null)" = healthy ]; }
-has_address() { ip -4 -o address show | grep -qF " inet $1/"; }
+# Never "grep -q" at the end of a pipe: it stops reading early, which can fail the pipe under pipefail.
+has_address() { ip -4 -o address show | grep -F " inet $1/" >/dev/null; }
 # Something listens on this address and port, or on all addresses.
 listening() { # -t|-u ADDRESS PORT
     ss -Hln "$1" "sport = :$3" |
         awk -v a="$2" -v p="$3" '{ l = $4; sub(/%[^:]*:/, ":", l) } l == a":"p || l == "0.0.0.0:"p || l == "*:"p || l == "[::]:"p { f = 1 } END { exit !f }'
 }
-holds() { ours && running && docker port pihole "$1" 2>/dev/null | grep -qxF "$2"; } # CONTAINER-PORT/PROTOCOL ADDRESS:PORT
+holds() { ours && running && docker port pihole "$1" 2>/dev/null | grep -xF "$2" >/dev/null; } # CONTAINER-PORT/PROTOCOL ADDRESS:PORT
 free_or_ours() { ! listening "$1" "$2" "$3" || holds "$4" "$2:$3"; }
 enough_disk() { [ "$(df -Pk /var/lib | awk 'NR==2 {print $4}')" -ge 2097152 ]; }
 ask() { dig +short +time=3 +tries=3 "$@"; }
-resolves() { ask "@$1" "$normal_name" A "${@:2}" | grep -Eq '^[1-9][0-9]*(\.[0-9]+){3}$'; }
+resolves() { ask "@$1" "$normal_name" A "${@:2}" | grep -E '^[1-9][0-9]*(\.[0-9]+){3}$' >/dev/null; }
 blocks() { [ "$(ask "@$1" "$blocked_name" A)" = 0.0.0.0 ]; }
 page_answers() { curl -fsSL --max-time 10 -o /dev/null "http://$1:$web_port/admin/"; }
 answers() {

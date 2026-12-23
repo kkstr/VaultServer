@@ -28,7 +28,7 @@ in_terminal() { # OUTPUT-FILE PASSWORD SCRIPT ARGUMENTS
 }
 # The password goes to curl on standard input, so it is not on a command line.
 login() { # PASSWORD
-    printf '{"password":"%s"}' "$1" | curl -s -X POST --data-binary @- "http://$home:8080/api/auth" | grep -q '"valid":true'
+    printf '{"password":"%s"}' "$1" | curl -s -X POST --data-binary @- "http://$home:8080/api/auth" | grep '"valid":true' >/dev/null
 }
 absent() { # TEXT FILE...
     if grep -qF -f <(printf '%s\n' "$1") "${@:2}"; then echo "the password is in: ${*:2}" >&2; return 1; fi
@@ -141,8 +141,8 @@ login "$typed"
 
 step "A computer at home is answered, and seen by its own address"
 [ "$(client dig +short +time=5 "@$home" ad.doubleclick.net)" = 0.0.0.0 ]
-client dig +short +time=5 "@$home" example.org | grep -q .
-client dig +short +time=5 +tcp "@$tail" example.net | grep -q .
+client dig +short +time=5 "@$home" example.org | grep . >/dev/null
+client dig +short +time=5 +tcp "@$tail" example.net | grep . >/dev/null
 sudo docker exec pihole grep -F 'example.org from 192.168.0.50' /var/log/pihole/pihole.log
 
 step "Not open on any other address"

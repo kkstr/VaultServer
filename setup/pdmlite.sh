@@ -64,7 +64,8 @@ result() { # OK? TEXT
 }
 yes_if() { if "$@" >/dev/null 2>&1; then echo yes; else echo no; fi; }
 has_docker() { command -v docker >/dev/null; }
-has_address() { ip -4 -o address show | grep -qF " inet $1/"; }
+# Never "grep -q" at the end of a pipe: it stops reading early, which can fail the pipe under pipefail.
+has_address() { ip -4 -o address show | grep -F " inet $1/" >/dev/null; }
 enough_disk() { [ "$(df -Pk /var/lib | awk 'NR==2 {print $4}')" -ge 10485760 ]; }
 
 # What this script has done before. In the marker, "commit" is what is installed. While upgrading, "to" is where it
@@ -113,9 +114,9 @@ refused() { [ "$(curl -s --max-time 5 -o /dev/null -w '%{http_code}' "$@" "http:
 keeps_trying() { [ "$(systemctl show -p StartLimitIntervalUSec --value pdmlite.service)" = 0 ]; }
 
 ask() { dig +short +time=3 +tries=3 "$@"; }
-resolves() { ask "@$1" "$normal_name" A | grep -Eq '^[1-9][0-9]*(\.[0-9]+){3}$'; }
+resolves() { ask "@$1" "$normal_name" A | grep -E '^[1-9][0-9]*(\.[0-9]+){3}$' >/dev/null; }
 blocks() { [ "$(ask "@$1" "$blocked_name" A)" = 0.0.0.0 ]; }
-pihole_listens() { ss -Hlun "sport = :53" | awk '{print $4}' | grep -qxF "$home:53"; }
+pihole_listens() { ss -Hlun "sport = :53" | awk '{print $4}' | grep -xF "$home:53" >/dev/null; }
 pihole_works() { resolves "$home" && resolves "$tail" && blocks "$home" && blocks "$tail"; }
 
 # What has to be true once it runs.

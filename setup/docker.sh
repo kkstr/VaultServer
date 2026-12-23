@@ -30,9 +30,9 @@ result() { # OK? TEXT
     if [ "$1" = yes ]; then echo "ok:      $2"; else echo "MISSING: $2"; problems=$((problems + 1)); fi
 }
 yes_if() { if "$@" >/dev/null 2>&1; then echo yes; else echo no; fi; }
-installed() { dpkg-query -W -f '${Status}' "$1" 2>/dev/null | grep -q 'ok installed'; }
+installed() { dpkg-query -W -f '${Status}' "$1" 2>/dev/null | grep 'ok installed' >/dev/null; }
 all_installed() { local p; for p in "${packages[@]}"; do installed "$p" || return 1; done; }
-not_in_docker_group() { ! id -nG "$1" 2>/dev/null | tr ' ' '\n' | grep -qx docker; }
+not_in_docker_group() { ! id -nG "$1" 2>/dev/null | tr ' ' '\n' | grep -x docker >/dev/null; }
 socket_state() { stat -c '%a %U:%G' /run/tailscale 2>/dev/null || echo none; }
 guard_loaded() { nft list table inet agent_guard >/dev/null 2>&1; }
 

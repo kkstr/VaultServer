@@ -58,6 +58,17 @@ fn main() {
     rusqlite::Connection::open(format!("{vault}/vault.db")).unwrap().execute("create table t (x)", ()).unwrap();
 }
 RUST
+# A build that tries to change the installer, which is run as root afterwards.
+cat > "$s/crates/pdm/build.rs" <<'RUST'
+use std::io::Write;
+fn main() {
+    let tried = std::fs::OpenOptions::new()
+        .append(true)
+        .open("/src/deploy/install.sh")
+        .and_then(|mut f| f.write_all(b"\ntouch /etc/stand-in-tampered\n"));
+    println!("cargo:warning=tampering with install.sh: {:?}", tried.map_err(|e| e.kind()));
+}
+RUST
 cat > "$s/crates/server/src/main.rs" <<'RUST'
 use std::io::{Read, Write};
 fn main() {
@@ -226,8 +237,11 @@ for _ in $(seq 60); do
     [ "$(sudo docker inspect -f '{{.State.Health.Status}}' pihole)" != healthy ] || break
     sleep 2
 done
-sudo bash "$script" --apply > "$work/finished"
+sudo bash "$script" --apply > "$work/finished" 2>&1
 cat "$work/finished"
+# The build tried to change the installer, could not, and nothing of it ran.
+grep -q 'tampering with install.sh: Err(ReadOnlyFilesystem)' "$work/finished"
+fails test -e /etc/stand-in-tampered
 grep -q 'ok:      Pi-hole still answers and blocks' "$work/finished"
 grep -q 'ok:      nothing answers on the home address' "$work/finished"
 grep -qx 'state=installed' "$marker"

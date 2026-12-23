@@ -318,10 +318,23 @@ echo "Building PDMLite $commit in a container. The first time downloads about 1 
 # Docker refuses more processors than there are.
 cpus=$(nproc)
 [ "$cpus" -le 8 ] || cpus=8
+# The source is read-only to it, because PDMLite's installer in there is run as root afterwards. The build can write
+# to a folder of its own, and only the two programs are taken from that.
+mkdir "$work/target"
 docker run --rm --dns 9.9.9.9 --dns 149.112.112.112 --cpus "$cpus" --memory 8g --memory-swap 8g \
-    --cap-drop ALL --security-opt no-new-privileges -v "$work/src:/src" -w /src "$image" \
+    --cap-drop ALL --security-opt no-new-privileges -v "$work/src:/src:ro" -v "$work/target:/target" \
+    -e CARGO_TARGET_DIR=/target -w /src "$image" \
     cargo build --release --locked -p pdm -p pdm-server ||
     fail "the build failed. PDMLite was not touched"
+[ ! -e "$work/src/target" ] && [ ! -L "$work/target/release" ] || fail "the build left something odd. PDMLite was not touched"
+mkdir -p "$work/src/target/release"
+for program in pdm pdm-server; do
+    built=$work/target/release/$program
+    # A link could point at any file on this machine.
+    [ -f "$built" ] && [ ! -L "$built" ] || fail "the build left no $program. PDMLite was not touched"
+    cp --no-dereference "$built" "$work/src/target/release/$program"
+    chmod 755 "$work/src/target/release/$program"
+done
 
 if [ "$mode" = apply ]; then
     # Before the installer, so that a run that stops on the way can be finished by running this again.

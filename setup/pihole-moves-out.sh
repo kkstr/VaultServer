@@ -2,14 +2,14 @@
 # Moves this machine, vault, off the home address that the whole house asks for names, so that Pi-hole's own container can
 # take it over. Pi-hole here is stopped and kept, as the way back. SSH over Tailscale is not touched. In this order:
 #
-#   1. on pve:    bash pihole-switch.sh --take            waits for this machine to leave the address
+#   1. on pve2:   bash pihole-switch.sh --take            waits for this machine to leave the address
 #   2. on vault:  sudo bash ~/VaultServer/setup/pihole-moves-out.sh --apply
 #
 #   bash pihole-moves-out.sh                         check only, changes nothing (the default)
 #   sudo bash pihole-moves-out.sh --apply            leave the address, wait for the container to answer on it, then stop
 #                                                    Pi-hole here. If the container doesn't answer, everything goes back
 #   sudo bash pihole-moves-out.sh --back             start Pi-hole here, wait until the container has left the address
-#                                                    (on pve: bash pihole-switch.sh --back), then take it again
+#                                                    (on pve2: bash pihole-switch.sh --back), then take it again
 #   sudo bash pihole-moves-out.sh --back --container-off    the same, when the container is shut down for good
 #
 # It does its work in the background, so a lost connection does no harm. The log: /var/log/pihole-moves-out.log
@@ -109,10 +109,10 @@ ready_to_move() {
 }
 
 move_out() {
-    say "Leaving $house for $new. Names in the house stop now."
+    say "Leaving $house for $new. Whoever asks $house for names gets no answer now."
     if set_address "$house" "$new"; then
         if wait_until "$give_up" answers "$house"; then
-            say "The container answers on $house. Names in the house work again."
+            say "The container answers on $house. Names work again."
             docker stop pihole >/dev/null
             moved
             [ "$problems" -eq 0 ] || { say "Not everything is as it should be: see MISSING."; exit 1; }
@@ -124,7 +124,7 @@ move_out() {
         say "The address could not be changed. Going back."
     fi
     if ! has_address "$house" && ! wait_until 20 is_free "$house"; then
-        say "SOMETHING ELSE HAS $house NOW, so this machine stays on $new. On pve: bash pihole-switch.sh --back"
+        say "SOMETHING ELSE HAS $house NOW, so this machine stays on $new. On pve2: bash pihole-switch.sh --back"
         say "Then here: sudo bash pihole-moves-out.sh --back"
         exit 1
     fi
@@ -195,7 +195,7 @@ chmod 600 "$log"
 systemd-run -q --unit="$unit" --collect -p "StandardOutput=append:$log" -p "StandardError=append:$log" \
     -E "MOVE_PORT=$port" -E "MOVE_PATIENCE=$patience" \
     /bin/bash -c '/bin/bash /run/pihole-moves-out.sh --in-background "$1" && echo "finished: well" || echo "finished: NOT well"' sh "$mode"
-if [ "$mode" != apply ]; then echo "Now, on pve: bash pihole-switch.sh --back"; fi
+if [ "$mode" != apply ]; then echo "Now, on pve2: bash pihole-switch.sh --back"; fi
 # Shows the log until the last line is there.
 tail -n +1 -f "$log" &
 showing=$!

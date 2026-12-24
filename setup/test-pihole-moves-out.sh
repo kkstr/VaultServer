@@ -50,6 +50,8 @@ for name in box client; do
 done
 # Docker filters what goes over bridges. At home that is done by nothing.
 sudo sysctl -qw net.bridge.bridge-nf-call-iptables=0 || true
+# As systemd sets it: without this, removing the first address takes the second one with it.
+box sysctl -qw net.ipv4.conf.all.promote_secondaries=1
 box ip address add "$spare/24" dev eth0
 client ip address add 192.168.0.50/24 dev eth0
 sudo ip link add tailscale0 type dummy
@@ -98,14 +100,16 @@ as_before
 sudo grep "Everything is as it was before" /var/log/pihole-moves-out.log
 
 step "Something else takes it and doesn't answer: this machine doesn't take it back"
-box bash -c "until arping -D -q -c 2 -w 2 -I eth0 $house; do sleep 0.3; done; ip address add 192.168.0.99/24 dev lo; ip link add quiet link eth0 type macvlan; ip link set quiet up; ip address add $house/32 dev quiet; iptables -I INPUT -d $house -j DROP" &
+box bash -c "until arping -D -q -c 2 -w 2 -I eth0 $house; do sleep 0.3; done
+    iptables -I INPUT -d $house -j DROP; ip address add $house/32 dev lo" &
 taker=$!
 fails move --apply
 wait $taker
+box ip address show dev lo | grep -F "$house/32"
 [ "$(mine)" = "$new/24" ]
 runs
 sudo grep "SOMETHING ELSE HAS" /var/log/pihole-moves-out.log
-box ip link del quiet
+box ip address del "$house/32" dev lo
 box iptables -F
 move --back
 as_before
@@ -161,7 +165,7 @@ move --back # Again: it is back already.
 step "A lost connection halfway does no harm"
 box_takes
 sudo --preserve-env=MOVE_PORT,MOVE_PATIENCE setsid bash "$script" --apply >"$work/lost" 2>&1 &
-for _ in $(seq 100); do if sudo grep -q 'Names in the house stop' /var/log/pihole-moves-out.log && ! sudo grep -q finished /var/log/pihole-moves-out.log; then break; fi; sleep 0.2; done
+for _ in $(seq 100); do if sudo grep -q 'gets no answer now' /var/log/pihole-moves-out.log && ! sudo grep -q finished /var/log/pihole-moves-out.log; then break; fi; sleep 0.2; done
 sudo pkill -KILL -f "^bash $script --apply"
 wait $taker
 for _ in $(seq 60); do if sudo grep -q '^finished: well' /var/log/pihole-moves-out.log; then break; fi; sleep 1; done

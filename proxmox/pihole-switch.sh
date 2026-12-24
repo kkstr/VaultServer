@@ -1,10 +1,11 @@
 #!/bin/bash
-# Gives Pi-hole's container the address that the whole house asks for names, or gives it up again. Run it on pve, as root.
+# Gives Pi-hole's container the address that the whole house asks for names, or gives it up again. Run it as root
+# on the node that has the container, pve2.
 # It is one half: the other is setup/pihole-moves-out.sh on vault, which leaves that address. This half starts FIRST.
 #
 #   bash pihole-switch.sh            check only, changes nothing (the default)
 #   bash pihole-switch.sh --take     wait until vault has left the address, then take it. Carries on by itself in the
-#                                    background, so it doesn't matter if the connection to pve is lost
+#                                    background, so it doesn't matter if the connection is lost
 #   bash pihole-switch.sh --back     go back to the spare address, so that vault can have the other one again
 #   bash pihole-switch.sh --cancel   stop waiting
 #   bash pihole-switch.sh --log      what the last --take did
@@ -23,7 +24,7 @@ spare=${SWITCH_SPARE:-192.168.0.13}
 vault=${SWITCH_VAULT:-192.168.0.12} # Where vault goes. The same address is in setup/pihole-moves-out.sh.
 patience=${SWITCH_PATIENCE:-1800}   # Seconds to wait for vault to leave.
 gateway=192.168.0.1
-settings=/etc/pve/lxc/$id.conf
+settings=/etc/pve/lxc/$id.conf # Only what is on this node.
 unit=pihole-switch
 log=/var/log/pihole-switch.log
 normal_name=example.com
@@ -104,9 +105,9 @@ take() {
     exit 1
 }
 
-command -v pct >/dev/null || fail "this runs on pve, the Proxmox server"
+command -v pct >/dev/null || fail "this runs on a Proxmox node"
 [ "$(id -u)" -eq 0 ] || fail "this needs root"
-ours || fail "container $id is not Pi-hole"
+ours || fail "container $id is not on this node, or is not Pi-hole"
 mode=${1-}
 [ $# -le 1 ] || mode=wrong
 case $mode in
@@ -142,5 +143,5 @@ case $mode in
         ! waiting || systemctl stop "$unit"
         echo "It is not waiting. The container is on $(address_now)." ;;
     --log) cat "$log" ;;
-    *) sed -n '5,10s/^# *//p' "$0" >&2; exit 2 ;;
+    *) sed -n '6,11s/^# *//p' "$0" >&2; exit 2 ;;
 esac

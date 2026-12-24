@@ -1,24 +1,25 @@
 # Pi-hole
 
 Pi-hole answers name lookups and refuses the ones for ads and trackers. It runs in Docker on `vault` since 2026-12-23. **k asked
-for it to move to a Linux container of its own on the Proxmox server (2026-12-24).** That container is ready and tested, and
-[the switch](#the-switch) has not been done. The Pi only monitors Pi-hole. The settings here are Claude's proposal.
+for it to move to a Linux container of its own on Proxmox, and for that container to be on the OptiPlex, `pve2` (2026-12-24).** The
+container is ready and tested, and [the switch](#the-switch) has not been done. **Since that evening the modem hands out its own DNS
+again**, so the house doesn't use Pi-hole for now, and nothing is blocked. The Pi only monitors Pi-hole. The settings here are Claude's proposal.
 
 ## Its own container
 
 | | |
 | --- | --- |
-| What | Container 110, `pihole`, on `pve`. Debian 13, without rights on `pve`, 2 threads, 1 GB memory, 8 GB disk |
-| Starts | With `pve`, before the virtual machines, so names come back before `vault` does. In a cluster with too few machines on, Proxmox starts nothing by itself: see [docs/proxmox.md](../../docs/proxmox.md) |
+| What | Container 110, `pihole`, on `pve2`. `vault` is on the other node, `pve`. Debian 13, without rights on the node, 2 threads, 1 GB memory, 8 GB disk |
+| Starts | With `pve2`. **After a power cut or restart, only once `pve` is on too:** the two nodes have no third vote, so neither starts anything while the other is off. A container that already runs, keeps running |
 | Pi-hole | Core v6.7, web v6.6.2, FTL v6.9.1, the same as in the Docker image. Installed by Pi-hole's own installer, without Docker |
-| Address | `192.168.0.13` until the switch, `192.168.0.110` after it, so **the modem stays as it is** |
+| Address | `192.168.0.13` until the switch, `192.168.0.110` after it, the address that the modem handed out before. The modem reserves it for the OptiPlex's network card. Leave that, because it keeps the address from being given to another device |
 | Admin page | `http://192.168.0.110:8080/admin/`, the same as today, and `https://192.168.0.110/admin/`. The browser warns about the second one, because the certificate is Pi-hole's own |
 | Password | The same one as today, in Dashlane |
 | Carried over | The two block lists and their names, allowed and refused names, and the settings, as they were on 2026-12-24 at 17:45. Not the history of lookups |
 | Asks | Quad9, for itself too, never its own Pi-hole |
 | Answers | Only addresses on the home network (`LOCAL`) |
-| Updates | Debian's security updates by themselves. Pi-hole: on `pve`, `pct exec 110 -- /usr/local/bin/pihole -up`. Names stop for a moment |
-| Way in | On `pve`: `pct enter 110`. It has no SSH |
+| Updates | Debian's security updates by themselves. Pi-hole: on `pve2`, `pct exec 110 -- /usr/local/bin/pihole -up`. Names stop for a moment |
+| Way in | On `pve2`: `pct enter 110`. It has no SSH |
 
 [proxmox/pihole-container.sh](../../proxmox/pihole-container.sh) makes it and checks it.
 
@@ -35,11 +36,12 @@ spare address, the container answered 5 to 6 seconds after the address was free.
 
 | | Who, where | Command | Names in the house | Check | Way back |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Claude or k, on `pve` | `bash ~/VaultServer/proxmox/pihole-switch.sh --take` | Work | It says that it waits, for at most 30 minutes | `... pihole-switch.sh --cancel` |
-| 2 | k, on `vault`, logged in with `ssh krist@vault` | `sudo bash ~/VaultServer/setup/pihole-moves-out.sh --apply` | **Gone for some seconds** | The last line is `finished: well` | By itself if the container doesn't answer within 45 seconds. Later: [below](#back-to-the-dell) |
+| 1 | Claude or k, on `pve2` | `bash ~/VaultServer/proxmox/pihole-switch.sh --take` | Work | It says that it waits, for at most 30 minutes | `... pihole-switch.sh --cancel` |
+| 2 | k, on `vault`, logged in with `ssh krist@vault` | `sudo bash ~/VaultServer/setup/pihole-moves-out.sh --apply` | Work, as long as the modem is on DHCP. Pi-hole itself is gone for some seconds | The last line is `finished: well` | By itself if the container doesn't answer within 45 seconds. Later: [below](#back-to-the-dell) |
 | 3 | k, on the Pi, soon after | `sudo bash ~/VaultAssist/setup/gatus.sh --apply && sudo bash ~/VaultAssist/setup/dashboard.sh --apply` | Work | The dashboard is green | Copy VaultAssist's older version there and run the same |
+| 4 | k, on the main PC | [Point the modem at Pi-hole again](#the-whole-house-through-the-modem) | Work | An ad name gives `0.0.0.0` | The modem back to **DHCP** |
 
-Before step 1, the new files have to be on all three machines, in the `VaultServer` and `VaultAssist` folders.
+Both nodes have to be on. Before step 1, the new files have to be on all three machines, in the `VaultServer` and `VaultAssist` folders.
 
 - **Until step 3** the Pi looks for the Dell at its old address, and sends an email that it is down after about 3 minutes.
 - If the dashboard then says that Pi-hole refuses its password, make a new app password in the admin page and run
@@ -55,9 +57,9 @@ Before step 1, the new files have to be on all three machines, in the `VaultServ
 Pi-hole on `vault` is stopped, not removed, so this works as long as it is there:
 
 1. On `vault`: `sudo bash ~/VaultServer/setup/pihole-moves-out.sh --back`. It starts Pi-hole and waits.
-2. On `pve`: `bash ~/VaultServer/proxmox/pihole-switch.sh --back`. Names are gone for some seconds.
+2. On `pve2`: `bash ~/VaultServer/proxmox/pihole-switch.sh --back`. If the modem hands out Pi-hole, names are gone for some seconds.
 
-If the container is broken, shut it down for good first, on `pve`: `pct set 110 --onboot 0; pct shutdown 110`. Then, on `vault`:
+If the container is broken, shut it down for good first, on `pve2`: `pct set 110 --onboot 0; pct shutdown 110`. Then, on `vault`:
 `sudo bash ~/VaultServer/setup/pihole-moves-out.sh --back --container-off`.
 
 > **Going back to a snapshot or backup of `vault` from before the switch brings `192.168.0.110` back with it,** and then two
@@ -65,7 +67,7 @@ If the container is broken, shut it down for good first, on `pve`: `pct set 110 
 
 ### Build it again
 
-On `pve`, with nothing else on `192.168.0.13`:
+On `pve2`, with nothing else on `192.168.0.13`:
 
 ```bash
 bash ~/VaultServer/proxmox/pihole-container.sh --apply
@@ -83,7 +85,7 @@ pct exec 110 -- openssl x509 -in /etc/pihole/tls.pem
 
 ## Today, in Docker on the Dell
 
-Everything from here on is about the Pi-hole that the house uses until the switch. After it, only the parts about the modem
+Everything from here on is about the Pi-hole on the Dell, which is there until the switch. After it, only the parts about the modem
 still count.
 
 | | |
@@ -97,7 +99,7 @@ still count.
 | Limits | One processor thread and 512 MB, so that it can't starve the vault |
 | Who uses it | The whole house, since 2026-12-24. The modem's IPv6 for the home network is off: see below |
 
-> **Until the switch, the names in the house depend on the Dell.** While it restarts, is off or has failed, devices that only know Pi-hole
+> **While the modem hands out Pi-hole, and until the switch, the names in the house depend on the Dell.** While it restarts, is off or has failed, devices that only know Pi-hole
 > can't look up any name, so to the people in the house the internet is down. To get names back without the Dell, open
 > `http://192.168.0.1`, which works without DNS, and go to **Settings > DNS IPv4 > DHCP > Apply**.
 
@@ -153,6 +155,9 @@ Resolve-DnsName ad.doubleclick.net -Server 192.168.0.110      # 0.0.0.0, so it i
 The admin page's query log shows which devices' lookups arrive.
 
 ## The whole house, through the modem
+
+**Off since the evening of 2026-12-24:** k set the modem back to DHCP while the OptiPlex was rebuilt. This is how it was on, and how
+to set it again after the switch.
 
 k approved it, and it was set on 2026-12-24. The modem hands out `192.168.0.110` as the DNS server over IPv4. Devices
 switch when they renew their lease, up to a day, or when they reconnect. Checked: a renewed lease on the main PC got it.

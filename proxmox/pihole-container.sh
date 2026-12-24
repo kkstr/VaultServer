@@ -1,6 +1,6 @@
 #!/bin/bash
-# Makes the Linux container that Pi-hole runs in, on k's Proxmox server, and checks it. It is safe to run twice: what is
-# there stays, and only what is missing or different is done. Run it on pve, as root:
+# Makes the Linux container that Pi-hole runs in, on k's Proxmox cluster, and checks it. It is safe to run twice: what is
+# there stays, and only what is missing or different is done. Run it as root on the node that has the container, pve2:
 #
 #   bash pihole-container.sh                          check only, changes nothing (the default)
 #   bash pihole-container.sh --apply                  make it, or bring its settings up to date
@@ -15,6 +15,7 @@ export LC_ALL=C
 
 id=110
 name=pihole
+node=pve2 # Where a new one is made. pve has vault, so that one of the two can be off without losing both.
 spare=192.168.0.13
 house=192.168.0.110 # What the modem hands out. Only pihole-switch.sh gives it to the container.
 gateway=192.168.0.1
@@ -80,9 +81,9 @@ silent() { ! timeout 3 bash -c "</dev/tcp/$address/$1"; }
 
 works() {
     address=$(address_now)
-    result "$(yes_if has 'unprivileged: 1')" "it has no rights on pve"
-    result "$(yes_if has 'onboot: 1')" "it starts with pve"
-    result "$(yes_if has 'startup: order=1(,.*)?')" "and before the virtual machines"
+    result "$(yes_if has 'unprivileged: 1')" "it has no rights on the node"
+    result "$(yes_if has 'onboot: 1')" "it starts with the node"
+    result "$(yes_if has 'startup: order=1(,.*)?')" "and before anything else on that node"
     result "$(yes_if running)" "it is running"
     running || return 0
     result "$(yes_if installed)" "Pi-hole is installed"
@@ -102,8 +103,10 @@ works() {
     [ "$address" = "$house" ] || echo "note:    it is on $address. The house asks $house, so nobody uses this one yet"
 }
 
-command -v pct >/dev/null || fail "this runs on pve, the Proxmox server"
+command -v pct >/dev/null || fail "this runs on a Proxmox node"
 [ "$(id -u)" -eq 0 ] || fail "this needs root"
+elsewhere=$(find /etc/pve/nodes -name "$id.conf" ! -path "/etc/pve/nodes/$(hostname)/*" | cut -d/ -f5)
+[ -z "$elsewhere" ] || fail "number $id is on $elsewhere. Run this there"
 if exists; then ours || fail "number $id is something else"; fi
 
 if [ "$apply" = no ]; then
@@ -119,6 +122,7 @@ if [ -n "$settings" ]; then
 fi
 
 if ! exists; then
+    [ "$(hostname)" = "$node" ] || fail "a new one is made on $node. Run this there"
     ! in_use "$spare" || fail "something at home already uses $spare"
     if [ ! -e "/var/lib/vz/template/cache/$template" ]; then
         pveam update >/dev/null
@@ -131,7 +135,7 @@ if ! exists; then
 fi
 # One at a time, because setting everything again would do nothing useful.
 has 'onboot: 1' || pct set "$id" --onboot 1
-# Lower starts first, and machines without an order start last. The house gets its names back before vault starts.
+# Lower starts first, and guests without an order start last. It only counts within one node.
 has 'startup: order=1,up=10' || pct set "$id" --startup order=1,up=10
 has "nameserver: ${upstreams[*]}" || pct set "$id" --nameserver "${upstreams[*]}" --searchdomain home.arpa
 running || pct start "$id"
@@ -141,7 +145,7 @@ inside getent ahostsv4 deb.debian.org >/dev/null || fail "the container can't lo
 if ! installed; then
     echo "Updating Debian in the container and installing Pi-hole. This takes a few minutes."
     inside env DEBIAN_FRONTEND=noninteractive sh -ec '
-        # Nothing logs in to it and it sends no mail: "pct enter 110" on pve is the way in.
+        # Nothing logs in to it and it sends no mail: "pct enter 110" on the node is the way in.
         systemctl disable -q --now ssh.service ssh.socket postfix.service 2>/dev/null || true
         apt-get -qq update
         apt-get -qq -y full-upgrade >/dev/null
@@ -200,7 +204,7 @@ for part in ipv4.active ipv6.active sync.active; do put "ntp.$part" false; done
 if ! has_password; then
     # shellcheck disable=SC2016
     inside sh -c '/usr/local/bin/pihole setpassword "$(head -c 32 /dev/urandom | base64)"' >/dev/null
-    echo "Now set the admin password from Dashlane, here on pve:  pct exec $id -- /usr/local/bin/pihole setpassword"
+    echo "Now set the admin password from Dashlane, on this node:  pct exec $id -- /usr/local/bin/pihole setpassword"
 fi
 
 address=$(address_now)

@@ -24,12 +24,14 @@ Different from the OptiPlex:
 
 ## Pi-hole's container
 
-Container 110, `pihole`, is made and tested, on `192.168.0.13`, and nobody uses it yet. It takes over `192.168.0.110` at
+Container 110, `pihole`, is on `pve2`, the OptiPlex, because k wants it there (2026-12-24). It is made and tested, on `192.168.0.13`, and nobody uses it yet. It takes over `192.168.0.110` at
 [the switch](../services/pihole/README.md#the-switch), and `vault` then has `192.168.0.12`.
 
-- It starts first (`order=1`), before `vault`.
-- `pve` itself asks `192.168.0.110` for names. While the container is off, `pve` can't look up names either, so a download for
-  building it again needs another DNS server for that moment (in the page: **pve > System > DNS**).
+- `pct` commands for it only work on `pve2`. Its start order only counts among guests on the same node.
+- **The two nodes have no third vote.** While one is off, the other starts no guests and saves no settings, also after a power cut.
+  Guests that already run, keep running. So neither Pi-hole nor `vault` comes back by itself until both nodes are on.
+- `pve` itself asked `192.168.0.110` for names on 2026-12-24, so it can't look up any while Pi-hole is off. Better is Quad9 (in the
+  page: **pve > System > DNS**), as on `pve2`.
 
 ## How it was moved
 

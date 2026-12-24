@@ -10,7 +10,7 @@ Reporting through Gatus and the two reports below are what k asked for. **The li
 | --- | --- | --- |
 | `_dell-health` | every 5 minutes | at once on a fault, and after 20 to 40 minutes of silence |
 | `_nightly-backup` | every hour, **off until backups are connected** | the same, if the last good backup is over 26 hours old |
-| `_proxmox-health` from `pve`, `_proxmox-2-health` from `pve2` | every 5 minutes. **Not installed yet** | the same as `_dell-health` |
+| `_proxmox-health` from `pve`, `_proxmox-2-health` from `pve2` | every 5 minutes, since 2026-12-24 | the same as `_dell-health` |
 
 ## What counts as a fault
 
@@ -29,7 +29,7 @@ Updates waiting for a restart are only a note in the journal, not a fault.
 
 The reason sent is at most 100 characters, such as `/ 92% full; CPU 91 C`. It can name failed units.
 
-## The Proxmox servers (not installed yet)
+## The Proxmox servers (on both since 2026-12-24)
 
 `vault` is a virtual machine and can't see the machine under it. On a machine with Proxmox, the same `setup/monitor.sh`
 installs `pve-health.sh`. It only reads. With `--print`, it was tried on both, `pve` and `pve2` (2026-12-24), and said "all well".

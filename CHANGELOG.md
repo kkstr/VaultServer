@@ -4,6 +4,11 @@ Newest first. Add an entry in the same sitting as the change.
 
 ## 2026-12-25
 
+**The alarm about the case ends by itself** (k asked for it), on `pve` since about 10:15: once the case is closed and the email has surely gone. Before,
+somebody had to run `--acknowledge`. k opened the case at 09:22 as a test, and that email arrived. No opening has been tried with the new version yet.
+
+**`pve` and `pve2` also report a disk inside a container that is 85% full,** since the same morning.
+
 **k upgraded PDMLite from `9799ab2` to `3129f02`** with `--upgrade`, finished at 09:06. `/health` and `/health/jobs` answered `ok`
 afterwards. This version can replace the latest version of a file, and its database can't be opened by an older server: going back
 takes the copy that the script made. The add-in on the main PC was installed from the same commit at 09:07.

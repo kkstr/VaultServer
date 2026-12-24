@@ -8,9 +8,11 @@ How k's Dell server, `vault`, is set up, and how to rebuild it. The vault softwa
 
 ## What the Dell does
 
+**It is a virtual machine since 2026-12-24,** number 100 on k's Proxmox server, `pve`: see [docs/proxmox.md](docs/proxmox.md).
+"The Dell" in this repository means this system, `vault`.
+
 **Today it runs Pi-hole,** an ad blocker for name lookups, and the whole house uses it, so **names in the house
-depend on the Dell**: see [services/pihole/](services/pihole/README.md). **It also runs PDMLite with an empty, throwaway
-vault** since 2026-12-24: see [pdmlite/](pdmlite/README.md). Backups are not connected, so only test files belong in it. It answers SSH and is on Tailscale. Docker and Claude Code are installed.
+depend on the Dell**: see [services/pihole/](services/pihole/README.md). **It also runs PDMLite** since 2026-12-24, with k's templates and settings in the vault: see [pdmlite/](pdmlite/README.md). Backups are not connected, so k keeps copies of anything important. It answers SSH and is on Tailscale. Docker and Claude Code are installed.
 
 It is meant to run the vault, k's automation, and the AI agents too.
 
@@ -19,7 +21,7 @@ It is meant to run the vault, k's automation, and the AI agents too.
 | | |
 | --- | --- |
 | Name | `vault` |
-| At home | `192.168.0.110`, reserved on the modem |
+| At home | `192.168.0.110`, set in the system itself. The modem still reserves it for the OptiPlex's network card |
 | Tailscale | `100.109.203.88` |
 | Log in | `ssh krist@vault` |
 
@@ -33,19 +35,19 @@ Seen on the machine, read-only and without `sudo`, on 2026-12-23, and most of it
 
 | | |
 | --- | --- |
-| Hardware | OptiPlex 5000 SFF, i5-12500T (12 threads), 16 GB memory, one 256 GB NVMe drive. k says Dell's published size doesn't match this unit |
+| Hardware | Virtual: 8 threads, 14 GB memory, a 245 GB disk, on `pve`. Until 2026-12-24 it was an OptiPlex 5000 SFF (i5-12500T, 16 GB, 256 GB NVMe), now off |
 | System | Ubuntu Server 26.04.1, kernel 7.0.0-56, host name `vault`, user `krist` with `sudo`, Secure Boot on, Australia/Sydney |
 | Disk | The root volume is 253 GB of the 256 GB drive, with nothing left in the volume group: 8 GB used, 213 GB free. Not encrypted |
 | Users | `root`, `krist` and `agent` (for unattended agents, no `sudo`) have a login shell. There is no user `optiplex` |
 | Its own DNS | Quad9, not the router's, set by `/etc/netplan/90-own-dns.yaml` (2026-12-23). Still so after a restart on 2026-12-24 |
-| Network ports | `enp0s31f6`, wired, in use. Wi-Fi `wlp0s20f3` is there and down |
+| Network ports | `enp0s31f6`, virtual, on the T630's `vmbr0`. It keeps the old name on purpose |
 | SSH | Keys only, set in `/etc/ssh/sshd_config.d/00-keys-only.conf`. At home it offered only key login |
 | Tailscale | 1.106.6, updates itself, key expiry off. Tailscale SSH is on, so Tailscale logins don't use the SSH key |
 | Firewall | `ufw` is turned off |
 | Updates | Automatic security updates on, without automatic restart. None waiting |
 | Claude Code | 2.1.357, installed for `krist` |
 | Docker | Installed, running Pi-hole |
-| PDMLite | Commit `9db09de`, with password sign-in, as the system user `pdmlite`, with an empty throwaway vault. Backups off, weekly damage check on |
+| PDMLite | Commit `2dfe0df`, with password sign-in, as the system user `pdmlite`. Backups off, weekly damage check on |
 | Reports to the Pi | Its health, every 5 minutes, since 2026-12-24: see [monitor/](monitor/README.md) |
 | n8n, Rust | Not installed |
 
@@ -114,7 +116,7 @@ What it does not do:
 | [setup/dell-own-dns.yaml](setup/dell-own-dns.yaml) | Keeps the Dell's own lookups off Pi-hole. On the Dell since 2026-12-23, also after a restart |
 | [setup/pdmlite.sh](setup/pdmlite.sh) | Installs or upgrades PDMLite, and checks it. Only checks, unless given `--apply`, `--upgrade` or `--go-back` |
 | [setup/monitor.sh](setup/monitor.sh) | Sets up the reports to the Pi. Only checks, unless given `--apply` |
-| [monitor/](monitor/README.md) | The Dell's health report and, later, the backup report. Not on the Dell yet |
+| [monitor/](monitor/README.md) | The Dell's health report and, later, the backup report |
 | [services/pihole/](services/pihole/README.md) | Pi-hole: install, use, update, remove |
 | [pdmlite/](pdmlite/README.md) | PDMLite: which commit, install, check, remove, and settings |
 | [.env.example](.env.example) | Names of the secrets, with no values |

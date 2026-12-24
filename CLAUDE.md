@@ -8,8 +8,9 @@ rules for every machine, and how the Dell, the main PC and the Pi work together.
 
 **Despite the name, no CAD files or vault data belong here.** They live in the vault and its backups.
 
-**Current stage (2026-12-24): Pi-hole and PDMLite run on the Dell, with a throwaway vault that holds one test part.** Backups are not
-connected. It is the only vault. The add-in on the main PC works with it: k checked a test part in, out and in again. k set up the Dell by hand. `RESTORE.md` says how to do it
+**Current stage (2026-12-24): Pi-hole and PDMLite run on the Dell, in a virtual machine on k's Proxmox server.** See
+[docs/proxmox.md](docs/proxmox.md). "The Dell" in these notes means that system, `vault`. The vault holds k's templates and
+settings. Backups are not connected. It is the only vault. The add-in on the main PC works with it: k checked a test part in, out and in again. k set up the Dell by hand. `RESTORE.md` says how to do it
 again, and it has not been tried as a rebuild. [README.md](README.md) records the machine as last seen. Check it before relying on it.
 
 **The modem** hands out this Pi-hole to the whole house, so the names in the house depend on the Dell. Say so before anything
@@ -17,6 +18,8 @@ that restarts the Dell or Docker. See [services/pihole/README.md](services/pihol
 
 ## What k has decided
 
+- `vault` moves to the Proxmox server that k already had, a Dell T630, and the OptiPlex then becomes a second node (2026-12-24).
+  The move is done. The OptiPlex is not wiped yet: ask k first.
 - The Dell runs the vault, k's automation and the AI agents together.
 - The host is called `vault`. SSH passwords are off.
 - Backups can wait, but must be easy to connect. No NAS for now.
@@ -53,7 +56,7 @@ guide here.
   restart of the Dell. A power cut has not been tried.
 - Use new test parts only. Backups are not connected.
 - k sets the password and makes the keys, not Claude.
-- **Upgraded on 2026-12-24** to `5d9a615`, with password sign-in, at 01:30, and to `9db09de`, which runs now, at 09:13: see
+- **Upgraded on 2026-12-24** to `5d9a615`, with password sign-in, at 01:30, to `9db09de` at 09:13, and to `2dfe0df`, which runs now, at 19:12: see
   [pdmlite/README.md](pdmlite/README.md#what-has-been-tried).
 - The Pi watches `/health`, and the Dell reports its own health to it (2026-12-24).
 

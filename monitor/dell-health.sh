@@ -22,6 +22,8 @@ drive=${HEALTH_DRIVE:-/dev/nvme0}
 sys=${HEALTH_SYS:-/sys}
 state=${HEALTH_STATE:-/run/vaultserver-health/counts}
 reboot_file=${HEALTH_REBOOT_FILE:-/var/run/reboot-required}
+# A virtual machine has no temperature or drive health of its own. The machine it runs on has.
+virtual=${HEALTH_VIRTUAL:-$(systemd-detect-virt --quiet --vm && echo yes || echo no)}
 
 found=() # "kind: reason", one for each thing that is wrong now
 wrong() { found+=("$1: $2"); }
@@ -82,8 +84,7 @@ check_units() {
 }
 
 check_disks
-check_cpu
-check_drive
+if [ "$virtual" != yes ]; then check_cpu; check_drive; fi
 check_units
 # A note for the journal only: updates waiting for a restart are no fault.
 [ ! -e "$reboot_file" ] || echo "note: updates are waiting for a restart"

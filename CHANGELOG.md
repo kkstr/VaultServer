@@ -4,6 +4,16 @@ Newest first. Add an entry in the same sitting as the change.
 
 ## 2026-12-24
 
+**The Dell's system now runs as a virtual machine.** k's Proxmox server, a Dell PowerEdge T630 called `pve`, runs it as VM 100,
+`vault`, since 17:56. The OptiPlex is off, with its drive untouched, as the way back. How it was moved, and what is different, is
+in [docs/proxmox.md](docs/proxmox.md). Checked afterwards: every vault file was the same as before, Pi-hole answered and
+blocked, the addresses stayed the same, and all nine of the Pi's checks were OK.
+
+The Pi went off at about the same time as the OptiPlex and k brought it back. Why isn't recorded.
+
+k then upgraded PDMLite from `9db09de` to `2dfe0df` with `--upgrade`, finished at 19:12. The 15 files in the vault read back
+unchanged. The add-in on the main PC was installed from the same commit at 19:15.
+
 k upgraded PDMLite on the Dell from `5d9a615` to `9db09de` at 09:13, with `--upgrade`. Every check passed afterwards, Pi-hole
 answered and blocked, and the Pi's dashboard said that everything is all right. The add-in on the main PC was installed from the
 same commit at 08:39.

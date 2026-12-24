@@ -96,7 +96,7 @@ step "Made-up sensors and drive"
 sudo systemctl stop vaultserver-health.timer
 sudo mkdir -p /etc/systemd/system/vaultserver-health.service.d
 printf '%s\n' '[Unit]' 'StartLimitIntervalSec=0' '[Service]' \
-    "Environment=PATH=$fake/bin:/usr/sbin:/usr/bin HEALTH_SYS=$fake/sys HEALTH_REBOOT_FILE=$fake/reboot" \
+    "Environment=PATH=$fake/bin:/usr/sbin:/usr/bin HEALTH_SYS=$fake/sys HEALTH_REBOOT_FILE=$fake/reboot HEALTH_VIRTUAL=no" \
     "EnvironmentFile=-$fake/limits" |
     sudo tee /etc/systemd/system/vaultserver-health.service.d/test.conf >/dev/null
 printf '#!/bin/sh\ncat %s/smart\n' "$fake" | sudo tee "$fake/bin/smartctl" >/dev/null

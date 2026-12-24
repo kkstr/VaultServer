@@ -1,5 +1,8 @@
 # Rebuild the Dell from a blank drive
 
+**`vault` is a virtual machine since 2026-12-24.** Restoring a backup of the whole machine is quicker than these steps, once there
+is one: see [docs/proxmox.md](docs/proxmox.md). For a rebuild, make a new virtual machine instead of steps 1 and 5's hardware.
+
 **None of these steps has been tried.** k set the Dell up by hand, and this was written afterwards from what is on it. Each
 step is marked. When you try one, change its mark and fix what was wrong.
 

@@ -227,5 +227,78 @@ sudo bash "$script" --undo
 [ ! -e /usr/local/lib/vaultserver ] && [ ! -e /etc/vaultserver ] && [ ! -e "$stamp" ]
 [ ! -e /etc/systemd/system/pdmlite-backup.service.d ]
 fails systemctl is-active --quiet vaultserver-health.timer
+
+step "On a Proxmox server: the same script installs the other check. Its commands are stand-ins"
+sudo mkdir -p "$fake/pve/qemu-server" "$fake/pve/lxc"
+stand_in() { printf '#!/bin/sh\n%s\n' "$2" | sudo tee "/usr/local/bin/$1" >/dev/null; sudo chmod 755 "/usr/local/bin/$1"; }
+stand_in pveversion 'echo pve-manager'
+stand_in qm "cat $fake/qm"
+stand_in pct "cat $fake/pct"
+stand_in lvs "cat $fake/lvs"
+stand_in ipmitool "cat $fake/ipmi"
+stand_in smartctl "case \$1 in --scan) cat $fake/scan ;; *) for last; do :; done; cat $fake/\$last ;; esac"
+sudo mkdir -p /etc/systemd/system/vaultserver-pve-health.service.d
+printf '%s\n' '[Unit]' 'StartLimitIntervalSec=0' '[Service]' "Environment=HEALTH_GUESTS=$fake/pve HEALTH_IPMI=$fake/ipmi" \
+    "EnvironmentFile=-$fake/limits" | sudo tee /etc/systemd/system/vaultserver-pve-health.service.d/test.conf >/dev/null
+put() { sudo tee "$fake/$1" >/dev/null; } # FILE
+sas() { # HEALTH TEMPERATURE DEFECTS UNREADABLE
+    printf '%s\n' "SMART Health Status: $1" "Current Drive Temperature:     $2 C" "Drive Trip Temperature:        65 C" \
+        "Elements in grown defect list: $3" 'read:          0   126647    126647    126647    2657717    1069964.850           0' \
+        "write:         0        6         6         6          7      70669.322           $4" | put bus0
+}
+proxmox_well() {
+    printf '%s\n' '/dev/sda -d scsi # /dev/sda, SCSI device' "bus0 -d megaraid,0 # x" "bus0 -d megaraid,1 # x" | put scan
+    sas OK 39 0 0
+    printf '%s\n' 'Fan1             | 30h | ok  |  7.1 | 720 RPM' 'PCH Heatsink     | 44h | ns  |  7.1 | No Reading' \
+        'USB Over-current | 1Dh | ns  | 34.1 | No Reading' 'Status           | 62h | ok  | 10.1 | Presence detected' \
+        'Drive 0          | A0h | ok  |  7.1 | Drive Present' | put ipmi
+    echo '  data 1.85 0.26' | put lvs
+    printf '%s\n' ' VMID NAME STATUS MEM(MiB) BOOTDISK(GiB) PID' ' 100 vault running 14336 245.00 9529' ' 900 test stopped 1 1 0' | put qm
+    printf '%s\n' 'VMID       Status     Lock         Name' '110        running                 pihole' | put pct
+    printf 'name: vault\nonboot: 1\n' | put pve/qemu-server/100.conf
+    printf 'name: test\n[before]\nonboot: 1\n' | put pve/qemu-server/900.conf
+    echo 'onboot: 1' | put pve/lxc/110.conf
+    sudo rm -f "$fake/limits"
+    sudo systemctl reset-failed stand-in-broken.service 2>/dev/null || true
+}
+proxmox_well
+fails sudo bash "$script" --apply --with-backup > "$work/out" 2>&1
+apply "$url" "$token" --apply > "$work/out"
+cat "$work/out"
+has 'It expects the 2 drives' "$work/out"
+has 'Done.' "$work/out"
+[ ! -e /usr/local/lib/vaultserver/dell-health.sh ] && [ ! -e /etc/systemd/system/pdmlite-backup.service.d ]
+[ "$(sudo stat -c '%a %U' "$config")" = '600 root' ]
+sudo bash "$script" --apply > "$work/out"
+[ "$(sudo grep -c '^DRIVES=2$' "$config")" = 1 ]
+sudo systemctl stop vaultserver-pve-health.timer
+run() { : > "$gatus_log"; sudo systemctl start vaultserver-pve-health.service; cat "$gatus_log"; }
+well() { proxmox_well; }
+run
+has '200 _proxmox-health success=true error=' "$gatus_log"
+
+echo "Each fault"
+sas 'FAILURE PREDICTION THRESHOLD EXCEEDED' 39 0 0; alarms 'drive 0 is failing'
+sas OK 55 0 0; alarms 'drive 0 55 C'
+sas OK 39 20 0; alarms 'drive 0 has 20 defects'
+sas OK 39 0 3; alarms 'drive 0 has 3 unreadable places'
+echo 'INQUIRY failed' | put bus0; alarms "can't read drive 0"
+echo 'bus0 -d megaraid,0 # x' | put scan; alarms '1 of 2 drives left'
+: | put scan; alarms "can't list the drives"
+echo 'Fan1             | 30h | cr  |  7.1 | 0 RPM' | put ipmi; alarms 'hardware: Fan1'
+echo 'Status           | 62h | ok  | 10.1 | Presence detected, Power Supply AC lost' | put ipmi; alarms 'hardware: Status'
+echo 'Drive 1          | A1h | ok  |  7.1 | Drive Present, Drive Fault' | put ipmi; alarms 'hardware: Drive 1'
+echo '  data 85.00 0.26' | put lvs; alarms 'storage data 85% full'
+echo '  data 1.00 91.10' | put lvs; alarms 'storage data index 91% full'
+printf '%s\n' ' 100 vault stopped 14336 245.00 0' | put qm; alarms 'not running: 100'
+printf '%s\n' '110        stopped                 pihole' | put pct; alarms 'not running: 110'
+fails sudo systemd-run --wait --unit=stand-in-broken false
+alarms 'failed: stand-in-broken.service'
+
+sudo bash "$script" --test-alarm
+has '200 _proxmox-health success=false error=test alarm sent on purpose' "$gatus_log"
+sudo rm -r /etc/systemd/system/vaultserver-pve-health.service.d
+sudo bash "$script" --undo
+[ ! -e /usr/local/lib/vaultserver ] && [ ! -e /etc/vaultserver ] && [ ! -e /etc/systemd/system/vaultserver-pve-health.timer ]
 echo
 echo "all passed"

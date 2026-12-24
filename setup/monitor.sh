@@ -1,6 +1,6 @@
 #!/bin/bash
-# Sets up the Dell's reports to the Pi: its health every 5 minutes, and later the age of the vault's last backup. It is
-# safe to run twice.
+# Sets up a machine's reports to the Pi: its health every 5 minutes, and on `vault` later the age of the last backup. It is
+# safe to run twice. On a Proxmox server it installs the Proxmox check instead, and no backup report.
 #
 #   bash monitor.sh                               check only, changes nothing (the default)
 #   sudo bash monitor.sh --apply                  install, or bring up to date. Asks for the token the first time
@@ -27,6 +27,14 @@ drop_in=$units/pdmlite-backup.service.d/vaultserver.conf
 scripts=(report.sh dell-health.sh backup-report.sh)
 all_units=(vaultserver-health.service vaultserver-health.timer vaultserver-backup-report.service
     vaultserver-backup-report.timer vaultserver-backup-good.service)
+timer=vaultserver-health name=_dell-health
+proxmox=no
+if command -v pveversion >/dev/null; then
+    proxmox=yes
+    scripts=(report.sh pve-health.sh)
+    all_units=(vaultserver-pve-health.service vaultserver-pve-health.timer)
+    timer=vaultserver-pve-health name=_proxmox-health
+fi
 
 fail() { echo "refused: $*" >&2; exit 1; }
 usage() { echo "usage: monitor.sh [--apply [--new-token] [--with-backup] | --test-alarm | --undo]" >&2; exit 2; }
@@ -42,6 +50,7 @@ while [ $# -gt 0 ]; do
     shift
 done
 [ "$mode" = apply ] || [ "$new_token$with_backup" = nono ] || usage
+[ "$proxmox$with_backup" != yesyes ] || fail "the vault's backups are reported by the machine that runs the vault"
 
 problems=0
 result() { # OK? TEXT
@@ -52,7 +61,7 @@ installed() {
     local f
     for f in "${scripts[@]}"; do cmp -s "$files/$f" "$programs/$f" || return 1; done
     for f in "${all_units[@]}"; do cmp -s "$files/$f" "$units/$f" || return 1; done
-    cmp -s "$files/pdmlite-backup-drop-in.conf" "$drop_in"
+    [ "$proxmox" = yes ] || cmp -s "$files/pdmlite-backup-drop-in.conf" "$drop_in"
 }
 running() { systemctl is-active --quiet "$1" && systemctl is-enabled --quiet "$1"; }
 
@@ -63,7 +72,8 @@ check() {
     if [ "$(id -u)" -eq 0 ]; then
         result "$(yes_if test "$(stat -c '%a %U' "$config" 2>/dev/null)" = "600 root")" "the address and token, readable by root only"
     fi
-    result "$(yes_if running vaultserver-health.timer)" "the health check runs every 5 minutes"
+    result "$(yes_if running "$timer.timer")" "the health check runs every 5 minutes"
+    [ "$proxmox" = no ] || return 0
     if running vaultserver-backup-report.timer; then
         echo "ok:      backups are reported every hour"
     else
@@ -81,7 +91,7 @@ fi
 [ "$(id -u)" -eq 0 ] || fail "--$mode needs sudo"
 
 if [ "$mode" = undo ]; then
-    for u in vaultserver-health.timer vaultserver-backup-report.timer; do
+    for u in "$timer.timer" vaultserver-backup-report.timer; do
         systemctl disable --now "$u" >/dev/null 2>&1 || true
     done
     # One file at a time, each by name.
@@ -101,7 +111,7 @@ if [ "$mode" = test-alarm ]; then
     [ -r "$programs/report.sh" ] || fail "run --apply first"
     # shellcheck source=monitor/report.sh
     . "$programs/report.sh"
-    report _dell-health false "test alarm sent on purpose" || fail "the test alarm was not accepted"
+    report "$name" false "test alarm sent on purpose" || fail "the test alarm was not accepted"
     echo "Sent. An email should arrive. The next check, within 5 minutes, reports the real state again."
     exit 0
 fi
@@ -140,11 +150,12 @@ command -v smartctl >/dev/null || {
     DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends smartmontools
 }
 
-install -d -m 755 "$programs" "$kept" "${drop_in%/*}"
+install -d -m 755 "$programs"
+[ "$proxmox" = yes ] || install -d -m 755 "$kept" "${drop_in%/*}"
 install -m 644 "$files/report.sh" "$programs/report.sh"
-install -m 755 "$files/dell-health.sh" "$files/backup-report.sh" "$programs/"
+for f in "${scripts[@]:1}"; do install -m 755 "$files/$f" "$programs/$f"; done
 for u in "${all_units[@]}"; do install -m 644 "$files/$u" "$units/$u"; done
-install -m 644 "$files/pdmlite-backup-drop-in.conf" "$drop_in"
+[ "$proxmox" = yes ] || install -m 644 "$files/pdmlite-backup-drop-in.conf" "$drop_in"
 if [ "$ask" = yes ]; then
     install -d -m 700 "${config%/*}"
     (umask 077; printf 'REPORT_URL=%s\nREPORT_TOKEN=%s\n' "$url" "$token" > "$config.new")
@@ -152,18 +163,25 @@ if [ "$ask" = yes ]; then
     mv "$config.new" "$config"
     unset token
 fi
+if [ "$proxmox" = yes ]; then
+    # Written again each time, so run --apply after adding or taking out a drive on purpose.
+    drives=$("$programs/pve-health.sh" --count-drives)
+    sed -i '/^DRIVES=/d' "$config"
+    echo "DRIVES=$drives" >> "$config"
+    echo "It expects the $drives drives that are here now."
+fi
 systemctl daemon-reload
-systemctl enable --quiet --now vaultserver-health.timer
+systemctl enable --quiet --now "$timer.timer"
 if [ "$with_backup" = yes ]; then systemctl enable --quiet --now vaultserver-backup-report.timer; fi
 
 # One check now, to show whether the Pi takes the report. It not answering is no reason to fail: Gatus may not be
 # there yet, and the timer tries again.
-if systemctl start vaultserver-health.service; then
+if systemctl start "$timer.service"; then
     echo "The first report was accepted. What the check said:"
 else
     echo "warning: the first report was not accepted. What the check said:" >&2
 fi
-journalctl -u vaultserver-health --no-pager -n 8 -o cat || true
+journalctl -u "$timer" --no-pager -n 8 -o cat || true
 
 check
 [ "$problems" -eq 0 ] || fail "not everything is as it should be"

@@ -1,0 +1,21 @@
+[Unit]
+Description=Check the Proxmox server and report to the Pi
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+# Root, because the drives, the storage and Proxmox's own commands need it. Those commands also keep their lock files
+# under /run, so this is narrowed less than the report of `vault`.
+ExecStart=/usr/local/lib/vaultserver/pve-health.sh
+RuntimeDirectory=vaultserver-health
+RuntimeDirectoryPreserve=yes
+TimeoutStartSec=180
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectClock=true
+UMask=0077

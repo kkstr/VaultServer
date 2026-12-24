@@ -2,6 +2,12 @@
 
 Newest first. Add an entry in the same sitting as the change.
 
+## 2026-12-25
+
+**k upgraded PDMLite from `9799ab2` to `3129f02`** with `--upgrade`, finished at 09:06. `/health` and `/health/jobs` answered `ok`
+afterwards. This version can replace the latest version of a file, and its database can't be opened by an older server: going back
+takes the copy that the script made. The add-in on the main PC was installed from the same commit at 09:07.
+
 ## 2026-12-24, night
 
 **k upgraded PDMLite from `2dfe0df` to `9799ab2`** with `--upgrade`, finished at 22:23. `/health` and `/health/jobs` answered `ok`

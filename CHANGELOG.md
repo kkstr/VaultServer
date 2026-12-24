@@ -4,6 +4,10 @@ Newest first. Add an entry in the same sitting as the change.
 
 ## 2026-12-24
 
+**Pi-hole was removed from the Dell.** k ran `remove-from-vault.sh`, after Pi-hole had moved to a container of its own: see
+[ServerDocumentation](https://github.com/kkstr/ServerDocumentation/blob/main/guests/pihole/README.md). Its container, settings, history of lookups, image, password file and kernel setting
+(`ip_nonlocal_bind`) are gone. Docker stays, because `setup/pdmlite.sh` builds PDMLite in it. From here on `setup/pdmlite.sh` no longer checks Pi-hole.
+
 **The Dell's system now runs as a virtual machine.** k's Proxmox server, a Dell PowerEdge T630 called `pve`, runs it as VM 100,
 `vault`, since 17:56. The OptiPlex is off, with its drive untouched, as the way back. How it was moved, and what is different, is
 in [docs/proxmox.md](docs/proxmox.md). Checked afterwards: every vault file was the same as before, Pi-hole answered and

@@ -55,7 +55,7 @@ The token is kept in `/etc/vaultserver/report.conf`, readable by root only. A ne
 trying.
 
 The programs are copied to `/usr/local/lib/vaultserver/`, so after a change here, copy the files and run `--apply` again.
-It installs `smartmontools`. It doesn't restart Docker, Pi-hole or PDMLite.
+It installs `smartmontools`. It doesn't restart Docker or PDMLite.
 
 ## Look at it
 

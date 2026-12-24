@@ -13,7 +13,7 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 home=192.168.0.110
 tail=100.109.203.88
 marker=/var/lib/vaultserver/pdmlite
-breaks=/tmp/stand-in-breaks-pihole
+breaks=/tmp/stand-in-breaks-neighbour
 work=$(mktemp -d)
 fails() { if "$@"; then echo "should have failed: $*" >&2; return 1; fi; }
 step() { echo; echo "== $*"; }
@@ -28,7 +28,7 @@ for name in commit tree; do
     grep -q "$(sed -n "s/^$name=//p" "$here/pdmlite.sh")" "$here/../pdmlite/README.md"
 done
 
-step "The two addresses, the user agent and Pi-hole, as on the Dell"
+step "The two addresses and the user agent, as on the Dell, and another container in Docker"
 sudo ip link add home0 type dummy
 sudo ip link set home0 up
 ip link show tailscale0 >/dev/null 2>&1 || sudo ip link add tailscale0 type dummy
@@ -40,9 +40,7 @@ addresses_up() {
 addresses_up
 ssh-keygen -q -t ed25519 -N '' -C test -f "$work/key"
 sudo bash "$here/agent-user.sh" --apply --key "$work/key.pub" --from 127.0.0.1
-sudo install -d -m 700 /etc/vaultserver
-head -c 64 /dev/urandom | base64 -w0 | tr -dc 'A-Za-z0-9' | sudo tee /etc/vaultserver/pihole-password >/dev/null
-sudo setsid -w bash "$here/pihole.sh" --apply
+sudo docker run -d --name neighbour --restart unless-stopped busybox:1.37 sleep infinity >/dev/null
 
 step "A stand-in for PDMLite, as one commit"
 s=$work/stand-in
@@ -142,7 +140,7 @@ answers() {
 }
 answers
 [ ! -e /tmp/stand-in-job-fails ]
-[ ! -e /tmp/stand-in-breaks-pihole ] || docker stop pihole >/dev/null
+[ ! -e /tmp/stand-in-breaks-neighbour ] || docker stop -t 1 neighbour >/dev/null
 # The script that runs this is killed, as by a power cut half way through.
 if [ -e /tmp/stand-in-interrupts ]; then
     rm /tmp/stand-in-interrupts
@@ -256,26 +254,21 @@ fails test -e "$marker"
 fails test -e /usr/local/bin/pdm-server
 sudo rm -r /var/lib/pdmlite
 
-step "An install during which Pi-hole stops is reported, and can be finished by running it again"
+step "An install during which another container stops is reported, and can be finished by running it again"
 touch "$breaks"
 fails sudo bash "$script" --apply > "$work/broken"
 cat "$work/broken"
-grep -q 'MISSING: Pi-hole still answers and blocks' "$work/broken"
 grep -q 'MISSING: Docker and its containers are as before' "$work/broken"
 grep -qx 'state=installing' "$marker"
 sudo touch /var/lib/pdmlite/vault/made-by-the-first-run
 rm "$breaks"
-sudo docker start pihole >/dev/null
-for _ in $(seq 60); do
-    [ "$(sudo docker inspect -f '{{.State.Health.Status}}' pihole)" != healthy ] || break
-    sleep 2
-done
+sudo docker start neighbour >/dev/null
 sudo bash "$script" --apply > "$work/finished" 2>&1
 cat "$work/finished"
 # The build tried to change the installer, could not, and nothing of it ran.
 grep -q 'tampering with install.sh: Err(ReadOnlyFilesystem)' "$work/finished"
 fails test -e /etc/stand-in-tampered
-grep -q 'ok:      Pi-hole still answers and blocks' "$work/finished"
+grep -q 'ok:      Docker and its containers are as before' "$work/finished"
 grep -q 'ok:      nothing answers on the home address' "$work/finished"
 grep -qx 'state=installed' "$marker"
 sudo test -e /var/lib/pdmlite/vault/made-by-the-first-run
@@ -330,7 +323,7 @@ sudo systemctl restart pdmlite
 answers
 sudo kill -9 "$(pid)"
 answers
-# Pi-hole's setting lets a server take an address that isn't there yet. Without it, only retrying saves it.
+# With 1, a server may take an address that isn't there yet. With 0, as on the Dell, only retrying saves it.
 for setting in 0 1; do
     sudo systemctl stop pdmlite
     sudo ip address del "$tail/32" dev tailscale0
@@ -485,7 +478,7 @@ sudo bash "$upgrade" --upgrade > "$work/out"
 cat "$work/out"
 grep -qF "Done. PDMLite $new" "$work/out"
 grep -qF 'pdmlite password-set NAME' "$work/out"
-grep -q 'ok:      Pi-hole still answers and blocks' "$work/out"
+grep -q 'ok:      Docker and its containers are as before' "$work/out"
 grep -qx 'state=installed' "$marker"
 [ "$(marked commit)" = "$new" ]
 [ "$(marked from)" = "$commit" ]

@@ -18,12 +18,6 @@ Commands for the Dell are in `bash` blocks: log in to it first (`ssh krist@vault
 is done), and run them there. Commands for the main PC are in `powershell` blocks, run from this folder. Use your own address
 where it says `192.168.0.110`.
 
-## 0. Give the house its names back (not tried)
-
-The modem hands out the Dell's Pi-hole as the DNS server, so without the Dell, nothing that relies on it can look up a name.
-**Before anything else,** open `http://192.168.0.1` and go to **Settings > DNS IPv4 > DHCP > Apply**, then reconnect the main
-PC. Step 10c points it back.
-
 ## 1. BIOS (not tried)
 
 Start from the USB stick. Secure Boot was on, under BIOS 1.44.0. Also find the setting for what the Dell does when power
@@ -118,7 +112,7 @@ The old address was `100.109.203.88`. A new registration usually gets another on
 the least work. A new address breaks all of these until each is changed:
 
 - the Pi's monitors of the Dell (VaultAssist);
-- the address pinned in `setup/pdmlite.sh`, `setup/pihole.sh` and `services/pihole/compose.yaml`;
+- the address pinned in `setup/pdmlite.sh`;
 - `PDM_LISTEN` in `/etc/pdmlite.conf`, and the server address in the add-in and browser.
 
 ## 7b. The user for agents (on the Dell since 2026-12-23; not tried as part of a rebuild)
@@ -132,8 +126,7 @@ a new one.
 
 ## 8b. The Dell's own DNS (applied on the Dell 2026-12-23; not tried as part of a rebuild)
 
-So that the Dell never depends on its own Pi-hole. After the files are on the Dell, as in
-[services/pihole/README.md](services/pihole/README.md):
+So that the Dell doesn't depend on what the modem hands out. After the files are on the Dell, as in step 6:
 
 ```bash
 sudo install -m 600 ~/VaultServer/setup/dell-own-dns.yaml /etc/netplan/90-own-dns.yaml && sudo netplan try
@@ -157,18 +150,6 @@ k's own window, logged in to the Dell: `sudo pdmlite password-set NAME`. A resto
 "Restore, or move to another machine" in
 [PDMLite's install guide](https://github.com/kkstr/PDMLite/blob/main/deploy/README.md). **Backups are not connected, so there
 is nothing to restore from, and a dead drive loses the vault.**
-
-## 10b. Docker and Pi-hole (on the Dell since 2026-12-23; not tried as part of a rebuild)
-
-After the modem reservation and Tailscale, because Pi-hole listens on both addresses. Follow
-[services/pihole/README.md](services/pihole/README.md), then import the last Teleporter export. If the address on Tailscale
-changed, change it in `services/pihole/compose.yaml` and `setup/pihole.sh` first.
-
-## 10c. Point the house at Pi-hole again (done 2026-12-24; not tried as part of a rebuild)
-
-Only once Pi-hole answers. A new or reset modem has its IPv6 for the home network on, so switch that off too. Follow "The whole house, through the modem" in
-[services/pihole/README.md](services/pihole/README.md#the-whole-house-through-the-modem). The modem's page can't set it by
-itself.
 
 ## 10d. The reports to the Pi (on the Dell since 2026-12-24; not tried as part of a rebuild)
 

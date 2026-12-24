@@ -48,13 +48,13 @@ git clone -q https://github.com/kkstr/PDMLite.git $clone
 $commit = (Select-String '^commit=' setup\pdmlite.sh).Line.Substring(7)
 git -C $clone -c core.autocrlf=false -c core.eol=lf archive -o "$clone\pdmlite-source.tar" $commit
 ssh krist@vault "mkdir -p VaultServer"
-scp -r setup services krist@vault:VaultServer/
+scp -r setup krist@vault:VaultServer/
 scp "$clone\pdmlite-source.tar" krist@vault:VaultServer/
 Remove-Item -Recurse -Force $clone
 ```
 
 Then the one command that installs. Log in to the Dell (`ssh krist@vault`), with a second session open. It restarts neither the Dell nor a running
-Docker, which matters because the house's name lookups go through Pi-hole on it:
+Docker:
 
 ```bash
 sudo bash ~/VaultServer/setup/pdmlite.sh --apply
@@ -68,7 +68,7 @@ installs Docker only if it is missing or stopped. Afterwards it checks that:
 
 - `/health` answers on `100.109.203.88:7300` and nothing answers on `192.168.0.110:7300`;
 - a request without a key, or with a wrong one, is refused;
-- Pi-hole still answers and blocks, and Docker's containers, Tailscale, the `agent_guard` rule and the Dell's DNS are as
+- Docker's containers, Tailscale, the `agent_guard` rule and the Dell's DNS are as
   before.
 
 ## Password and keys
@@ -107,9 +107,7 @@ the Pi's monitor reports that too.
 Without `--apply` the script only checks. It passed on 2026-12-24, and `/health` answered `ok` from the main PC. The Pi can
 now be given a monitor for `http://100.109.203.88:7300/health`; VaultAssist has the list.
 
-**After a restart of the Dell, run both again.** A restart **takes name lookups
-away from the whole house** until the Dell and Pi-hole are back, so pick a moment, and have the way to set the modem back
-ready: [services/pihole](../services/pihole/README.md).
+**After a restart of the Dell, run both again.**
 
 k restarted it with PDMLite on it on 2026-12-24. The Dell started at 00:42:42 and `pdmlite.service` was active at 00:42:46,
 with no automatic restarts. From the main PC within a minute, with nothing done by hand, the check passed and `/health`

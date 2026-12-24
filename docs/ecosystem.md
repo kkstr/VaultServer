@@ -37,12 +37,12 @@ parent folder on the main PC
 | | Main PC | Dell | Pi |
 | --- | --- | --- | --- |
 | Name | not recorded | `vault` | `raspi` |
-| Role | Workshop: CAD, building the add-in, heavy local AI | Brain: vault, automation and agents, and Pi-hole | Watchdog and backup way in |
+| Role | Workshop: CAD, building the add-in, heavy local AI | Brain: vault, automation and agents | Watchdog and backup way in |
 | Hardware | Ryzen 7 7800X3D, RTX 5080 | Virtual machine 100 on k's Proxmox server `pve`, a Dell PowerEdge T630, since 2026-12-24. The OptiPlex 5000 it was before is off, and will become a second node | Raspberry Pi 4 Model B Rev 1.4, 4 GB |
 | System | Windows, WSL2, SOLIDWORKS 2026 student version | Ubuntu Server 26.04.1 | Debian 13 (trixie) |
 | Power | Sleeps when not needed | Always on | Always on |
 | Reach it | k sits at it | `ssh krist@vault`. Proxmox itself: `ssh root@pve` and `https://pve:8006`, only with k's OK for changes | `ssh krist@raspi` |
-| Works today | Claude Code. The add-in is installed, from the same PDMLite commit as the server, `2dfe0df`. WSL has Rust and PDMLite's source, for building and testing | SSH, Tailscale, Docker, Pi-hole for the whole house, PDMLite, used from SOLIDWORKS and File Explorer, Claude Code installed | SSH, Tailscale, Gatus with email alerts, home-watch for new devices, a dashboard at `http://raspi`, Uptime Kuma, Claude Code installed |
+| Works today | Claude Code. The add-in is installed, from the same PDMLite commit as the server, `2dfe0df`. WSL has Rust and PDMLite's source, for building and testing | SSH, Tailscale, Docker, PDMLite, used from SOLIDWORKS and File Explorer, Claude Code installed | SSH, Tailscale, Gatus with email alerts, home-watch for new devices, a dashboard at `http://raspi`, Uptime Kuma, Claude Code installed |
 | Not there yet | CAD worker, local AI jobs | Backups; n8n; agents | A real alarm tried on purpose, passing Tailscale traffic on to the home network |
 
 ## How they work together
@@ -56,10 +56,10 @@ flowchart TB
     end
     subgraph DELL["Dell 'vault': brain"]
         API["PDMLite server, port 7300"] --> DATA[("SQLite and file store")]
-        HOLE["Pi-hole, ad blocking for name lookups"]
         AUTO["Later: n8n, Claude Code, job queue"] --> MCP["Later: MCP servers in Docker"]
         MCP -->|"read-only key"| API
     end
+    HOLE["Pi-hole, container 110 on pve2"]
     subgraph PI["Pi 'raspi': watchdog"]
         GATUS["Gatus, port 3002"]
         KUMA["Uptime Kuma, port 3001"]
@@ -70,6 +70,7 @@ flowchart TB
     AUTO -.->|"wakes the PC, queues jobs"| WORK
     DATA -->|"nightly"| BAK
     GATUS -->|"is it up?"| API
+    GATUS -->|"does it block?"| HOLE
     GATUS -->|"email alerts"| K
     KUMA -->|"email alerts"| K
     K --> SW
@@ -78,12 +79,12 @@ flowchart TB
 
 | From | To | How | Access |
 | --- | --- | --- | --- |
-| Every device at home | Dell, port 53 | DNS over IPv4, handed out by the modem (since 2026-12-24). LAN IPv6 is off on the modem | None needed |
+| Every device at home, once the modem hands it out | Pi-hole, `192.168.0.13`, port 53 | DNS over IPv4. LAN IPv6 is off on the modem | None needed |
 | Add-in, helper, Explorer folder | Dell, port 7300 | HTTP over Tailscale, which encrypts it | k signs in with a username and password once, and each computer keeps a key of its own |
 | Browser | Dell, port 7300 | Same | Same sign-in. The page only views |
 | Agents on the Dell | Vault API | Through MCP servers | Own read-only key (proposed). Never the files or database directly |
 | Pi | Dell, ports 22 and 7300 | Gatus checks | None needed. `/health` works without a key |
-| Pi | Dell, ports 53 and 8080 | Gatus checks of Pi-hole, and the dashboard's numbers | None for the checks. Pi-hole's app password for the numbers |
+| Pi | Pi-hole, ports 53, 443 and 8080 | Gatus checks, and the dashboard's numbers | None for the checks. Pi-hole's app password for the numbers |
 | Dell | Pi, port 3002 over Tailscale | Reports its own health every 5 minutes | A token that can only report |
 | Main PC | Dell and Pi | SSH | SSH passwords are off. Tailscale SSH is on for both: by name, the login goes through it without k's key. At home addresses, k's key is used |
 | Dell | Main PC | Wake-on-LAN, then the PC's worker collects its jobs from the queue (proposed) | No SSH login from the Dell to the main PC (proposed) |
@@ -91,9 +92,10 @@ flowchart TB
 **If one stops**
 
 - **Pi:** the vault keeps working, but nobody is told when something breaks.
-- **Dell:** files that are checked out stay editable and are checked in later. The Pi sends emails about the Dell, the
-  vault and Pi-hole. **Names in the house stop working** for devices that only know Pi-hole, until the modem is set back to
-  DHCP (see `services/pihole/README.md` in VaultServer). The Dell and the Pi ask Quad9 themselves, so the email still goes.
+- **Dell:** files that are checked out stay editable and are checked in later. The Pi sends emails about the Dell and the
+  vault. Names in the house don't depend on it.
+- **Pi-hole's container, or `pve2`:** names stop working for devices that only know Pi-hole, until the modem is set back to DHCP (see
+  [its notes](https://github.com/kkstr/ServerDocumentation/blob/main/guests/pihole/README.md)). The Dell and the Pi ask Quad9 themselves, so the email still goes.
 - **Main PC:** the vault and agents carry on. CAD jobs wait.
 - **Home internet or power:** the Pi can't send its email either, so silence doesn't prove that all is well.
 

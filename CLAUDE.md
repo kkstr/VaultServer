@@ -8,13 +8,12 @@ rules for every machine, and how the Dell, the main PC and the Pi work together.
 
 **Despite the name, no CAD files or vault data belong here.** They live in the vault and its backups.
 
-**Current stage (2026-12-24): Pi-hole and PDMLite run on the Dell, in a virtual machine on k's Proxmox server.** See
+**Current stage (2026-12-24): PDMLite runs on the Dell, in a virtual machine on k's Proxmox server.** See
 [docs/proxmox.md](docs/proxmox.md). "The Dell" in these notes means that system, `vault`. The vault holds k's templates and
 settings. Backups are not connected. It is the only vault. The add-in on the main PC works with it: k checked a test part in, out and in again. k set up the Dell by hand. `RESTORE.md` says how to do it
 again, and it has not been tried as a rebuild. [README.md](README.md) records the machine as last seen. Check it before relying on it.
 
-**The modem** hands out this Pi-hole to the whole house, so the names in the house depend on the Dell. Say so before anything
-that restarts the Dell or Docker. See [services/pihole/README.md](services/pihole/README.md).
+**Pi-hole is not on the Dell** since 2026-12-24. It has a container of its own: see [ServerDocumentation](https://github.com/kkstr/ServerDocumentation/blob/main/guests/pihole/README.md).
 
 ## What k has decided
 
@@ -25,8 +24,7 @@ that restarts the Dell or Docker. See [services/pihole/README.md](services/pihol
 - Backups can wait, but must be easy to connect. No NAS for now.
 - The Dell and the Pi each have their own repository, for restoring and documentation.
 - Unattended agents get their own user, `agent`, without `sudo` or Tailscale (2026-12-23). `setup/agent-user.sh` makes it.
-- Pi-hole runs on the Dell, not on the Pi (2026-12-23). The Pi monitors, and is the backup way into the home network (2026-12-24).
-- The modem hands out Pi-hole to the whole house (2026-12-24).
+- One program per guest in Proxmox. Pi-hole is off the Dell and has its own container, and no repository of its own (2026-12-24). The Pi monitors, and is the backup way into the home network (2026-12-24).
 - LAN IPv6 is off on the modem, so that no lookup skips Pi-hole that way (2026-12-24).
 - The Dell's vault is the only one. k had the vault in WSL on the main PC deleted (2026-12-24). It held one test part.
 
@@ -34,17 +32,13 @@ Everything else below is Claude's proposal.
 
 ## What to build, in order
 
-`setup/`, `services/`, `pdmlite/`, `RESTORE.md` and `CHANGELOG.md` are there. Still to come: `services/n8n/`, and `backup/` for
+`setup/`, `monitor/`, `pdmlite/`, `RESTORE.md` and `CHANGELOG.md` are there. Still to come: `services/n8n/`, and `backup/` for
 the USB drive's mount and the cloud copy.
 
 ### 1. Record the machine
 
 - **Done when** someone could rebuild the Dell, without data, from this repository and Dashlane alone. `RESTORE.md` is written
   and not tried.
-
-### Alongside: Pi-hole
-
-Installed, and used by the whole house. [services/pihole/README.md](services/pihole/README.md) has the rest.
 
 ### 2. Install PDMLite
 

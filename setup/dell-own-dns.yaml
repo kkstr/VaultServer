@@ -1,5 +1,5 @@
-# Keeps the Dell's own name lookups off Pi-hole. Needed BEFORE the modem hands out Pi-hole: see
-# services/pihole/README.md. Copy to /etc/netplan/90-own-dns.yaml, then "sudo netplan try".
+# Gives the Dell its own DNS servers, so that it doesn't depend on what the modem hands out, such as Pi-hole.
+# Copy to /etc/netplan/90-own-dns.yaml, then "sudo netplan try".
 network:
   version: 2
   ethernets:

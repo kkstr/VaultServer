@@ -23,7 +23,7 @@ jobs:
           sudo systemctl start ssh tailscaled
       - run: bash setup/test-agent-user.sh
 
-  pihole:
+  docker:
     # The same Ubuntu as the Dell.
     runs-on: ubuntu-26.04
     timeout-minutes: 20
@@ -44,13 +44,13 @@ jobs:
           sudo rm -rf /var/lib/docker /var/lib/containerd /etc/docker /etc/apt/sources.list.d/docker* /usr/local/bin/docker*
           sudo groupdel docker || true
           sudo ip link delete docker0 || true
-      - name: Install what the Dell already has
+      - name: Checking changes nothing, one command installs it, and it can run again
         run: |
-          curl -fsSL https://tailscale.com/install.sh | sh
-          sudo apt-get update -q
-          sudo apt-get install -qy openssh-server expect bind9-dnsutils nftables curl
-          sudo systemctl start ssh tailscaled
-      - run: bash setup/test-pihole.sh
+          code=0; bash setup/docker.sh || code=$?; [ "$code" = 3 ]
+          sudo bash setup/docker.sh --apply
+          sudo bash setup/docker.sh --apply
+          bash setup/docker.sh
+          sudo docker compose version
 
   pdmlite:
     # The same Ubuntu as the Dell. PDMLite itself is private, so the test uses a stand-in: see the script.

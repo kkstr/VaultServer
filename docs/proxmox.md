@@ -6,7 +6,7 @@ approve.
 | | |
 | --- | --- |
 | Machine | Dell PowerEdge T630, two Xeon E5-2640 v3 (32 threads), 54 GB memory seen, always on |
-| Drives | Nine SAS drives behind a PERC H730, seen by Proxmox as one 1.1 TB drive. All reported healthy on 2026-12-24. Most had run about 60,000 hours. The RAID level is not recorded |
+| Drives | Nine SAS drives behind a PERC H730, seen by Proxmox as one 1.1 TB drive. All reported healthy on 2026-12-24. Most had run about 60,000 hours. RAID 10 (k, 2026-12-24). Eight are 300 GB and one is 600 GB, which may be a spare |
 | System | Proxmox VE 9.3.1 |
 | Addresses | `192.168.0.10` at home, `pve` on Tailscale. Page: `https://pve:8006` |
 | Log in | `ssh root@pve`, keys only |
@@ -41,6 +41,6 @@ upgraded that day. Going back to it loses all vault work since, and it is on the
 
 ## Still to do
 
-1. **A backup of the virtual machine on another machine, and a restore that has been tried.**
+1. **A backup of the virtual machine on another machine, and a restore that has been tried.** Not yet: k decided on 2026-12-24 that it isn't critical, because of the RAID.
 2. A third vote for the two nodes (proposed: QDevice on the Pi). k hasn't decided.
 3. Once a backup works, and with k's OK, delete the pack in `/root/move` on `pve`. It holds every secret of `vault`.

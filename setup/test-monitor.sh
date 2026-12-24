@@ -234,6 +234,7 @@ stand_in() { printf '#!/bin/sh\n%s\n' "$2" | sudo tee "/usr/local/bin/$1" >/dev/
 stand_in pveversion 'echo pve-manager'
 stand_in qm "cat $fake/qm"
 stand_in pct "cat $fake/pct"
+stand_in pvecm "cat $fake/quorum"
 stand_in lvs "cat $fake/lvs"
 stand_in ipmitool "cat $fake/ipmi"
 stand_in smartctl "case \$1 in --scan) cat $fake/scan ;; *) for last; do :; done; cat $fake/\$last ;; esac"
@@ -253,6 +254,7 @@ proxmox_well() {
         'USB Over-current | 1Dh | ns  | 34.1 | No Reading' 'Status           | 62h | ok  | 10.1 | Presence detected' \
         'Drive 0          | A0h | ok  |  7.1 | Drive Present' | put ipmi
     echo '  data 1.85 0.26' | put lvs
+    echo 'Quorate:          Yes' | put quorum
     printf '%s\n' ' VMID NAME STATUS MEM(MiB) BOOTDISK(GiB) PID' ' 100 vault running 14336 245.00 9529' ' 900 test stopped 1 1 0' | put qm
     printf '%s\n' 'VMID       Status     Lock         Name' '110        running                 pihole' | put pct
     printf 'name: vault\nonboot: 1\n' | put pve/qemu-server/100.conf
@@ -271,6 +273,13 @@ has 'Done.' "$work/out"
 [ ! -e /usr/local/lib/vaultserver/dell-health.sh ] && [ ! -e /etc/systemd/system/pdmlite-backup.service.d ]
 [ "$(sudo stat -c '%a %U' "$config")" = '600 root' ]
 sudo bash "$script" --apply > "$work/out"
+[ "$(sudo grep -c '^DRIVES=2$' "$config")" = 1 ]
+# A drive that died isn't taken for the new normal, unless that is said.
+sudo sed -i 's/^DRIVES=2$/DRIVES=3/' "$config"
+sudo bash "$script" --apply > "$work/out" 2>&1
+has 'only 2 of 3 drives' "$work/out"
+[ "$(sudo grep -c '^DRIVES=3$' "$config")" = 1 ]
+sudo bash "$script" --apply --fewer-drives > "$work/out"
 [ "$(sudo grep -c '^DRIVES=2$' "$config")" = 1 ]
 sudo systemctl stop vaultserver-pve-health.timer
 run() { : > "$gatus_log"; sudo systemctl start vaultserver-pve-health.service; cat "$gatus_log"; }
@@ -298,6 +307,8 @@ printf '%s\n' ' 100 vault stopped 14336 245.00 0' | put qm; alarms 'not running:
 printf '%s\n' '110        stopped                 pihole' | put pct; alarms 'not running: 110'
 fails sudo systemd-run --wait --unit=stand-in-broken false
 alarms 'failed: stand-in-broken.service'
+echo 'Quorate:          No' | put quorum; run; has 'success=true' "$gatus_log" # Not in a cluster.
+echo | put pve/corosync.conf; alarms 'no majority in the cluster'
 
 sudo bash "$script" --test-alarm
 has "200 _$(hostname | tr '[:upper:]' '[:lower:]')-health success=false error=test alarm sent on purpose" "$gatus_log"

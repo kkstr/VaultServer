@@ -96,11 +96,18 @@ check_guests() {
     [ -z "$stopped" ] || wrong guests "not running:$stopped"
 }
 
+# Without a majority of votes nothing can be started or changed in the cluster, while what runs goes on as if nothing were wrong.
+check_cluster() {
+    [ -e "$guests/corosync.conf" ] || return 0 # A server on its own.
+    pvecm status 2>/dev/null | grep -q '^Quorate: *Yes' || wrong cluster "no majority in the cluster"
+}
+
 if [ "${1-}" = --count-drives ]; then drives | wc -l; exit 0; fi
 check_disks
 check_drives
 check_hardware
 check_pools
 check_guests
+check_cluster
 check_units
 finish "$name" "${1-}"

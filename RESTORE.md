@@ -6,7 +6,8 @@ is one: see [docs/proxmox.md](docs/proxmox.md). For a rebuild, make a new virtua
 **None of these steps has been tried.** k set the Dell up by hand, and this was written afterwards from what is on it. Each
 step is marked. When you try one, change its mark and fix what was wrong.
 
-The Dell's vault is empty and throwaway, so there is nothing to restore after the rebuild. See step 10.
+**The vault holds k's files, templates and settings, and has no backup yet.** If its drive still works, save `/var/lib/pdmlite` before
+anything else. Without it, the vault starts empty. See step 10.
 
 If the main PC is lost as well, see [The main PC](#the-main-pc) and
 [Getting in without its keys](#getting-in-without-its-keys) at the end.
@@ -125,6 +126,8 @@ Reserve `192.168.0.110` for the Dell's wired port. The modem has a reservation n
 a new one.
 
 ## 8b. The Dell's own DNS (applied on the Dell 2026-12-23; not tried as part of a rebuild)
+
+**When Pi-hole is down, do this before step 7**, because Tailscale can't be downloaded without names.
 
 So that the Dell doesn't depend on what the modem hands out. After the files are on the Dell, as in step 6:
 

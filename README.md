@@ -21,7 +21,7 @@ It is meant to run the vault, k's automation, and the AI agents too.
 | | |
 | --- | --- |
 | Name | `vault` |
-| At home | `192.168.0.110`, set in the system itself. The modem still reserves it for the OptiPlex's network card |
+| At home | `192.168.0.110`, set in the system itself. The modem reserves it for this virtual network card |
 | Tailscale | `100.109.203.88` |
 | Log in | `ssh krist@vault` |
 
@@ -35,7 +35,7 @@ Seen on the machine, read-only and without `sudo`, on 2026-12-23, and most of it
 
 | | |
 | --- | --- |
-| Hardware | Virtual: 8 threads, 14 GB memory, a 245 GB disk, on `pve`. Until 2026-12-24 it was an OptiPlex 5000 SFF (i5-12500T, 16 GB, 256 GB NVMe), now off |
+| Hardware | Virtual: 8 threads, 14 GB memory, a 245 GB disk, on `pve`. Until 2026-12-24 it was an OptiPlex 5000 SFF (i5-12500T, 16 GB, 256 GB NVMe), which is now `pve2` |
 | System | Ubuntu Server 26.04.1, kernel 7.0.0-56, host name `vault`, user `krist` with `sudo`, Secure Boot on, Australia/Sydney |
 | Disk | The root volume is 253 GB of the 256 GB drive, with nothing left in the volume group: 8 GB used, 213 GB free. Not encrypted |
 | Users | `root`, `krist` and `agent` (for unattended agents, no `sudo`) have a login shell. There is no user `optiplex` |

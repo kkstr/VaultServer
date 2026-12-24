@@ -9,7 +9,7 @@
 #   sudo bash pdmlite.sh --go-back                   undo the last upgrade: the programs and database from before it
 #
 # FILE is the pinned commit as made by "git archive". It is VaultServer/pdmlite-source.tar unless given.
-# pdmlite/README.md says how to make it. PDMLite is private, and this way the Dell needs no GitHub login.
+# pdmlite/README.md says how to make it. This way the Dell needs no GitHub login.
 #
 # It never runs the installer over a vault that it did not start itself, and never removes a vault. Once the pinned
 # commit is installed, running it again only checks. --upgrade copies the database and the old programs aside first,
@@ -272,8 +272,7 @@ fi
 preconditions
 [ "$problems" -eq 0 ] || fail "see MISSING above. Nothing was changed"
 
-# Only when there is no working Docker, so that a running one is never upgraded or restarted: the house's name
-# lookups go through a container on it.
+# Only when there is no working Docker, so that a running one is never upgraded or restarted.
 if ! has_docker || ! systemctl is-active --quiet docker; then
     echo "Installing Docker first, with docker.sh."
     bash "$here/docker.sh" --apply

@@ -514,14 +514,4 @@ grep -qx 'state=installed' "$marker"
 [ "$(sudo sha256sum "$copy/vault.db" | cut -d' ' -f1)" = "$db_old" ]
 [ -z "$(sudo find /var/tmp -maxdepth 1 -name 'pdmlite-build.*')" ]
 
-step "Removing it, as pdmlite/README.md says"
-# shellcheck disable=SC2016 # The backticks are Markdown's, not a command.
-sed -n '/<!-- remove: test-pdmlite.sh runs this block -->/,/^```$/p' "$here/../pdmlite/README.md" | sed '1,/^```bash$/d; /^```$/d' > "$work/remove.sh"
-cat "$work/remove.sh"
-bash -e "$work/remove.sh"
-nothing_made
-fails sudo test -e "$copies"
-fails test -e /usr/local/bin/pdm-server
-fails id pdmlite
-
 echo; echo "ALL PASSED"

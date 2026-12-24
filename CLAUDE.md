@@ -1,6 +1,6 @@
 # VaultServer
 
-How k's Dell server, `vault`, is set up, and everything needed to rebuild it from a blank drive. It is private and only about
+How k's Dell server, `vault`, is set up, and everything needed to rebuild it from a blank drive. It is only about
 this one machine. The vault software itself is in [PDMLite](https://github.com/kkstr/PDMLite).
 
 Read [docs/ecosystem.md](docs/ecosystem.md) first, unless the same text is already loaded from the folder above. It has the
@@ -18,7 +18,7 @@ again, and it has not been tried as a rebuild. [README.md](README.md) records th
 ## What k has decided
 
 - `vault` moves to the Proxmox server that k already had, a Dell T630, and the OptiPlex then becomes a second node (2026-12-24).
-  The move is done. The OptiPlex is not wiped yet: ask k first.
+  Both are done.
 - The Dell runs the vault, k's automation and the AI agents together.
 - The host is called `vault`. SSH passwords are off.
 - Backups can wait, but must be easy to connect. No NAS for now.

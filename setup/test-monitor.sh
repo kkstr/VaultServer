@@ -261,6 +261,7 @@ proxmox_well() {
     sudo rm -f "$fake/limits"
     sudo systemctl reset-failed stand-in-broken.service 2>/dev/null || true
 }
+sudo systemctl reset-failed # The backup note above failed on purpose.
 proxmox_well
 fails sudo bash "$script" --apply --with-backup > "$work/out" 2>&1
 apply "$url" "$token" --apply > "$work/out"

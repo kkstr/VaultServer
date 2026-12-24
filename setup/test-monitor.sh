@@ -236,7 +236,7 @@ sudo mkdir -p "$fake/pve/qemu-server" "$fake/pve/lxc"
 stand_in() { printf '#!/bin/sh\n%s\n' "$2" | sudo tee "/usr/local/bin/$1" >/dev/null; sudo chmod 755 "/usr/local/bin/$1"; }
 stand_in pveversion 'echo pve-manager'
 stand_in qm "cat $fake/qm"
-stand_in pct "cat $fake/pct"
+stand_in pct "case \$1 in df) cat $fake/df\$2 ;; *) cat $fake/pct ;; esac"
 stand_in corosync-quorumtool "cat $fake/quorum"
 stand_in lvs "cat $fake/lvs"
 stand_in ipmitool "case \$1 in sel) cat $fake/sel ;; *) cat $fake/ipmi ;; esac"
@@ -264,6 +264,10 @@ sudo touch /dev/ipmi0
 emptied
 opened 2
 closed 3
+disks() { # PERCENT PERCENT
+    printf '%s\n' 'MP     Volume                    Size   Used  Avail Use% Path' "rootfs local-lvm:vm-110-disk-0   7.8G 949.9M   6.4G $1 /" \
+        "mp0    local-lvm:vm-110-disk-1 491.1G   2.1M 466.1G  $2 /srv/files" | put df110
+}
 proxmox_well() {
     printf '%s\n' '/dev/sda -d scsi # /dev/sda, SCSI device' "bus0 -d megaraid,0 # x" "bus0 -d megaraid,1 # x" | put scan
     sas OK 39 0 0
@@ -275,6 +279,7 @@ proxmox_well() {
     printf '%s\n' 'Quorate:          Yes' 'Total votes:      3' | put quorum
     printf '%s\n' ' VMID NAME STATUS MEM(MiB) BOOTDISK(GiB) PID' ' 100 vault running 14336 245.00 9529' ' 900 test stopped 1 1 0' | put qm
     printf '%s\n' 'VMID       Status     Lock         Name' '110        running                 pihole' | put pct
+    disks 11.9 0.0
     printf 'name: vault\nonboot: 1\n' | put pve/qemu-server/100.conf
     printf 'name: test\n[before]\nonboot: 1\n' | put pve/qemu-server/900.conf
     echo 'onboot: 1' | put pve/lxc/110.conf
@@ -325,6 +330,10 @@ echo '  data 85.00 0.26' | put lvs; alarms 'storage data 85% full'
 echo '  data 1.00 91.10' | put lvs; alarms 'storage data index 91% full'
 printf '%s\n' ' 100 vault stopped 14336 245.00 0' | put qm; alarms 'not running: 100'
 printf '%s\n' '110        stopped                 pihole' | put pct; alarms 'not running: 110'
+disks 11.9 85.0; alarms 'pihole /srv/files 85% full'
+disks 91.4 99.9; alarms 'pihole / 91% full, pihole /srv/files 99% full'
+disks 84.9 84.9; run; run; run; has 'success=true' "$gatus_log"; well
+sudo rm "$fake/df110"; alarms "can't read the disks of pihole"
 fails sudo systemd-run --wait --unit=stand-in-broken false
 alarms 'failed: stand-in-broken.service'
 echo 'Quorate:          No' | put quorum; run; has 'success=true' "$gatus_log" # Not in a cluster.

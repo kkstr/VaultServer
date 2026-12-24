@@ -41,6 +41,7 @@ installs `pve-health.sh`. It only reads. With `--print`, it was tried on both, `
 | Each drive behind the RAID controller | not `OK`, unreadable, any place that couldn't be corrected, 20 defects, 55 C | The drives switch off at 65 C. All had no defects on 2026-12-24 |
 | Number of drives | fewer than when it was installed | A dead drive disappears from the list |
 | Sensors of the iDRAC | critical, or a word such as "Drive Fault" or "AC lost" | Fans, temperatures, power supplies, the RAID battery, drive bays |
+| The disks inside running containers | 85% full or more, or unreadable | The files of `nas` are on one. A virtual machine reports its own |
 | Virtual machines and containers that start by themselves | not running | One without "Start at boot" is left out |
 | systemd units | any failed | Something that should run doesn't |
 

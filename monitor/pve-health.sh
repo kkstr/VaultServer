@@ -174,6 +174,20 @@ check_guests() {
     [ -z "$stopped" ] || wrong guests "not running:$stopped"
 }
 
+# The disks inside the running containers. A virtual machine has to report its own, as `vault` does.
+check_container_disks() {
+    local list id host table full=''
+    list=$(pct list 2>/dev/null | awk '$2 == "running" {print $1, $NF}') || return 0 # check_guests says so.
+    while read -r id host; do
+        [ -n "$id" ] || continue
+        # MP, volume, size, used, available, percent, path. A path can have spaces, so it is all that follows.
+        if ! table=$(pct df "$id" 2>/dev/null </dev/null); then wrong guestdisk "can't read the disks of $host"; continue; fi
+        full+=$(awk -v host="$host" -v limit="$disk_limit" 'NR > 1 && $6 + 0 >= limit {
+            percent = int($6); $1 = $2 = $3 = $4 = $5 = $6 = ""; sub(/^ +/, ""); printf ", %s %s %d%% full", host, $0, percent}' <<<"$table")
+    done <<<"$list"
+    [ -z "$full" ] || wrong guestdisks "${full#, }"
+}
+
 # Without a majority of votes nothing can be started or changed in the cluster, while what runs goes on as if nothing were wrong.
 check_cluster() {
     local conf=$guests/corosync.conf said have want lost=''
@@ -196,6 +210,7 @@ check_drives
 check_hardware
 check_pools
 check_guests
+check_container_disks
 check_cluster
 check_units
 finish "$name" "${1-}"

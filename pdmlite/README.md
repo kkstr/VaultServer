@@ -6,8 +6,8 @@ The script, the choice of commit and the settings are Claude's proposal.
 
 | | |
 | --- | --- |
-| Pinned commit | `9db09de603da25001606efd0a485e8c6b7c2ac94`, PDMLite's `main` on 2026-12-24, after its pull requests #29 and #30. On the Dell since then. Build the add-in from the same commit |
-| Its tree (checksum of all its files) | `0bcb558376a45542a6fa521a501bcf057c3ef120` |
+| Pinned commit | `2dfe0df66f808dc4294f3516272a02b71ffc8ef7`, PDMLite's `main` on 2026-12-24, after its pull request #44. Not on the Dell yet. Build the add-in from the same commit |
+| Its tree (checksum of all its files) | `e8fadbc93b05953b7a211dcb89fcd2c015b68f70` |
 | Built with | `rust:1.100.1-slim-trixie`, pinned by checksum, in a container that is removed afterwards |
 
 ### Pinning another commit

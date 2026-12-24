@@ -11,7 +11,7 @@ Reporting through Gatus and the two reports below are what k asked for. **The li
 | `_vault-health` | every 5 minutes | at once on a fault, and after 20 to 40 minutes of silence |
 | `_vault-backup` | every hour, **off until backups are connected** | the same, if the last good backup is over 26 hours old |
 | `_pve-health` from `pve`, `_pve2-health` from `pve2` | every 5 minutes, since 2026-12-24 | the same as `_vault-health` |
-| `_pve-case` from `pve`: its case was opened. **Not installed yet** | every 5 minutes | at once, and every day until it is acknowledged |
+| `_pve-case` from `pve`: its case was opened. On `pve` since 2026-12-24. **The Pi doesn't know the name yet** | every 5 minutes | at once, and every day until it is acknowledged |
 
 ## What counts as a fault
 
@@ -44,7 +44,7 @@ installs `pve-health.sh`. It only reads. With `--print`, it was tried on both, `
 | Virtual machines and containers that start by themselves | not running | One without "Start at boot" is left out |
 | systemd units | any failed | Something that should run doesn't |
 
-### The case of `pve` was opened (not installed yet)
+### The case of `pve` was opened
 
 The PowerEdge T630 has a switch under its side panel. Its iDRAC writes each opening and closing in its own event log, and `ipmitool`,
 which is there already, reads that. `pve2` has no such chip, so it says nothing about its case.

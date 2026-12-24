@@ -276,7 +276,7 @@ sudo systemctl stop vaultserver-pve-health.timer
 run() { : > "$gatus_log"; sudo systemctl start vaultserver-pve-health.service; cat "$gatus_log"; }
 well() { proxmox_well; }
 run
-has "200 _$(hostname | tr A-Z a-z)-health success=true error=" "$gatus_log"
+has "200 _$(hostname | tr '[:upper:]' '[:lower:]')-health success=true error=" "$gatus_log"
 
 [ "$(HEALTH_NODE=pve "$here/../monitor/pve-health.sh" --name)" = _pve-health ]
 [ "$(HEALTH_NODE=pve2 "$here/../monitor/pve-health.sh" --name)" = _pve2-health ]
@@ -300,7 +300,7 @@ fails sudo systemd-run --wait --unit=stand-in-broken false
 alarms 'failed: stand-in-broken.service'
 
 sudo bash "$script" --test-alarm
-has "200 _$(hostname | tr A-Z a-z)-health success=false error=test alarm sent on purpose" "$gatus_log"
+has "200 _$(hostname | tr '[:upper:]' '[:lower:]')-health success=false error=test alarm sent on purpose" "$gatus_log"
 sudo rm -r /etc/systemd/system/vaultserver-pve-health.service.d
 sudo bash "$script" --undo
 [ ! -e /usr/local/lib/vaultserver ] && [ ! -e /etc/vaultserver ] && [ ! -e /etc/systemd/system/vaultserver-pve-health.timer ]

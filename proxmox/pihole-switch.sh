@@ -87,7 +87,7 @@ check() {
 take() {
     trap 'say "It stopped before the end."' ERR
     say "Waiting for $house to be free and vault to be on $vault, for at most $((patience / 60)) minutes."
-    # shellcheck disable=SC2317 # wait_until calls it.
+    # shellcheck disable=SC2317,SC2329 # wait_until calls it.
     left() { can_save && is_free "$house" 1 && is_there "$vault" && is_free "$house" 2; }
     if ! wait_until "$patience" left; then
         say "Vault did not leave $house. Nothing was changed."

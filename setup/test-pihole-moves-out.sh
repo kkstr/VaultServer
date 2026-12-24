@@ -5,7 +5,7 @@
 # shellcheck disable=SC2024 # The output files are meant to belong to the user who runs the test.
 set -Eeuo pipefail
 [ "${GITHUB_ACTIONS-}" = true ] || { echo "this changes the machine; it is only for GitHub Actions" >&2; exit 1; }
-trap 'echo "failed at line $LINENO: $BASH_COMMAND" >&2; cat /var/log/pihole-moves-out.log; ip -br address; sudo cat /etc/netplan/50-home.yaml' ERR
+trap 'echo "failed at line $LINENO: $BASH_COMMAND" >&2; sudo cat /var/log/pihole-moves-out.log; ip -br address; sudo cat /etc/netplan/50-home.yaml' ERR
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 script=$here/pihole-moves-out.sh
 house=192.168.0.110 new=192.168.0.12 spare=192.168.0.13 tail=100.109.203.88
@@ -95,7 +95,7 @@ before=$SECONDS
 fails move --apply
 echo "It took $((SECONDS - before)) s."
 as_before
-grep "Everything is as it was before" /var/log/pihole-moves-out.log
+sudo grep "Everything is as it was before" /var/log/pihole-moves-out.log
 
 step "Something else takes it and doesn't answer: this machine doesn't take it back"
 box bash -c "until arping -D -q -c 2 -w 2 -I eth0 $house; do sleep 0.3; done; ip address add 192.168.0.99/24 dev lo; ip link add quiet link eth0 type macvlan; ip link set quiet up; ip address add $house/32 dev quiet; iptables -I INPUT -d $house -j DROP" &
@@ -104,22 +104,31 @@ fails move --apply
 wait $taker
 [ "$(mine)" = "$new/24" ]
 runs
-grep "SOMETHING ELSE HAS" /var/log/pihole-moves-out.log
+sudo grep "SOMETHING ELSE HAS" /var/log/pihole-moves-out.log
 box ip link del quiet
 box iptables -F
 move --back
 as_before
 
+# Asks all the time, as a computer at home does, and says for how long nothing came.
+watch_start() {
+    client bash -c "while :; do date +%s; dig +short +time=1 +tries=1 @$house ad.doubleclick.net | grep -x 0.0.0.0 || echo none; done" >"$work/seen" &
+    watcher=$!
+}
+watch_end() {
+    sleep 3
+    sudo pkill -f 'while :; do date' || true
+    wait $watcher || true
+    echo "Seconds without an answer: $(paste - - <"$work/seen" | awk '$2 == "none" { if (!a) a = $1; b = $1 } END { print a ? b - a + 1 : 0 }')"
+    tail -4 "$work/seen" | grep -x 0.0.0.0 >/dev/null
+}
+
 step "The switch, seen from a computer at home"
-client bash -c "while :; do date +%s; dig +short +time=1 +tries=1 @$house ad.doubleclick.net | grep -x 0.0.0.0 || echo none; done" >"$work/seen" &
-watcher=$!
+watch_start
 box_takes
 move --apply
 wait $taker
-sleep 2
-sudo pkill -f 'while :; do date' || true
-wait $watcher || true
-echo "Seconds without an answer: $(paste - - <"$work/seen" | awk '$2 == "none" { if (!a) a = $1; b = $1 } END { print a ? b - a + 1 : 0 }')"
+watch_end
 [ "$(mine)" = "$new/24" ]
 [ "$(box_has)" = "$house/24" ]
 fails runs
@@ -142,18 +151,20 @@ fails runs
 blocked_by box
 
 step "Going back"
-(sleep 6; box_leaves) &
+watch_start
+(sleep 8; box_leaves) &
 move --back
+watch_end
 as_before
 move --back # Again: it is back already.
 
 step "A lost connection halfway does no harm"
 box_takes
 sudo --preserve-env=MOVE_PORT,MOVE_PATIENCE setsid bash "$script" --apply >"$work/lost" 2>&1 &
-for _ in $(seq 100); do if grep -q 'Names in the house stop' /var/log/pihole-moves-out.log && ! grep -q finished /var/log/pihole-moves-out.log; then break; fi; sleep 0.2; done
+for _ in $(seq 100); do if sudo grep -q 'Names in the house stop' /var/log/pihole-moves-out.log && ! sudo grep -q finished /var/log/pihole-moves-out.log; then break; fi; sleep 0.2; done
 sudo pkill -KILL -f "^bash $script --apply"
 wait $taker
-for _ in $(seq 60); do if grep -q '^finished: well' /var/log/pihole-moves-out.log; then break; fi; sleep 1; done
+for _ in $(seq 60); do if sudo grep -q '^finished: well' /var/log/pihole-moves-out.log; then break; fi; sleep 1; done
 move
 
 step "The container is off for good: back without it"

@@ -66,6 +66,19 @@ file_with() { # ADDRESS
     mapfile -t files < <(grep -lF "$1/24" /etc/netplan/*.yaml 2>/dev/null)
     [ "${#files[@]}" = 1 ] && [ "$(grep -cF "$1/24" "${files[0]}")" = 1 ] && echo "${files[0]}"
 }
+# Tells everyone at home which network card has the address now. Otherwise they go on asking the old one for a while.
+announce() { # ADDRESS
+    python3 - "$1" "$port" <<'PY' || true
+import socket, sys, time
+address = socket.inet_aton(sys.argv[1])
+s = socket.socket(socket.AF_PACKET, socket.SOCK_RAW)
+s.bind((sys.argv[2], 0))
+card, everyone = s.getsockname()[4], b"\xff" * 6
+for _ in range(3):
+    s.send(everyone + card + b"\x08\x06\0\1\x08\0\6\4\0\1" + card + address + everyone + address)
+    time.sleep(0.2)
+PY
+}
 set_address() { # FROM TO
     local file
     file=$(file_with "$1") || return 1
@@ -73,7 +86,8 @@ set_address() { # FROM TO
     netplan apply || return 1
     # Removes the old one in case it stayed: two machines must never have it.
     ip address del "$1/24" dev "$port" 2>/dev/null || true
-    wait_until 15 has_address "$2" && ! has_address "$1"
+    wait_until 15 has_address "$2" && ! has_address "$1" || return 1
+    announce "$2"
 }
 
 moved() {
@@ -124,7 +138,7 @@ move_out() {
 move_back() {
     if stopped_here; then docker start pihole >/dev/null; fi
     say "Waiting until nothing answers on $house, for at most $((patience / 60)) minutes."
-    # shellcheck disable=SC2317 # wait_until calls it.
+    # shellcheck disable=SC2317,SC2329 # wait_until calls it.
     left() { is_free "$house" && { [ "$container_off" = yes ] || is_there "$spare"; } && is_free "$house"; }
     if ! wait_until "$patience" left; then
         docker stop pihole >/dev/null

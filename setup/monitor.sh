@@ -58,6 +58,8 @@ problems=0
 result() { # OK? TEXT
     if [ "$1" = yes ]; then echo "ok:      $2"; else echo "MISSING: $2"; problems=$((problems + 1)); fi
 }
+# Some terminals, such as the shell in Proxmox's page, put ESC[200~ and ESC[201~ around what is pasted. Spaces go too.
+pasted() { printf %s "$1" | sed 's/\x1b\{0,1\}\[20[01]~//g' | tr -d '[:space:][:cntrl:]'; }
 yes_if() { if "$@" >/dev/null 2>&1; then echo yes; else echo no; fi; }
 installed() {
     local f
@@ -135,12 +137,14 @@ if [ "$ask" = yes ]; then
     trap '{ stty echo </dev/tty; } 2>/dev/null || true' EXIT
     printf 'Address of the reports, or just Enter for %s: ' "$default_url" >/dev/tty
     IFS= read -r url </dev/tty
+    url=$(pasted "$url")
     url=${url:-$default_url}
     [[ $url =~ ^https?://[A-Za-z0-9._:/-]+$ ]] || fail "that is not a web address. Nothing was changed"
     # Off before the prompt is shown, so that nothing typed or sent straight after it can appear.
     stty -echo </dev/tty
     printf 'Token from the Pi (nothing shows as you type): ' >/dev/tty
     IFS= read -r token </dev/tty
+    token=$(pasted "$token")
     stty echo </dev/tty
     echo >/dev/tty
     [[ $token =~ ^[0-9a-f]{48}$ ]] || fail "the token is 48 characters, 0-9 and a-f. Nothing was changed"

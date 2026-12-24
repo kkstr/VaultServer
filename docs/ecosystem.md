@@ -34,7 +34,9 @@ parent folder on the main PC
   Pi, it belongs in VaultServer or VaultAssist. The Rust server code stays in PDMLite, because the server and add-in change
   together (proposed).
 - **One program per guest in Proxmox** (k, 2026-12-24). A simple one, such as Pi-hole, gets a folder in ServerDocumentation and no repository.
-- `FastLib`, in the same parent folder, is a separate project (k). Leave it alone.
+- `FastLib`, in the same parent folder, is k's generator of standard parts, a project of its own. Since 2026-12-24 it saves its parts into
+  PDMLite (k), through the programs that PDMLite's installer puts on the PC. PDMLite must keep `PdmLite.Menu.exe --quiet check-in` and
+  the answers of `pdm-helper` working for it.
 - The CAD worker and local AI on the main PC have no repository yet. Ask k before choosing one.
 
 ## Machines

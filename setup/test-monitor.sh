@@ -234,7 +234,7 @@ stand_in() { printf '#!/bin/sh\n%s\n' "$2" | sudo tee "/usr/local/bin/$1" >/dev/
 stand_in pveversion 'echo pve-manager'
 stand_in qm "cat $fake/qm"
 stand_in pct "cat $fake/pct"
-stand_in pvecm "cat $fake/quorum"
+stand_in corosync-quorumtool "cat $fake/quorum"
 stand_in lvs "cat $fake/lvs"
 stand_in ipmitool "cat $fake/ipmi"
 stand_in smartctl "case \$1 in --scan) cat $fake/scan ;; *) for last; do :; done; cat $fake/\$last ;; esac"
@@ -254,7 +254,7 @@ proxmox_well() {
         'USB Over-current | 1Dh | ns  | 34.1 | No Reading' 'Status           | 62h | ok  | 10.1 | Presence detected' \
         'Drive 0          | A0h | ok  |  7.1 | Drive Present' | put ipmi
     echo '  data 1.85 0.26' | put lvs
-    echo 'Quorate:          Yes' | put quorum
+    printf '%s\n' 'Quorate:          Yes' 'Total votes:      3' | put quorum
     printf '%s\n' ' VMID NAME STATUS MEM(MiB) BOOTDISK(GiB) PID' ' 100 vault running 14336 245.00 9529' ' 900 test stopped 1 1 0' | put qm
     printf '%s\n' 'VMID       Status     Lock         Name' '110        running                 pihole' | put pct
     printf 'name: vault\nonboot: 1\n' | put pve/qemu-server/100.conf
@@ -309,6 +309,13 @@ fails sudo systemd-run --wait --unit=stand-in-broken false
 alarms 'failed: stand-in-broken.service'
 echo 'Quorate:          No' | put quorum; run; has 'success=true' "$gatus_log" # Not in a cluster.
 echo | put pve/corosync.conf; alarms 'no majority in the cluster'
+# Two nodes and the Pi's vote.
+printf '%s\n' '    quorum_votes: 1' '    quorum_votes: 1' '  device {' '    votes: 1' '  }' | put pve/corosync.conf
+votes() { printf '%s\n' 'Quorate:          Yes' "Total votes:      $1" '         1          1    A,V,NMW pve (local)' "         0          $2            Qdevice" | put quorum; }
+votes 3 1; run; has 'success=true' "$gatus_log"
+votes 2 0; alarms "2 of 3 votes in the cluster, the Pi's is missing"
+votes 2 1; run; run; run; has 'error=2 of 3 votes in the cluster' "$gatus_log"; fails grep "the Pi's" "$gatus_log"
+well; run; has 'success=true' "$gatus_log"
 
 sudo bash "$script" --test-alarm
 has "200 _$(hostname | tr '[:upper:]' '[:lower:]')-health success=false error=test alarm sent on purpose" "$gatus_log"

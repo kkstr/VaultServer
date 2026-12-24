@@ -90,6 +90,7 @@ flowchart TB
 | Agents on the Dell | Vault API | Through MCP servers | Own read-only key (proposed). Never the files or database directly |
 | Pi | Dell, ports 22 and 7300 | Gatus checks | None needed. `/health` and `/health/jobs` work without a key |
 | Pi | `pve` and `pve2`, ports 22 and 8006 | Gatus checks | None needed |
+| `pve` and `pve2` | Pi, port 5403 at home | The Pi's third vote for the cluster (since 2026-12-24) | A certificate signed on the Pi. Only the two nodes get through |
 | `pve` and `pve2` | Pi, port 3002 | Each reports its own health every 5 minutes | The same token as the Dell |
 | Pi | Pi-hole, ports 53, 443 and 8080 | Gatus checks, and the dashboard's numbers | None for the checks. Pi-hole's app password for the numbers |
 | Dell | Pi, port 3002 over Tailscale | Reports its own health every 5 minutes | A token that can only report |
@@ -98,11 +99,12 @@ flowchart TB
 
 **If one stops**
 
-- **Pi:** the vault keeps working, but nobody is told when something breaks.
+- **Pi:** the vault keeps working, but nobody is told when something breaks. The cluster has 2 of 3 votes, which is enough.
 - **Dell:** files that are checked out stay editable and are checked in later. The Pi sends emails about the Dell and the
   vault. Names in the house don't depend on it.
 - **`pve`:** the Dell stops with it.
-- **Either node:** the other can't start or change guests until both are back, or a third vote is there.
+- **Either node:** the other keeps working, because the Pi gives the cluster a third vote (since 2026-12-24). If the Pi is off too, the node that is left can't start or change
+  guests: see [its notes](https://github.com/kkstr/VaultAssist/blob/main/qdevice/README.md).
 - **Pi-hole's container, or `pve2`:** names stop working for devices that only know Pi-hole, until the modem is set back to DHCP (see
   [its notes](https://github.com/kkstr/ServerDocumentation/blob/main/guests/pihole/README.md)). The Dell and the Pi ask Quad9 themselves, so the email still goes.
 - **Main PC:** the vault and agents carry on. CAD jobs wait.
@@ -150,7 +152,7 @@ k decided that backups can wait. Until step 5 the vault is the only copy, so k k
 - **Merging:** on 2026-12-23 k let the Claude session then at work push, review and merge in the three repositories. That was for that
   session. A new one asks k first whether it may. Subagents open pull requests and never merge (proposed).
 - **The modem and `sudo`:** changes to the modem, and anything that needs `sudo`, are k's to approve or run.
-- **The Pi monitors, and is the backup way into the home network** (k, 2026-12-24). No Pi-hole, agents or tests on it.
+- **The Pi monitors, and is the backup way into the home network** (k, 2026-12-24). No Pi-hole, agents or tests on it. The one exception is the cluster's third vote (k, 2026-12-24).
 - **Unattended agents** run on the Dell as the user `agent`, without `sudo` or Tailscale, and never as `krist`.
 - **Secrets** never go into Git, prompts or logs: passwords, vault keys, private SSH keys, the Gmail app password, Kuma push
   addresses, the restic password and licence keys. k keeps them in Dashlane. A repository only lists their names.

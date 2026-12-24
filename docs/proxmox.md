@@ -42,5 +42,4 @@ upgraded that day. Going back to it loses all vault work since, and it is on the
 ## Still to do
 
 1. **A backup of the virtual machine on another machine, and a restore that has been tried.** Not yet: k decided on 2026-12-24 that it isn't critical, because of the RAID.
-2. A third vote for the two nodes (proposed: QDevice on the Pi). k hasn't decided.
-3. Once a backup works, and with k's OK, delete the pack in `/root/move` on `pve`. It holds every secret of `vault`.
+2. Once a backup works, and with k's OK, delete the pack in `/root/move` on `pve`. It holds every secret of `vault`.

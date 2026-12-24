@@ -98,8 +98,16 @@ check_guests() {
 
 # Without a majority of votes nothing can be started or changed in the cluster, while what runs goes on as if nothing were wrong.
 check_cluster() {
-    [ -e "$guests/corosync.conf" ] || return 0 # A server on its own.
-    pvecm status 2>/dev/null | grep -q '^Quorate: *Yes' || wrong cluster "no majority in the cluster"
+    local conf=$guests/corosync.conf said have want lost=''
+    [ -e "$conf" ] || return 0 # A server on its own.
+    said=$(corosync-quorumtool -s 2>/dev/null) || true # It also fails when votes are short.
+    if ! grep -q '^Quorate: *Yes' <<<"$said"; then wrong cluster "no majority in the cluster"; return; fi
+    # From the settings, because corosync itself expects fewer after it started alone. The Pi's third vote is lost silently otherwise.
+    want=$(awk '/^ *(quorum_)?votes:/ {n += $2} END {print n + 0}' "$conf")
+    have=$(awk '/^Total votes:/ {print $3}' <<<"$said")
+    [ "${have:-0}" -lt "$want" ] || return 0
+    if grep -q '^ *device *{' "$conf" && ! grep -Eq '^ *0 +1 +Qdevice' <<<"$said"; then lost=", the Pi's is missing"; fi
+    wrong cluster "${have:-0} of $want votes in the cluster$lost"
 }
 
 if [ "${1-}" = --count-drives ]; then drives | wc -l; exit 0; fi

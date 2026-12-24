@@ -1,6 +1,6 @@
 # PDMLite on the Dell
 
-**Running commit: `2dfe0df`. Upgraded by k on 2026-12-24 at 19:12, from `9db09de`** with
+**Running commit: `9799ab2`. Upgraded by k on 2026-12-24 at 22:23, from `2dfe0df`** with
 `setup/pdmlite.sh --upgrade`. First installed the same day at `ad82777`, with a new, empty, throwaway vault.
 The script, the choice of commit and the settings are Claude's proposal.
 
@@ -145,7 +145,7 @@ the main PC was the same as version 3 in the vault. The Dell's vault is the only
 deleted on 2026-12-24.
 
 1. Done: the Dell has sign-in. [Set the password](#password-and-keys) if it isn't set.
-2. Done: the add-in on the main PC is installed from PDMLite `2dfe0df`, the same as the server, and opens the vault under This PC.
+2. Done: the add-in on the main PC is installed from PDMLite `9799ab2`, the same as the server, and opens the vault under This PC.
    [PDMLite's add-in guide](https://github.com/kkstr/PDMLite/blob/main/addin/README.md) has the steps.
 3. In SOLIDWORKS, **Tools > PDMLite > Settings**: server `http://100.109.203.88:7300`, the username and password, and a
    **new, empty vault folder**. Press **Connect**.

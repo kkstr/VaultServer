@@ -427,14 +427,15 @@ case_well; mails 1
 echo "The Pi is away: nothing counts as seen"
 no_mails; before=$(sudo cat "$seen"); opened 3; closed 4
 kill "$gatus"; wait "$gatus" 2>/dev/null || true
-for _ in 1 2 3; do fails run; done
+away() { fails sudo systemctl start vaultserver-pve-health.service; }
+for _ in 1 2 3; do away; done
 [ "$(sudo cat "$seen")" = "$before" ]; sudo test ! -e "$told"
 start_gatus; run; has "200 $node-case success=false error=case opened 1 time(s)" "$gatus_log"; mails 1
 sudo rm "$counts"; case_same 'case opened 1 time(s)'
 # It goes away just before the alarm would end, and the case is opened meanwhile.
 kill "$gatus"; wait "$gatus" 2>/dev/null || true
-fails run; [ "$(sudo cat "$seen")" = "$before" ]
-opened 5; closed 6; fails run; no_mails
+away; [ "$(sudo cat "$seen")" = "$before" ]
+opened 5; closed 6; away; no_mails
 start_gatus; sudo rm -f "$counts"; case_alarm 'case opened 2 time(s)'; mails 1
 case_same 'case opened 2 time(s)'; case_well
 

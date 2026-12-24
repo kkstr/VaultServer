@@ -24,6 +24,7 @@ programs=/usr/local/lib/vaultserver
 units=/etc/systemd/system
 config=/etc/vaultserver/report.conf
 kept=/var/lib/vaultserver
+case_seen=$kept/case-acknowledged
 drop_in=$units/pdmlite-backup.service.d/vaultserver.conf
 scripts=(report.sh dell-health.sh backup-report.sh)
 all_units=(vaultserver-health.service vaultserver-health.timer vaultserver-backup-report.service
@@ -105,7 +106,7 @@ if [ "$mode" = undo ]; then
     for f in "${scripts[@]}"; do rm -f "${programs:?}/${f:?}"; done
     rm -f /etc/systemd/system/pdmlite-backup.service.d/vaultserver.conf /etc/vaultserver/report.conf \
         /etc/vaultserver/report.conf.new /var/lib/vaultserver/last-backup-good /run/vaultserver-health/counts \
-        /run/vaultserver-health/counts.new
+        /run/vaultserver-health/counts.new "$case_seen" "$case_seen.new"
     rmdir /etc/systemd/system/pdmlite-backup.service.d /usr/local/lib/vaultserver /etc/vaultserver \
         /run/vaultserver-health 2>/dev/null || true
     systemctl daemon-reload
@@ -183,6 +184,8 @@ if [ "$proxmox" = yes ]; then
     sed -i '/^DRIVES=/d' "$config"
     echo "DRIVES=$drives" >> "$config"
     echo "It expects the $drives drives."
+    # The openings before the first installation count as known, and are shown. Never again after that: it would end an alarm.
+    [ -e "$case_seen" ] || "$programs/pve-health.sh" --acknowledge
 fi
 systemctl daemon-reload
 systemctl enable --quiet --now "$timer.timer"

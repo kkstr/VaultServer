@@ -46,7 +46,6 @@ copies=/var/lib/vaultserver/pdmlite-before
 vault=/var/lib/pdmlite/vault
 traces=(/var/lib/pdmlite /etc/pdmlite.conf /usr/local/bin/pdm-server /etc/systemd/system/pdmlite.service)
 normal_name=example.com
-blocked_name=ad.doubleclick.net
 
 fail() { echo "refused: $*" >&2; exit 1; }
 usage() { echo "usage: pdmlite.sh [--apply | --upgrade | --go-back] [--source FILE]" >&2; exit 2; }
@@ -121,12 +120,6 @@ only_on_tailscale() { [ "$(ss -Hltn "sport = :$port" | awk '{print $4}')" = "$ta
 refused() { [ "$(curl -s --max-time 5 -o /dev/null -w '%{http_code}' "$@" "http://$tail:$port/api/v1/files")" = 401 ]; }
 keeps_trying() { [ "$(systemctl show -p StartLimitIntervalUSec --value pdmlite.service)" = 0 ]; }
 
-ask() { dig +short +time=3 +tries=3 "$@"; }
-resolves() { ask "@$1" "$normal_name" A | grep -E '^[1-9][0-9]*(\.[0-9]+){3}$' >/dev/null; }
-blocks() { [ "$(ask "@$1" "$blocked_name" A)" = 0.0.0.0 ]; }
-pihole_listens() { ss -Hlun "sport = :53" | awk '{print $4}' | grep -xF "$home:53" >/dev/null; }
-pihole_works() { resolves "$home" && resolves "$tail" && blocks "$home" && blocks "$tail"; }
-
 # What has to be true once it runs.
 works() {
     result "$(yes_if systemctl is-active --quiet pdmlite.service)" "the server is running"
@@ -148,7 +141,7 @@ works() {
 # What has to be true before anything is changed.
 preconditions() {
     local program
-    for program in curl ss ip dig git tar systemctl; do
+    for program in curl ss ip git tar systemctl; do
         result "$(yes_if command -v "$program")" "the command $program is here"
     done
     result "$(yes_if has_address "$tail")" "this machine has the Tailscale address $tail"
@@ -165,14 +158,6 @@ preconditions() {
     fi
     result "$(yes_if test -r "$source_file")" "the PDMLite source, $source_file, is here"
     [ ! -r "$source_file" ] || result "$(yes_if right_source)" "and is commit $commit"
-}
-
-pihole_checked() {
-    if pihole_listens; then
-        result "$(yes_if pihole_works)" "Pi-hole answers and blocks"
-    else
-        echo "note:    Pi-hole isn't listening on $home, so it was not checked"
-    fi
 }
 
 sign_in_hint() {
@@ -215,7 +200,6 @@ go_back() {
         systemctl start pdmlite.service
         wait_for_health || true
         works
-        pihole_checked
         [ "$problems" -eq 0 ] || fail "not everything is as it should be. See MISSING above and: journalctl -u pdmlite
 The database was not touched"
         mark installed "$back"
@@ -236,7 +220,6 @@ The database was not touched"
     systemctl start pdmlite.service
     wait_for_health || true
     works
-    pihole_checked
     [ "$problems" -eq 0 ] || fail "not everything is as it should be. See MISSING above and: journalctl -u pdmlite
 Running --go-back again tries once more"
     mark installed "$back"
@@ -267,7 +250,6 @@ esac
 if [ "$state" = installed ]; then
     echo "PDMLite $commit is installed. Only checking: the installer is not run again."
     works
-    pihole_checked
     echo "Nothing was changed."
     [ "$problems" -eq 0 ] || { [ "$mode" != check ] && exit 1; exit 3; }
     exit 0
@@ -277,7 +259,6 @@ if [ "$mode" = check ]; then
     if [ "$state" = old ]; then
         echo "PDMLite $was is installed. --upgrade takes it to $commit."
         works
-        pihole_checked
     else
         preconditions
         has_docker || result no "Docker (--apply installs it)"
@@ -319,8 +300,6 @@ dns_before=$(dns_state)
 docker_before=$(docker_state)
 tailscale_before=$(tailscale_state)
 guard_before=$(guard_state || true)
-pihole_before=no
-if pihole_listens && pihole_works; then pihole_before=yes; fi
 
 # A run that was killed leaves its folder.
 rm -rf /var/tmp/pdmlite-build.*
@@ -343,7 +322,7 @@ unpacked add -A -f .
 Make it again as pdmlite/README.md says. PDMLite was not touched"
 
 echo "Building PDMLite $commit in a container. The first time downloads about 1 GB and takes a few minutes."
-# A container that goes away afterwards, limited so that Pi-hole keeps running. Cargo.lock fixes what it downloads.
+# A container that goes away afterwards, limited so that the rest keeps running. Cargo.lock fixes what it downloads.
 # Docker refuses more processors than there are.
 cpus=$(nproc)
 [ "$cpus" -le 8 ] || cpus=8
@@ -443,11 +422,6 @@ $way_back"
 fi
 
 works
-if [ "$pihole_before" = yes ]; then
-    result "$(yes_if pihole_works)" "Pi-hole still answers and blocks"
-else
-    echo "note:    Pi-hole wasn't answering before this, so it was not checked"
-fi
 result "$(yes_if test "$(docker_state)" = "$docker_before")" "Docker and its containers are as before"
 result "$(yes_if test "$(tailscale_state)" = "$tailscale_before")" "Tailscale is as before"
 result "$(yes_if test "$(guard_state || true)" = "$guard_before")" "the user agent's firewall table is as before"

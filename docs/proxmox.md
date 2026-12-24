@@ -22,6 +22,10 @@ Different from the OptiPlex:
   `/etc/netplan/00-installer-config.yaml`, not by the modem. The port is still called `enp0s31f6`, so the other files fit.
 - **Its health report leaves out the CPU's temperature and the drive's health.** Nothing watches the T630's own drives yet.
 
+## Pi-hole
+
+Not in this virtual machine since 2026-12-24, but in container 110 on the second node: see [its notes](https://github.com/kkstr/ServerDocumentation/blob/main/guests/pihole/README.md).
+
 ## How it was moved
 
 Without a screen or USB stick. `setup/pack-for-move.sh` stopped the vault and Docker and packed all the files. They were unpacked on

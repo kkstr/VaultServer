@@ -1,6 +1,6 @@
 #!/bin/bash
 # Packs this Dell's files so that they can be rebuilt as a virtual machine. It changes no settings and deletes nothing else.
-#   sudo bash pack-for-move.sh          stop the vault and Docker, pack, start Docker (Pi-hole) again. THE VAULT STAYS STOPPED,
+#   sudo bash pack-for-move.sh          stop the vault and Docker, pack, start Docker again. THE VAULT STAYS STOPPED,
 #                                       so that nothing can be checked in here after the copy is made.
 #   sudo bash pack-for-move.sh --undo   start the vault here again and delete the pack
 # The pack holds everything on this machine, secrets included. Only root and krist can read it. Delete it after the move.
@@ -38,7 +38,7 @@ echo "1/4 Writing down how the drive is divided"
 sfdisk -d /dev/nvme0n1 > "$out/partitions.txt"
 vgcfgbackup -f "$out/lvm.txt" ubuntu-vg > /dev/null
 
-echo "2/4 Stopping the vault and Docker. Pi-hole is off for a minute or two"
+echo "2/4 Stopping the vault and Docker"
 systemctl stop pdmlite
 systemctl stop docker.socket docker containerd
 [ "$(systemctl is-active pdmlite || true)" != active ] || { echo "The vault did not stop."; exit 1; }

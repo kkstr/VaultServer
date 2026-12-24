@@ -11,7 +11,7 @@ Reporting through Gatus and the two reports below are what k asked for. **The li
 | `_vault-health` | every 5 minutes | at once on a fault, and after 20 to 40 minutes of silence |
 | `_vault-backup` | every hour, **off until backups are connected** | the same, if the last good backup is over 26 hours old |
 | `_pve-health` from `pve`, `_pve2-health` from `pve2` | every 5 minutes, since 2026-12-24 | the same as `_vault-health` |
-| `_pve-case` from `pve`: its case was opened. On `pve` since 2026-12-24. On the Pi since 2026-12-25. No real opening tried yet | every 5 minutes | at once, and every day until it is acknowledged |
+| `_pve-case` from `pve`: its case was opened. On `pve` since 2026-12-24. On the Pi since 2026-12-25. k opened it that day at 09:22, and the email came | every 5 minutes | at once, every day while it stays open, and once it is over |
 
 ## What counts as a fault
 
@@ -54,14 +54,20 @@ which is there already, reads that. `pve2` has no such chip, so it says nothing 
   log already had six openings.
 - **It is reported at once,** not after three checks, as `case opened 1 time(s), last 12/24/26 22:33:32 AEDT`. That text is on the page of
   Gatus, not in the email. Until Gatus knows `pve case`, the ordinary report of `pve` says it, after three checks.
-- **When it was you,** end the alarm on `pve`, as root. It shows what it acknowledges. The next check, within 5 minutes, reports it:
+- **The alarm ends by itself** (k, 2026-12-25), and the next opening sends an email again. That takes a closed case, two reports that the Pi
+  accepted, and 8 minutes of internet on the Pi, so that the email has surely gone. Mostly it is over about 10 minutes after the first report.
+  Nothing has to be done on `pve`.
+- **While the case is open, the alarm stays on.** An opening that the Pi hasn't heard of stays new, however long the Pi is away.
+- **Opened again while the alarm is still on:** the next check ends the alarm and starts it again, so that one sends an email too. Several
+  openings between two checks share one email, and the page counts them.
+- **If the case has to stay open,** end the alarm on `pve`, as root. It shows what it acknowledges, and the next check reports it:
 
   ```bash
   /usr/local/lib/vaultserver/pve-health.sh --acknowledge
   ```
 
-- **Until then a second opening sends no email of its own.** The count on the page goes up.
-- Installing it acknowledges what is in the log by then. Running `--apply` again doesn't end an alarm.
+- `/var/lib/vaultserver` has two small files for this: `case-acknowledged`, up to where the log was seen, and `case-reported`, there only while the alarm is on.
+- Installing it acknowledges what is in the log by then. Running `--apply` again doesn't acknowledge anything.
 - **If the switch can't be read** or is unplugged, the ordinary report says so. It is never taken for closed.
 - An emptied event log is reported as well. The scripts never empty it. Leave it alone: on 2026-12-24 it was 1% full.
 - The times come from the iDRAC's clock. Some of the first entries are hours off, so the order counts, not the time.

@@ -106,7 +106,8 @@ if [ "$mode" = undo ]; then
     for f in "${scripts[@]}"; do rm -f "${programs:?}/${f:?}"; done
     rm -f /etc/systemd/system/pdmlite-backup.service.d/vaultserver.conf /etc/vaultserver/report.conf \
         /etc/vaultserver/report.conf.new /var/lib/vaultserver/last-backup-good /run/vaultserver-health/counts \
-        /run/vaultserver-health/counts.new "$case_seen" "$case_seen.new"
+        /run/vaultserver-health/counts.new "$case_seen" "$case_seen.new" \
+        "$kept/case-reported" "$kept/case-reported.new"
     rmdir /etc/systemd/system/pdmlite-backup.service.d /usr/local/lib/vaultserver /etc/vaultserver \
         /run/vaultserver-health 2>/dev/null || true
     systemctl daemon-reload

@@ -25,21 +25,40 @@ has() { grep -F -- "$1" "$2" >/dev/null || { echo "not in $2: $1" >&2; cat "$2" 
 sudo mkdir -p "$fake/bin" "$fake/sys/class/hwmon/hwmon0"
 
 cat > "$work/gatus.py" <<'PY'
-import http.server, sys, urllib.parse
-import os
+import http.server, json, os, sys, urllib.parse
 token, log = sys.argv[1], sys.argv[2]
+work = os.path.dirname(log)
+alarms = set() # As Gatus does it: an email when an alarm begins, and none again until it has ended.
 class H(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         u = urllib.parse.urlsplit(self.path)
         q = urllib.parse.parse_qs(u.query)
         ok = self.headers.get('Authorization') == 'Bearer ' + token
         name = u.path.split('/')[-2]
-        code = 401 if not ok else 404 if name.endswith('-case') and os.path.exists(os.path.dirname(log) + '/no-case') else 200
+        code = 401 if not ok else 404 if name.endswith('-case') and os.path.exists(work + '/no-case') else 200
         with open(log, 'a') as f:
             f.write('%s %s success=%s error=%s\n' % (code, name, q['success'][0],
                                                      q.get('error', [''])[0]))
+        if code == 200 and q['success'][0] == 'true':
+            alarms.discard(name)
+        elif code == 200 and name not in alarms and not os.path.exists(work + '/no-internet'):
+            alarms.add(name)
+            with open(work + '/mails', 'a') as f:
+                f.write(name + '\n')
         self.send_response(code)
         self.end_headers()
+    def do_GET(self): # The Pi's checks of its internet, in the words of Gatus v5.38.0.
+        u = urllib.parse.urlsplit(self.path)
+        n = int(urllib.parse.parse_qs(u.query)['pageSize'][0]) if u.path.endswith('/_internet/statuses') else 0
+        if os.path.exists(work + '/just-started'): n = 3
+        good = [i != 1 or not os.path.exists(work + '/internet-was-down') for i in range(n)]
+        body = json.dumps({'name': 'Internet', 'key': '_internet', 'results': [
+            {'hostname': '1.1.1.1', 'duration': 6453043, 'conditionResults': [{'condition': '[CONNECTED] == true', 'success': g}],
+             'success': g, 'timestamp': '2026-12-24T22:40:36.999207429Z'} for g in good],
+            'events': [{'type': 'HEALTHY', 'timestamp': '2026-12-24T22:05:36.992411586Z'}]}, separators=(',', ':')).encode()
+        self.send_response(200 if n else 404)
+        self.end_headers()
+        self.wfile.write(body)
     def log_message(self, *a): pass
 http.server.HTTPServer(('127.0.0.1', 3002), H).serve_forever()
 PY
@@ -239,7 +258,7 @@ stand_in qm "cat $fake/qm"
 stand_in pct "case \$1 in df) cat $fake/df\$2 ;; *) cat $fake/pct ;; esac"
 stand_in corosync-quorumtool "cat $fake/quorum"
 stand_in lvs "cat $fake/lvs"
-stand_in ipmitool "case \$1 in sel) cat $fake/sel ;; *) cat $fake/ipmi ;; esac"
+stand_in ipmitool "case \$1 in sel) cat $fake/sel; [ ! -e $fake/sel-later ] || { cat $fake/sel-later >>$fake/sel; rm $fake/sel-later; } ;; *) cat $fake/ipmi ;; esac"
 stand_in smartctl "case \$1 in --scan) cat $fake/scan ;; *) for last; do :; done; cat $fake/\$last ;; esac"
 sudo mkdir -p /etc/systemd/system/vaultserver-pve-health.service.d
 printf '%s\n' '[Unit]' 'StartLimitIntervalSec=0' '[Service]' "Environment=HEALTH_GUESTS=$fake/pve" \
@@ -346,48 +365,115 @@ votes 2 0; alarms "2 of 3 votes in the cluster, the Pi's is missing"
 votes 2 1; run; run; run; has 'error=2 of 3 votes in the cluster' "$gatus_log"; fails grep "the Pi's" "$gatus_log"
 well; run; has 'success=true' "$gatus_log"
 
-step "The case: an opening is reported at once, under its own name, until it is acknowledged"
+step "The case: an opening is reported at once, under its own name, and the alarm ends by itself"
 node=_$(hostname | tr '[:upper:]' '[:lower:]')
 health=/usr/local/lib/vaultserver/pve-health.sh
 seen=/var/lib/vaultserver/case-acknowledged
-case_well() { run; has "200 $node-case success=true" "$gatus_log"; has "200 $node-health success=true" "$gatus_log"; }
+told=/var/lib/vaultserver/case-reported
+case_well() { run; has "200 $node-case success=true" "$gatus_log"; fails grep -- '-case success=false' "$gatus_log"; has "200 $node-health success=true" "$gatus_log"; }
 case_alarm() { run; has "200 $node-case success=false error=$1" "$gatus_log"; has "200 $node-health success=true" "$gatus_log"; }
+case_same() { case_alarm "$1"; fails grep -- '-case success=true' "$gatus_log"; } # The alarm didn't end in between.
+mails() { [ "$(grep -c -- "$node-case" "$work/mails")" = "$1" ] || { cat "$work/mails" >&2; return 1; }; } # Since no_mails.
+no_mails() { : > "$work/mails"; }
+ack() { sudo "$health" --acknowledge > "$work/out" 2>&1; }
+no_mails
 case_well
-# Opened and closed between two checks.
+[ "$(sudo cat "$seen")" = "$(tail -n 1 "$fake/sel" | sed 's/^ *//')"$'\nclosed' ] # As the first version wrote it.
+# Opened and closed between two checks. Two reports, and then it ends.
 opened 4; closed 5
-case_alarm 'case opened 1 time(s), last 12/24/26 22:33:34 AEDT'
-case_alarm 'case opened 1 time(s)'
-sudo bash "$script" --apply > "$work/out" # Bringing it up to date doesn't end the alarm.
-case_alarm 'case opened 1 time(s)'
-# --print only prints.
-: > "$gatus_log"; rc=0
+case_same 'case opened 1 time(s), last 12/24/26 22:33:34 AEDT'
+case_same 'case opened 1 time(s)'
+case_well; case_well; mails 1
+sudo grep -q '^5 .*Deasserted$' "$seen"; sudo test ! -e "$told"
+# The next one sends an email again. --print only prints.
+opened 6; closed 7; case_same 'case opened 1 time(s), last 12/24/26 22:33:36 AEDT'; mails 2
+: > "$gatus_log"; rc=0; before=$(sudo sha256sum "$seen" "$told")
 sudo env HEALTH_GUESTS="$fake/pve" "$health" --print > "$work/out" || rc=$?
 [ "$rc" = 3 ] && has 'opened: case opened 1 time(s)' "$work/out" && [ ! -s "$gatus_log" ]
-ack() { sudo "$health" --acknowledge > "$work/out" 2>&1; }
-fails "$health" --acknowledge
-ack; has '22:33:34' "$work/out"; has 'The case is closed.' "$work/out"
-case_well
-# Open now, acknowledged while open, closed, and opened again.
-opened 6; switch ok "$is_open" Connected; case_alarm 'case is open now; case opened 1 time(s)'
-ack; has 'The case is open.' "$work/out"; case_well
-closed 7; switch ok '' Connected; case_well
-opened 8; closed 9; case_alarm 'case opened 1 time(s)'; ack; case_well
+[ "$(sudo sha256sum "$seen" "$told")" = "$before" ]
+# Bringing it up to date doesn't end the alarm. It checks once itself.
+: > "$gatus_log"; sudo bash "$script" --apply > "$work/out"; sudo systemctl stop vaultserver-pve-health.timer
+has "200 $node-case success=false error=case opened 1 time(s)" "$gatus_log"
+case_well; mails 2
+
+echo "Opened again while the alarm is on: an email of its own"
+no_mails; emptied; opened 1; closed 2; case_alarm 'case opened 1 time(s)'; mails 1
+opened 3; closed 4; opened 5; closed 6; case_alarm 'case opened 3 time(s), last 12/24/26 22:33:35 AEDT'; mails 2
+[ "$(grep -- -case "$gatus_log" | cut -d' ' -f3 | paste -sd' ')" = 'success=true success=false' ]
+case_same 'case opened 3 time(s)'; case_well; mails 2
+
+echo "Left open: one alarm that goes on, and ends once the case is closed"
+no_mails; opened 7; switch ok "$is_open" Connected
+for _ in 1 2 3 4; do case_same 'case is open now; case opened 1 time(s)'; done
+closed 8; switch ok '' Connected; case_well; mails 1
 # Open, though the log says nothing.
-switch ok "$is_open" Connected; case_alarm 'case is open now'; switch ok '' Connected; case_well
-# The event log was emptied: what is in it is new, and that it was emptied is said too.
-emptied; opened 2; case_alarm 'case opened 1 time(s), last 12/24/26 22:33:32 AEDT; the log of openings was emptied'
-ack; case_well
-echo 'SEL has no entries' | put sel; case_alarm 'the log of openings was emptied'; ack; case_well
-opened 1; case_alarm 'case opened 1 time(s)'; ack; case_well
+switch ok "$is_open" Connected; case_same 'case is open now'; switch ok '' Connected; case_well; mails 2
+
+echo "Opened right after the log was read: found by the next check"
+no_mails; opened 9; case_same 'case opened 1 time(s)'; case_same 'case opened 1 time(s)'
+echo '   a | 12/24/26 | 22:34:10 AEDT | Physical Security Intrusion | General Chassis intrusion () | Asserted' | put sel-later
+case_well; [ ! -e "$fake/sel-later" ]; mails 1
+case_same 'case opened 1 time(s), last 12/24/26 22:34:10 AEDT'; mails 2
+case_same 'case opened 1 time(s)'; case_well
+
+echo "No email can go: the alarm stays on until one has"
+no_mails; emptied; opened 1; closed 2; touch "$work/no-internet" "$work/internet-was-down"
+for _ in 1 2 3 4; do case_same 'case opened 1 time(s)'; done; mails 0
+rm "$work/no-internet"; case_same 'case opened 1 time(s)'; mails 1
+rm "$work/internet-was-down"; touch "$work/just-started"; case_same 'case opened 1 time(s)'
+rm "$work/just-started"; sudo touch -d '-10 min' "$told"; case_same 'case opened 1 time(s)' # The checks stood still.
+case_well; mails 1
+
+echo "The Pi is away: nothing counts as seen"
+no_mails; before=$(sudo cat "$seen"); opened 3; closed 4
+kill "$gatus"; wait "$gatus" 2>/dev/null || true
+away() { fails sudo systemctl start vaultserver-pve-health.service; }
+for _ in 1 2 3; do away; done
+[ "$(sudo cat "$seen")" = "$before" ]; sudo test ! -e "$told"
+start_gatus; run; has "200 $node-case success=false error=case opened 1 time(s)" "$gatus_log"; mails 1
+sudo rm "$counts"; case_same 'case opened 1 time(s)'
+# It goes away just before the alarm would end, and the case is opened meanwhile.
+kill "$gatus"; wait "$gatus" 2>/dev/null || true
+away; [ "$(sudo cat "$seen")" = "$before" ]
+opened 5; closed 6; away; no_mails
+start_gatus; sudo rm -f "$counts"; case_alarm 'case opened 2 time(s)'; mails 1
+case_same 'case opened 2 time(s)'; case_well
+
+echo "A power cut while writing, and a folder that can't be written"
+no_mails; echo half | sudo tee "$seen.new" "$told.new" >/dev/null; case_well; mails 0
+opened 7; closed 8; case_same 'case opened 1 time(s)'
+: | sudo tee "$told" >/dev/null; case_alarm 'case opened 1 time(s)'; case_same 'case opened 1 time(s)'; case_well
+: | sudo tee "$seen" >/dev/null; case_same 'case opened 4 time(s)'; case_same 'case opened 4 time(s)'; case_well
+no_mails; opened 9; sudo rm -f "$told.new"; sudo mkdir "$told.new"
+case_same 'case opened 1 time(s)'; case_same 'case opened 1 time(s)'
+run; has "$node-health success=false error=can't write in /var/lib/vaultserver" "$gatus_log"; mails 1
+sudo rmdir "$told.new"; case_same 'case opened 1 time(s)'; case_same 'case opened 1 time(s)'; case_well; mails 1
+
+echo "Acknowledged by hand, for a case that stays open"
+fails "$health" --acknowledge
+no_mails; emptied; opened 6; switch ok "$is_open" Connected; case_alarm 'case is open now; case opened 1 time(s)'
+ack; has '22:33:36' "$work/out"; has 'The case is open.' "$work/out"; case_well; case_well
+closed 7; switch ok '' Connected; case_well; mails 1
+opened 8; closed 9; case_alarm 'case opened 1 time(s)'; ack; has 'The case is closed.' "$work/out"
+# Opened again before the next check.
+echo '   a | 12/24/26 | 22:34:10 AEDT | Physical Security Intrusion | General Chassis intrusion () | Asserted' | sudo tee -a "$fake/sel" >/dev/null
+case_alarm 'case opened 1 time(s), last 12/24/26 22:34:10 AEDT'; mails 3; ack; case_well
+
+echo "The event log was emptied: what is in it is new, and that it was emptied is said too"
+no_mails; emptied; opened 2; case_same 'case opened 1 time(s), last 12/24/26 22:33:32 AEDT; the log of openings was emptied'
+echo 'SEL has no entries' | put sel; case_alarm 'the log of openings was emptied'; mails 2
+case_same 'the log of openings was emptied'; case_well
+opened 1; case_same 'case opened 1 time(s)'; mails 3; case_same 'case opened 1 time(s)'; case_well
 # A Pi that doesn't know the name: the ordinary report says it.
 touch "$work/no-case"; opened 2
 run; run; run; has "200 $node-health success=false error=case opened 1 time(s)" "$gatus_log"
-rm "$work/no-case"; ack; case_well
+rm "$work/no-case"; case_same 'case opened 1 time(s)'; case_same 'case opened 1 time(s)'; case_well
 
 echo "What can't be read is never taken for closed"
 unread() { run; run; run; has "$node-health success=false error=$1" "$gatus_log"; fails grep -- "-case success=true" "$gatus_log"; well; case_well; }
 switch ns 'No Reading' Connected; unread "the case's switch gives no reading"
 switch ok '' Disconnected; unread "the case's switch is unplugged"
+opened 3; switch ok '' Disconnected; for _ in 1 2 3 4; do run; has "$node-case success=false error=case opened 1" "$gatus_log"; done; well; case_well
 echo 'Fan1             | 30h | ok  |  7.1 | 720 RPM' | put ipmi; unread "can't read whether the case was opened"
 sudo rm /dev/ipmi0; run; run; run; has "can't read whether the case was opened" "$gatus_log"
 fails ack
@@ -401,7 +487,8 @@ well; ack; case_well
 sudo bash "$script" --test-alarm
 has "200 _$(hostname | tr '[:upper:]' '[:lower:]')-health success=false error=test alarm sent on purpose" "$gatus_log"
 sudo rm -r /etc/systemd/system/vaultserver-pve-health.service.d
+sudo touch "$told" "$told.new"
 sudo bash "$script" --undo
-[ ! -e /usr/local/lib/vaultserver ] && [ ! -e /etc/vaultserver ] && [ ! -e /etc/systemd/system/vaultserver-pve-health.timer ] && [ ! -e "$seen" ]
+[ ! -e /usr/local/lib/vaultserver ] && [ ! -e /etc/vaultserver ] && [ ! -e /etc/systemd/system/vaultserver-pve-health.timer ] && [ ! -e "$seen" ] && [ ! -e "$told" ]
 echo
 echo "all passed"

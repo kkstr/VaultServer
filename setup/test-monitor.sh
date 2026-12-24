@@ -254,7 +254,7 @@ proxmox_well() {
         'USB Over-current | 1Dh | ns  | 34.1 | No Reading' 'Status           | 62h | ok  | 10.1 | Presence detected' \
         'Drive 0          | A0h | ok  |  7.1 | Drive Present' | put ipmi
     echo '  data 1.85 0.26' | put lvs
-    echo 'Quorate:          Yes' | put quorum
+    printf '%s\n' 'Quorate:          Yes' 'Total votes:      3' | put quorum
     printf '%s\n' ' VMID NAME STATUS MEM(MiB) BOOTDISK(GiB) PID' ' 100 vault running 14336 245.00 9529' ' 900 test stopped 1 1 0' | put qm
     printf '%s\n' 'VMID       Status     Lock         Name' '110        running                 pihole' | put pct
     printf 'name: vault\nonboot: 1\n' | put pve/qemu-server/100.conf
@@ -314,7 +314,8 @@ printf '%s\n' '    quorum_votes: 1' '    quorum_votes: 1' '  device {' '    vote
 votes() { printf '%s\n' 'Quorate:          Yes' "Total votes:      $1" '         1          1    A,V,NMW pve (local)' "         0          $2            Qdevice" | put quorum; }
 votes 3 1; run; has 'success=true' "$gatus_log"
 votes 2 0; alarms "2 of 3 votes in the cluster, the Pi's is missing"
-votes 2 1; alarms '2 of 3 votes in the cluster'; ! has "the Pi's is missing" "$gatus_log"
+votes 2 1; run; run; run; has 'error=2 of 3 votes in the cluster' "$gatus_log"; fails grep "the Pi's" "$gatus_log"
+well; run; has 'success=true' "$gatus_log"
 
 sudo bash "$script" --test-alarm
 has "200 _$(hostname | tr '[:upper:]' '[:lower:]')-health success=false error=test alarm sent on purpose" "$gatus_log"

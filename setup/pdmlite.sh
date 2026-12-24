@@ -24,10 +24,10 @@ umask 022
 
 # What gets installed. The tree is Git's checksum of every file in the commit. pdmlite/README.md records the same.
 # pdmlite/README.md, "Pinning another commit", lists what else changes with these three.
-commit=9799ab2d77bc0b3a05969f1b1499738158fefd76
-tree=f1c93d8ba20a58fedb408edaa04fa699e61bbbb0
+commit=3129f02dc43c04eda5e229eecf0ef6884a78ce8a
+tree=3b4d9c2cb4a5497e195764e0d8ccb17b98386b8e
 # The commits that --upgrade may start from. Only older ones belong here, so that it never goes back.
-upgrades_from=(ad82777b85e7f48765e19a16e6c5db845a467abd 5d9a61585a1b82ba48d2f368e9b5581e17d5787b 9db09de603da25001606efd0a485e8c6b7c2ac94 2dfe0df66f808dc4294f3516272a02b71ffc8ef7)
+upgrades_from=(ad82777b85e7f48765e19a16e6c5db845a467abd 5d9a61585a1b82ba48d2f368e9b5581e17d5787b 9db09de603da25001606efd0a485e8c6b7c2ac94 2dfe0df66f808dc4294f3516272a02b71ffc8ef7 9799ab2d77bc0b3a05969f1b1499738158fefd76)
 # Debian 13 is older than the Dell's Ubuntu, so what is built here runs there.
 image=rust:1.100.1-slim-trixie@sha256:bdf548b9314415469f081d13981d641e7720fb716ca288af2006993cdf8fd819
 

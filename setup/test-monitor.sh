@@ -278,6 +278,9 @@ well() { proxmox_well; }
 run
 has '200 _proxmox-health success=true error=' "$gatus_log"
 
+[ "$(HEALTH_NODE=pve "$here/../monitor/pve-health.sh" --name)" = _proxmox-health ]
+[ "$(HEALTH_NODE=pve2 "$here/../monitor/pve-health.sh" --name)" = _proxmox-2-health ]
+
 echo "Each fault"
 sas 'FAILURE PREDICTION THRESHOLD EXCEEDED' 39 0 0; alarms 'drive 0 is failing'
 sas OK 55 0 0; alarms 'drive 0 55 C'

@@ -33,7 +33,9 @@ if command -v pveversion >/dev/null; then
     proxmox=yes
     scripts=(report.sh pve-health.sh)
     all_units=(vaultserver-pve-health.service vaultserver-pve-health.timer)
-    timer=vaultserver-pve-health name=_proxmox-health
+    timer=vaultserver-pve-health name=$(bash "$files/pve-health.sh" --name)
+    # Without Tailscale, the Pi's address at home.
+    command -v tailscale >/dev/null || default_url=http://192.168.0.221:3002/api/v1/endpoints
 fi
 
 fail() { echo "refused: $*" >&2; exit 1; }

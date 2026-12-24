@@ -10,7 +10,7 @@ Reporting through Gatus and the two reports below are what k asked for. **The li
 | --- | --- | --- |
 | `_dell-health` | every 5 minutes | at once on a fault, and after 20 to 40 minutes of silence |
 | `_nightly-backup` | every hour, **off until backups are connected** | the same, if the last good backup is over 26 hours old |
-| `_proxmox-health`, from `pve` | every 5 minutes. **Not installed yet** | the same as `_dell-health` |
+| `_proxmox-health` from `pve`, `_proxmox-2-health` from `pve2` | every 5 minutes. **Not installed yet** | the same as `_dell-health` |
 
 ## What counts as a fault
 
@@ -29,10 +29,10 @@ Updates waiting for a restart are only a note in the journal, not a fault.
 
 The reason sent is at most 100 characters, such as `/ 92% full; CPU 91 C`. It can name failed units.
 
-## The Proxmox server (proposed, not installed yet)
+## The Proxmox servers (not installed yet)
 
 `vault` is a virtual machine and can't see the machine under it. On a machine with Proxmox, the same `setup/monitor.sh`
-installs `pve-health.sh`. It only reads. With `--print`, it was tried on `pve` itself (2026-12-24) and said "all well".
+installs `pve-health.sh`. It only reads. With `--print`, it was tried on both, `pve` and `pve2` (2026-12-24), and said "all well".
 
 | Checked | Fault | Why this limit |
 | --- | --- | --- |
@@ -49,14 +49,17 @@ as a missing one or as a fault in its bay. How the iDRAC here words a drive faul
 After adding or taking out a drive on purpose, run `--apply` again, so that it counts afresh. Before turning off a virtual machine
 for longer than 15 minutes, expect an email.
 
-**To set it up,** first bring Gatus up to date on the Pi (VaultAssist), which has to know the name `Proxmox health`. It sends an
-email if nothing arrives within 20 minutes. Log in to `pve` as root, with the folders `setup` and `monitor` in `/root/VaultServer`,
+**To set it up,** first bring Gatus up to date on the Pi (VaultAssist), which has to know the names `Proxmox health` and
+`Proxmox 2 health`. It sends an email if nothing arrives within 20 minutes. Log in to each of the two as root, with the folders `setup` and `monitor` in `/root/VaultServer`,
 and run:
 
 ```bash
 bash /root/VaultServer/monitor/pve-health.sh --print
 bash /root/VaultServer/setup/monitor.sh --apply
 ```
+
+`pve2` isn't on Tailscale, so it reports to the Pi's home address, unencrypted. Someone listening at home could then send false reports with
+the token, but do nothing else with it.
 
 The token is the one that `vault` uses. `pve` holds the whole disk of `vault`, so a second token would protect nothing.
 

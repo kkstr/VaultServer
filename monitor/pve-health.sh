@@ -4,6 +4,7 @@
 #
 #   pve-health.sh            check and report
 #   pve-health.sh --print    check and print, report nothing
+#   pve-health.sh --name     print the name it reports under
 set -euo pipefail
 export LC_ALL=C
 export PATH="$PATH:/usr/local/sbin:/usr/sbin:/sbin"
@@ -11,6 +12,11 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 HEALTH_MOUNTS=${HEALTH_MOUNTS:-/} # Proxmox keeps /boot there too.
 # shellcheck source=monitor/report.sh
 . "$here/report.sh"
+
+# Each server has its own name in Gatus on the Pi: _proxmox-health for pve, _proxmox-2-health for pve2.
+name=_proxmox-health node=${HEALTH_NODE:-$(hostname)}
+[[ ! $node =~ ^pve([0-9]+)$ ]] || name=_proxmox-${BASH_REMATCH[1]}-health
+if [ "${1-}" = --name ]; then echo "$name"; exit 0; fi
 
 # The limits, explained in monitor/README.md.
 drive_limit=${HEALTH_DRIVE_LIMIT:-55}
@@ -97,4 +103,4 @@ check_hardware
 check_pools
 check_guests
 check_units
-finish _proxmox-health "${1-}"
+finish "$name" "${1-}"

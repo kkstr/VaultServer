@@ -10,7 +10,7 @@ Read this file again from disk if your session is older than its last change.
 **Everything runs inside a Proxmox cluster,** apart from the Pi and the main PC (k, 2026-12-24). "The Dell" in this file means `vault`, a virtual
 machine in it. ServerDocumentation has the cluster, its addresses, and how to rebuild it. Keep it up to date with every change to a system.
 
-Three machines and a cluster, four repositories, one system. This file says how they fit together. Each repository's own `CLAUDE.md` says
+Three machines and a cluster, five repositories, one system. This file says how they fit together. Each repository's own `CLAUDE.md` says
 what to build in it.
 
 **To change this file,** edit the master, `docs/ecosystem.md` in VaultServer. Then copy it over the `CLAUDE.md` in the
@@ -27,6 +27,7 @@ parent folder on the main PC
 ├─ PDMLite/         the product: Rust server, command line, Windows helper, SOLIDWORKS add-in, installer, spec
 ├─ VaultServer/     the Dell: how it is set up, what runs on it, backups, how to rebuild it
 ├─ VaultAssist/     the Pi: monitoring, alerts, how to rebuild it
+├─ StorageServer/   the shared drive for photos and files, container 112
 └─ ServerDocumentation/  the Proxmox cluster, the small guests in it, and rebuilding everything in order
 ```
 
@@ -34,6 +35,7 @@ parent folder on the main PC
   Pi, it belongs in VaultServer or VaultAssist. The Rust server code stays in PDMLite, because the server and add-in change
   together (proposed).
 - **One program per guest in Proxmox** (k, 2026-12-24). A simple one, such as Pi-hole, gets a folder in ServerDocumentation and no repository.
+  The shared drive has one, because k made it (2026-12-25).
 - `FastLib`, in the same parent folder, is k's generator of standard parts, a project of its own. Since 2026-12-24 it saves its parts into
   PDMLite (k), through the programs that PDMLite's installer puts on the PC. PDMLite must keep `PdmLite.Menu.exe --quiet check-in` and
   the answers of `pdm-helper` working for it.

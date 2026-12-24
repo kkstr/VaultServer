@@ -11,6 +11,7 @@ Reporting through Gatus and the two reports below are what k asked for. **The li
 | `_vault-health` | every 5 minutes | at once on a fault, and after 20 to 40 minutes of silence |
 | `_vault-backup` | every hour, **off until backups are connected** | the same, if the last good backup is over 26 hours old |
 | `_pve-health` from `pve`, `_pve2-health` from `pve2` | every 5 minutes, since 2026-12-24 | the same as `_vault-health` |
+| `_pve-case` from `pve`: its case was opened. **Not installed yet** | every 5 minutes | at once, and every day until it is acknowledged |
 
 ## What counts as a fault
 
@@ -43,7 +44,30 @@ installs `pve-health.sh`. It only reads. With `--print`, it was tried on both, `
 | Virtual machines and containers that start by themselves | not running | One without "Start at boot" is left out |
 | systemd units | any failed | Something that should run doesn't |
 
-**What it can't see:** the state of the RAID array itself. That takes Dell's `perccli`, which isn't installed. A dead drive shows
+### The case of `pve` was opened (not installed yet)
+
+The PowerEdge T630 has a switch under its side panel. Its iDRAC writes each opening and closing in its own event log, and `ipmitool`,
+which is there already, reads that. `pve2` has no such chip, so it says nothing about its case.
+
+- **One opened and closed between two checks is found too,** because the log is read and not only the switch. On 2026-12-24 the
+  log already had six openings.
+- **It is reported at once,** not after three checks, as `case opened 1 time(s), last 12/24/26 22:33:32 AEDT`. That text is on the page of
+  Gatus, not in the email. Until Gatus knows `pve case`, the ordinary report of `pve` says it, after three checks.
+- **When it was you,** end the alarm on `pve`, as root. It shows what it acknowledges. The next check, within 5 minutes, reports it:
+
+  ```bash
+  /usr/local/lib/vaultserver/pve-health.sh --acknowledge
+  ```
+
+- **Until then a second opening sends no email of its own.** The count on the page goes up.
+- Installing it acknowledges what is in the log by then. Running `--apply` again doesn't end an alarm.
+- **If the switch can't be read** or is unplugged, the ordinary report says so. It is never taken for closed.
+- An emptied event log is reported as well. The scripts never empty it. Leave it alone: on 2026-12-24 it was 1% full.
+- The times come from the iDRAC's clock. Some of the first entries are hours off, so the order counts, not the time.
+- **What it can't see:** what happens while `pve` is off is reported only after it starts, if the iDRAC recorded it. That has not been
+  tried. Someone who is root on `pve` can acknowledge it.
+
+**What the report of `pve` can't see:** the state of the RAID array itself. That takes Dell's `perccli`, which isn't installed. A dead drive shows
 as a missing one or as a fault in its bay. How the iDRAC here words a drive fault has not been seen.
 
 After adding or taking out a drive on purpose, run `--apply` again, so that it counts afresh. Before turning off a virtual machine

@@ -26,16 +26,19 @@ sudo mkdir -p "$fake/bin" "$fake/sys/class/hwmon/hwmon0"
 
 cat > "$work/gatus.py" <<'PY'
 import http.server, sys, urllib.parse
+import os
 token, log = sys.argv[1], sys.argv[2]
 class H(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         u = urllib.parse.urlsplit(self.path)
         q = urllib.parse.parse_qs(u.query)
         ok = self.headers.get('Authorization') == 'Bearer ' + token
+        name = u.path.split('/')[-2]
+        code = 401 if not ok else 404 if name.endswith('-case') and os.path.exists(os.path.dirname(log) + '/no-case') else 200
         with open(log, 'a') as f:
-            f.write('%s %s success=%s error=%s\n' % (200 if ok else 401, u.path.split('/')[-2], q['success'][0],
+            f.write('%s %s success=%s error=%s\n' % (code, name, q['success'][0],
                                                      q.get('error', [''])[0]))
-        self.send_response(200 if ok else 401)
+        self.send_response(code)
         self.end_headers()
     def log_message(self, *a): pass
 http.server.HTTPServer(('127.0.0.1', 3002), H).serve_forever()
@@ -236,10 +239,10 @@ stand_in qm "cat $fake/qm"
 stand_in pct "cat $fake/pct"
 stand_in corosync-quorumtool "cat $fake/quorum"
 stand_in lvs "cat $fake/lvs"
-stand_in ipmitool "cat $fake/ipmi"
+stand_in ipmitool "case \$1 in sel) cat $fake/sel ;; *) cat $fake/ipmi ;; esac"
 stand_in smartctl "case \$1 in --scan) cat $fake/scan ;; *) for last; do :; done; cat $fake/\$last ;; esac"
 sudo mkdir -p /etc/systemd/system/vaultserver-pve-health.service.d
-printf '%s\n' '[Unit]' 'StartLimitIntervalSec=0' '[Service]' "Environment=HEALTH_GUESTS=$fake/pve HEALTH_IPMI=$fake/ipmi" \
+printf '%s\n' '[Unit]' 'StartLimitIntervalSec=0' '[Service]' "Environment=HEALTH_GUESTS=$fake/pve" \
     "EnvironmentFile=-$fake/limits" | sudo tee /etc/systemd/system/vaultserver-pve-health.service.d/test.conf >/dev/null
 put() { sudo tee "$fake/$1" >/dev/null; } # FILE
 sas() { # HEALTH TEMPERATURE DEFECTS UNREADABLE
@@ -247,12 +250,27 @@ sas() { # HEALTH TEMPERATURE DEFECTS UNREADABLE
         "Elements in grown defect list: $3" 'read:          0   126647    126647    126647    2657717    1069964.850           0' \
         "write:         0        6         6         6          7      70669.322           $4" | put bus0
 }
+# As the T630 words them.
+opened() { echo "   $1 | 12/24/26 | 22:33:3$1 AEDT | Physical Security Intrusion | General Chassis intrusion () | Asserted" | sudo tee -a "$fake/sel" >/dev/null; }
+closed() { echo "   $1 | 12/24/26 | 22:33:3$1 AEDT | Physical Security Intrusion | General Chassis intrusion () | Deasserted" | sudo tee -a "$fake/sel" >/dev/null; }
+emptied() { echo '   1 |  Pre-Init  |0000000351| Event Logging Disabled SEL | Log area reset/cleared | Asserted' | put sel; }
+switch() { # STATUS OPEN CABLE
+    printf '%s\n' 'Fan1             | 30h | ok  |  7.1 | 720 RPM' "Intrusion        | 73h | $1  |  7.1 | $2" \
+        "Intrusion Cable  | 7Ch | ok  |  7.1 | $3" | put ipmi
+}
+sensors() { { cat; printf '%s\n' 'Intrusion        | 73h | ok  |  7.1 | ' 'Intrusion Cable  | 7Ch | ok  |  7.1 | Connected'; } | put ipmi; } # The switch is closed.
+is_open='General Chassis intrusion'
+sudo touch /dev/ipmi0
+emptied
+opened 2
+closed 3
 proxmox_well() {
     printf '%s\n' '/dev/sda -d scsi # /dev/sda, SCSI device' "bus0 -d megaraid,0 # x" "bus0 -d megaraid,1 # x" | put scan
     sas OK 39 0 0
     printf '%s\n' 'Fan1             | 30h | ok  |  7.1 | 720 RPM' 'PCH Heatsink     | 44h | ns  |  7.1 | No Reading' \
         'USB Over-current | 1Dh | ns  | 34.1 | No Reading' 'Status           | 62h | ok  | 10.1 | Presence detected' \
-        'Drive 0          | A0h | ok  |  7.1 | Drive Present' | put ipmi
+        'Drive 0          | A0h | ok  |  7.1 | Drive Present' 'Intrusion        | 73h | ok  |  7.1 | ' \
+        'Intrusion Cable  | 7Ch | ok  |  7.1 | Connected' | put ipmi
     echo '  data 1.85 0.26' | put lvs
     printf '%s\n' 'Quorate:          Yes' 'Total votes:      3' | put quorum
     printf '%s\n' ' VMID NAME STATUS MEM(MiB) BOOTDISK(GiB) PID' ' 100 vault running 14336 245.00 9529' ' 900 test stopped 1 1 0' | put qm
@@ -269,6 +287,8 @@ fails sudo bash "$script" --apply --with-backup > "$work/out" 2>&1
 apply "$url" "$token" --apply > "$work/out"
 cat "$work/out"
 has 'It expects the 2 drives' "$work/out"
+has 'Acknowledged these openings' "$work/out" # From before it was installed.
+has '22:33:32' "$work/out"
 has 'Done.' "$work/out"
 [ ! -e /usr/local/lib/vaultserver/dell-health.sh ] && [ ! -e /etc/systemd/system/pdmlite-backup.service.d ]
 [ "$(sudo stat -c '%a %U' "$config")" = '600 root' ]
@@ -298,9 +318,9 @@ sas OK 39 0 3; alarms 'drive 0 has 3 unreadable places'
 echo 'INQUIRY failed' | put bus0; alarms "can't read drive 0"
 echo 'bus0 -d megaraid,0 # x' | put scan; alarms '1 of 2 drives left'
 : | put scan; alarms "can't list the drives"
-echo 'Fan1             | 30h | cr  |  7.1 | 0 RPM' | put ipmi; alarms 'hardware: Fan1'
-echo 'Status           | 62h | ok  | 10.1 | Presence detected, Power Supply AC lost' | put ipmi; alarms 'hardware: Status'
-echo 'Drive 1          | A1h | ok  |  7.1 | Drive Present, Drive Fault' | put ipmi; alarms 'hardware: Drive 1'
+echo 'Fan1             | 30h | cr  |  7.1 | 0 RPM' | sensors; alarms 'hardware: Fan1'
+echo 'Status           | 62h | ok  | 10.1 | Presence detected, Power Supply AC lost' | sensors; alarms 'hardware: Status'
+echo 'Drive 1          | A1h | ok  |  7.1 | Drive Present, Drive Fault' | sensors; alarms 'hardware: Drive 1'
 echo '  data 85.00 0.26' | put lvs; alarms 'storage data 85% full'
 echo '  data 1.00 91.10' | put lvs; alarms 'storage data index 91% full'
 printf '%s\n' ' 100 vault stopped 14336 245.00 0' | put qm; alarms 'not running: 100'
@@ -317,10 +337,62 @@ votes 2 0; alarms "2 of 3 votes in the cluster, the Pi's is missing"
 votes 2 1; run; run; run; has 'error=2 of 3 votes in the cluster' "$gatus_log"; fails grep "the Pi's" "$gatus_log"
 well; run; has 'success=true' "$gatus_log"
 
+step "The case: an opening is reported at once, under its own name, until it is acknowledged"
+node=_$(hostname | tr '[:upper:]' '[:lower:]')
+health=/usr/local/lib/vaultserver/pve-health.sh
+seen=/var/lib/vaultserver/case-acknowledged
+case_well() { run; has "200 $node-case success=true" "$gatus_log"; has "200 $node-health success=true" "$gatus_log"; }
+case_alarm() { run; has "200 $node-case success=false error=$1" "$gatus_log"; has "200 $node-health success=true" "$gatus_log"; }
+case_well
+# Opened and closed between two checks.
+opened 4; closed 5
+case_alarm 'case opened 1 time(s), last 12/24/26 22:33:34 AEDT'
+case_alarm 'case opened 1 time(s)'
+sudo bash "$script" --apply > "$work/out" # Bringing it up to date doesn't end the alarm.
+case_alarm 'case opened 1 time(s)'
+# --print only prints.
+: > "$gatus_log"; rc=0
+sudo env HEALTH_GUESTS="$fake/pve" "$health" --print > "$work/out" || rc=$?
+[ "$rc" = 3 ] && has 'opened: case opened 1 time(s)' "$work/out" && [ ! -s "$gatus_log" ]
+ack() { sudo "$health" --acknowledge > "$work/out" 2>&1; }
+fails "$health" --acknowledge
+ack; has '22:33:34' "$work/out"; has 'The case is closed.' "$work/out"
+case_well
+# Open now, acknowledged while open, closed, and opened again.
+opened 6; switch ok "$is_open" Connected; case_alarm 'case is open now; case opened 1 time(s)'
+ack; has 'The case is open.' "$work/out"; case_well
+closed 7; switch ok '' Connected; case_well
+opened 8; closed 9; case_alarm 'case opened 1 time(s)'; ack; case_well
+# Open, though the log says nothing.
+switch ok "$is_open" Connected; case_alarm 'case is open now'; switch ok '' Connected; case_well
+# The event log was emptied: what is in it is new, and that it was emptied is said too.
+emptied; opened 2; case_alarm 'case opened 1 time(s), last 12/24/26 22:33:32 AEDT; the log of openings was emptied'
+ack; case_well
+echo 'SEL has no entries' | put sel; case_alarm 'the log of openings was emptied'; ack; case_well
+opened 1; case_alarm 'case opened 1 time(s)'; ack; case_well
+# A Pi that doesn't know the name: the ordinary report says it.
+touch "$work/no-case"; opened 2
+run; run; run; has "200 $node-health success=false error=case opened 1 time(s)" "$gatus_log"
+rm "$work/no-case"; ack; case_well
+
+echo "What can't be read is never taken for closed"
+unread() { run; run; run; has "$node-health success=false error=$1" "$gatus_log"; fails grep -- "-case success=true" "$gatus_log"; well; case_well; }
+switch ns 'No Reading' Connected; unread "the case's switch gives no reading"
+switch ok '' Disconnected; unread "the case's switch is unplugged"
+echo 'Fan1             | 30h | ok  |  7.1 | 720 RPM' | put ipmi; unread "can't read whether the case was opened"
+sudo rm /dev/ipmi0; run; run; run; has "can't read whether the case was opened" "$gatus_log"
+fails ack
+echo "A machine that never had the switch says nothing about it"
+sudo rm "$seen"; run; has "$node-health success=true" "$gatus_log"; fails grep -- -case "$gatus_log"
+sudo touch /dev/ipmi0; echo 'Fan1             | 30h | ok  |  7.1 | 720 RPM' | put ipmi
+run; run; run; has "$node-health success=true" "$gatus_log"; fails grep -- -case "$gatus_log"
+ack; [ ! -e "$seen" ]
+well; ack; case_well
+
 sudo bash "$script" --test-alarm
 has "200 _$(hostname | tr '[:upper:]' '[:lower:]')-health success=false error=test alarm sent on purpose" "$gatus_log"
 sudo rm -r /etc/systemd/system/vaultserver-pve-health.service.d
 sudo bash "$script" --undo
-[ ! -e /usr/local/lib/vaultserver ] && [ ! -e /etc/vaultserver ] && [ ! -e /etc/systemd/system/vaultserver-pve-health.timer ]
+[ ! -e /usr/local/lib/vaultserver ] && [ ! -e /etc/vaultserver ] && [ ! -e /etc/systemd/system/vaultserver-pve-health.timer ] && [ ! -e "$seen" ]
 echo
 echo "all passed"

@@ -7,7 +7,10 @@ it. PDM and CAD terms need no explaining, but software choices do.
 
 Read this file again from disk if your session is older than its last change.
 
-Three machines, three repositories, one system. This file says how they fit together. Each repository's own `CLAUDE.md` says
+**Everything runs inside a Proxmox cluster,** apart from the Pi and the main PC (k, 2026-12-24). "The Dell" in this file means `vault`, a virtual
+machine in it. ServerDocumentation has the cluster, its addresses, and how to rebuild it. Keep it up to date with every change to a system.
+
+Three machines and a cluster, four repositories, one system. This file says how they fit together. Each repository's own `CLAUDE.md` says
 what to build in it.
 
 **To change this file,** edit the master, `docs/ecosystem.md` in VaultServer. Then copy it over the `CLAUDE.md` in the
@@ -23,13 +26,15 @@ parent folder on the main PC
 ├─ CLAUDE.md        this file
 ├─ PDMLite/         the product: Rust server, command line, Windows helper, SOLIDWORKS add-in, installer, spec
 ├─ VaultServer/     the Dell: how it is set up, what runs on it, backups, how to rebuild it
-└─ VaultAssist/     the Pi: monitoring, alerts, how to rebuild it
+├─ VaultAssist/     the Pi: monitoring, alerts, how to rebuild it
+└─ ServerDocumentation/  the Proxmox cluster, the small guests in it, and rebuilding everything in order
 ```
 
 - **What goes where:** if someone else installing PDMLite would need it, it belongs in PDMLite. If it is only about k's Dell or
   Pi, it belongs in VaultServer or VaultAssist. The Rust server code stays in PDMLite, because the server and add-in change
   together (proposed).
-- `FastLib`, in the same parent folder, is not known to be part of this. Leave it alone.
+- **One program per guest in Proxmox** (k, 2026-12-24). A simple one, such as Pi-hole, gets a folder in ServerDocumentation and no repository.
+- `FastLib`, in the same parent folder, is a separate project (k). Leave it alone.
 - The CAD worker and local AI on the main PC have no repository yet. Ask k before choosing one.
 
 ## Machines
@@ -38,10 +43,10 @@ parent folder on the main PC
 | --- | --- | --- | --- |
 | Name | not recorded | `vault` | `raspi` |
 | Role | Workshop: CAD, building the add-in, heavy local AI | Brain: vault, automation and agents | Watchdog and backup way in |
-| Hardware | Ryzen 7 7800X3D, RTX 5080 | Virtual machine 100 on k's Proxmox server `pve`, a Dell PowerEdge T630, since 2026-12-24. The OptiPlex 5000 it was before is off, and will become a second node | Raspberry Pi 4 Model B Rev 1.4, 4 GB |
+| Hardware | Ryzen 7 7800X3D, RTX 5080 | Virtual machine 100 on k's Proxmox server `pve`, a Dell PowerEdge T630, since 2026-12-24. The OptiPlex 5000 it was before is the second node, `pve2` | Raspberry Pi 4 Model B Rev 1.4, 4 GB |
 | System | Windows, WSL2, SOLIDWORKS 2026 student version | Ubuntu Server 26.04.1 | Debian 13 (trixie) |
 | Power | Sleeps when not needed | Always on | Always on |
-| Reach it | k sits at it | `ssh krist@vault`. Proxmox itself: `ssh root@pve` and `https://pve:8006`, only with k's OK for changes | `ssh krist@raspi` |
+| Reach it | k sits at it | `ssh krist@vault`. Proxmox itself: `ssh root@pve` and `https://pve:8006`, or `192.168.0.11` for `pve2`, only with k's OK for changes | `ssh krist@raspi` |
 | Works today | Claude Code. The add-in is installed, from the same PDMLite commit as the server, `2dfe0df`. WSL has Rust and PDMLite's source, for building and testing | SSH, Tailscale, Docker, PDMLite, used from SOLIDWORKS and File Explorer, Claude Code installed | SSH, Tailscale, Gatus with email alerts, home-watch for new devices, a dashboard at `http://raspi`, Uptime Kuma, Claude Code installed |
 | Not there yet | CAD worker, local AI jobs | Backups; n8n; agents | A real alarm tried on purpose, passing Tailscale traffic on to the home network |
 
@@ -79,11 +84,13 @@ flowchart TB
 
 | From | To | How | Access |
 | --- | --- | --- | --- |
-| Every device at home, once the modem hands it out | Pi-hole, `192.168.0.13`, port 53 | DNS over IPv4. LAN IPv6 is off on the modem | None needed |
+| Every device at home | Pi-hole, `192.168.0.13`, port 53 | DNS over IPv4, handed out by the modem (since 2026-12-24). LAN IPv6 is off on the modem | None needed |
 | Add-in, helper, Explorer folder | Dell, port 7300 | HTTP over Tailscale, which encrypts it | k signs in with a username and password once, and each computer keeps a key of its own |
 | Browser | Dell, port 7300 | Same | Same sign-in. The page only views |
 | Agents on the Dell | Vault API | Through MCP servers | Own read-only key (proposed). Never the files or database directly |
 | Pi | Dell, ports 22 and 7300 | Gatus checks | None needed. `/health` works without a key |
+| Pi | `pve` and `pve2`, ports 22 and 8006 | Gatus checks | None needed |
+| `pve` and `pve2` | Pi, port 3002 | Each reports its own health every 5 minutes | The same token as the Dell |
 | Pi | Pi-hole, ports 53, 443 and 8080 | Gatus checks, and the dashboard's numbers | None for the checks. Pi-hole's app password for the numbers |
 | Dell | Pi, port 3002 over Tailscale | Reports its own health every 5 minutes | A token that can only report |
 | Main PC | Dell and Pi | SSH | SSH passwords are off. Tailscale SSH is on for both: by name, the login goes through it without k's key. At home addresses, k's key is used |
@@ -94,6 +101,8 @@ flowchart TB
 - **Pi:** the vault keeps working, but nobody is told when something breaks.
 - **Dell:** files that are checked out stay editable and are checked in later. The Pi sends emails about the Dell and the
   vault. Names in the house don't depend on it.
+- **`pve`:** the Dell stops with it.
+- **Either node:** the other can't start or change guests until both are back, or a third vote is there.
 - **Pi-hole's container, or `pve2`:** names stop working for devices that only know Pi-hole, until the modem is set back to DHCP (see
   [its notes](https://github.com/kkstr/ServerDocumentation/blob/main/guests/pihole/README.md)). The Dell and the Pi ask Quad9 themselves, so the email still goes.
 - **Main PC:** the vault and agents carry on. CAD jobs wait.

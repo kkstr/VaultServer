@@ -114,7 +114,7 @@ What it does not do:
 | [setup/dell-own-dns.yaml](setup/dell-own-dns.yaml) | Keeps the Dell's own lookups on Quad9. On the Dell since 2026-12-23, also after a restart |
 | [setup/pdmlite.sh](setup/pdmlite.sh) | Installs or upgrades PDMLite, and checks it. Only checks, unless given `--apply`, `--upgrade` or `--go-back` |
 | [setup/monitor.sh](setup/monitor.sh) | Sets up the reports to the Pi. Only checks, unless given `--apply` |
-| [monitor/](monitor/README.md) | The Dell's health report and, later, the backup report |
+| [monitor/](monitor/README.md) | The Dell's health report and, later, the backup report. Also one for the Proxmox servers |
 | [pdmlite/](pdmlite/README.md) | PDMLite: which commit, install, check, remove, and settings |
 | [.env.example](.env.example) | Names of the secrets, with no values |
 

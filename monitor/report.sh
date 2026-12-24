@@ -27,3 +27,61 @@ report() {
         *) echo "could not report $1: answer $status" >&2; return 1 ;;
     esac
 }
+
+# What the health checks share. The limits are explained in monitor/README.md, and the variables are there for the tests.
+disk_limit=${HEALTH_DISK_LIMIT:-85}
+# Something must be wrong this many checks in a row before it is reported as a fault.
+times=${HEALTH_TIMES:-3}
+read -r -a mounts <<<"${HEALTH_MOUNTS:-/ /boot}"
+state=${HEALTH_STATE:-/run/vaultserver-health/counts}
+
+found=() # "kind: reason", one for each thing that is wrong now
+wrong() { found+=("$1: $2"); }
+
+check_disks() {
+    local m used
+    for m in "${mounts[@]}"; do
+        used=$(df -P "$m" 2>/dev/null | awk 'NR==2 {sub("%", "", $5); print $5}') || used=
+        if [ -z "$used" ]; then wrong "disk$m" "can't read space on $m"
+        elif [ "$used" -ge "$disk_limit" ]; then wrong "disk$m" "$m ${used}% full"; fi
+    done
+}
+
+check_units() {
+    local units
+    if ! units=$(systemctl list-units --state=failed --plain --no-legend 2>/dev/null); then
+        wrong units "can't list failed units"
+        return
+    fi
+    # Not the reports themselves: they fail when the Pi can't be reached, which is no fault of this machine.
+    units=$(awk '$1 !~ /^vaultserver-(health|pve-health|backup-report)\.service$/ {print $1}' <<<"$units" | paste -s -d ' ' -)
+    [ -z "$units" ] || wrong units "failed: $units"
+}
+
+# finish NAME [--print]. Reports what was found, or only prints it.
+finish() {
+    if [ "${2-}" = --print ]; then
+        [ "${#found[@]}" -gt 0 ] || { echo "all well"; exit 0; }
+        printf '%s\n' "${found[@]}"
+        exit 3
+    fi
+    # How many checks in a row each kind of fault has been there. A damaged or missing file counts from nothing.
+    local kind count f n reason reasons='' counts=''
+    declare -A before=()
+    if [ -r "$state" ]; then
+        while read -r kind count; do
+            [[ $kind =~ ^[a-z/]+$ && $count =~ ^[0-9]{1,6}$ ]] || continue
+            before[$kind]=$((10#$count))
+        done < <(tr -d '\0' < "$state")
+    fi
+    for f in "${found[@]+"${found[@]}"}"; do
+        kind=${f%%:*} reason=${f#*: }
+        n=$((${before[$kind]-0} + 1))
+        counts+="$kind $n"$'\n'
+        echo "found: $reason ($n in a row)"
+        [ "$n" -lt "$times" ] || reasons+="${reasons:+; }$reason"
+    done
+    printf '%s' "$counts" > "$state.new"
+    mv "$state.new" "$state"
+    if [ -z "$reasons" ]; then report "$1" true; else report "$1" false "$reasons"; fi
+}

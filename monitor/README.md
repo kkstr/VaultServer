@@ -19,8 +19,8 @@ email.
 | Checked | Fault | Why this limit |
 | --- | --- | --- |
 | Space on `/` and `/boot` | 85% full or more | The vault keeps a full copy of every version, so this leaves time to act. A full `/boot` stops updates |
-| CPU temperature | 90 C or more | The processor slows itself at about 100 C |
-| Drive temperature | 70 C or more | Well above normal, and below where an NVMe drive slows down |
+| CPU temperature, not on a virtual machine | 90 C or more | The processor slows itself at about 100 C |
+| Drive temperature, not on a virtual machine | 70 C or more | Well above normal, and below where an NVMe drive slows down |
 | Drive health (SMART) | not passed, any critical warning, 90% worn, spare blocks at their threshold, any media error, or unreadable | Each is a reason to replace the drive or look at it |
 | systemd units | any failed | Something that should run doesn't |
 

@@ -38,11 +38,11 @@ parent folder on the main PC
 | --- | --- | --- | --- |
 | Name | not recorded | `vault` | `raspi` |
 | Role | Workshop: CAD, building the add-in, heavy local AI | Brain: vault, automation and agents, and Pi-hole | Watchdog and backup way in |
-| Hardware | Ryzen 7 7800X3D, RTX 5080 | OptiPlex 5000 SFF, 16 GB, 256 GB drive | Raspberry Pi 4 Model B Rev 1.4, 4 GB |
+| Hardware | Ryzen 7 7800X3D, RTX 5080 | Virtual machine 100 on k's Proxmox server `pve`, a Dell PowerEdge T630, since 2026-12-24. The OptiPlex 5000 it was before is off, and will become a second node | Raspberry Pi 4 Model B Rev 1.4, 4 GB |
 | System | Windows, WSL2, SOLIDWORKS 2026 student version | Ubuntu Server 26.04.1 | Debian 13 (trixie) |
 | Power | Sleeps when not needed | Always on | Always on |
-| Reach it | k sits at it | `ssh krist@vault` | `ssh krist@raspi` |
-| Works today | Claude Code. The add-in is installed (PDMLite `95fcd20`; the server stays at `9db09de` until the add-in can check and approve files). WSL has Rust and PDMLite's source, for building and testing | SSH, Tailscale, Docker, Pi-hole for the whole house, PDMLite with a throwaway vault, used from SOLIDWORKS, Claude Code installed | SSH, Tailscale, Gatus with email alerts, home-watch for new devices, a dashboard at `http://raspi`, Uptime Kuma, Claude Code installed |
+| Reach it | k sits at it | `ssh krist@vault`. Proxmox itself: `ssh root@pve` and `https://pve:8006`, only with k's OK for changes | `ssh krist@raspi` |
+| Works today | Claude Code. The add-in is installed, from the same PDMLite commit as the server, `2dfe0df`. WSL has Rust and PDMLite's source, for building and testing | SSH, Tailscale, Docker, Pi-hole for the whole house, PDMLite, used from SOLIDWORKS and File Explorer, Claude Code installed | SSH, Tailscale, Gatus with email alerts, home-watch for new devices, a dashboard at `http://raspi`, Uptime Kuma, Claude Code installed |
 | Not there yet | CAD worker, local AI jobs | Backups; n8n; agents | A real alarm tried on purpose, passing Tailscale traffic on to the home network |
 
 ## How they work together

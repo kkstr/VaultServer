@@ -2,10 +2,13 @@
 
 Newest first. Add an entry in the same sitting as the change.
 
-## Prepared, not on the machines yet
+## 2026-12-24, night
 
-From the review of 2026-12-24: a Proxmox server also reports when the cluster has no majority, and running `monitor.sh --apply` again
-no longer accepts a lost drive as normal (`--fewer-drives` does). The names in the reports to the Pi change too: see VaultAssist.
+**k upgraded PDMLite from `2dfe0df` to `9799ab2`** with `--upgrade`, finished at 22:23. `/health` and `/health/jobs` answered `ok`
+afterwards. The add-in on the main PC was installed from the same commit at 22:26.
+
+**The health reports have new names and checks**, on `vault`, `pve` and `pve2`. A Proxmox server also reports when the cluster has no majority, and running `monitor.sh --apply` again
+no longer accepts a lost drive as normal (`--fewer-drives` does). The names are in VaultAssist's CHANGELOG.
 
 ## 2026-12-24
 

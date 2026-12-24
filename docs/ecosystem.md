@@ -47,7 +47,7 @@ parent folder on the main PC
 | System | Windows, WSL2, SOLIDWORKS 2026 student version | Ubuntu Server 26.04.1 | Debian 13 (trixie) |
 | Power | Sleeps when not needed | Always on | Always on |
 | Reach it | k sits at it | `ssh krist@vault`. Proxmox itself: `ssh root@pve` and `https://pve:8006`, or `192.168.0.11` for `pve2`, only with k's OK for changes | `ssh krist@raspi` |
-| Works today | Claude Code. The add-in is installed, from the same PDMLite commit as the server, `2dfe0df`. WSL has Rust and PDMLite's source, for building and testing | SSH, Tailscale, Docker, PDMLite, used from SOLIDWORKS and File Explorer, Claude Code installed | SSH, Tailscale, Gatus with email alerts, home-watch for new devices, a dashboard at `http://raspi`, Uptime Kuma, Claude Code installed |
+| Works today | Claude Code. The add-in is installed, from the same PDMLite commit as the server, `9799ab2`. WSL has Rust and PDMLite's source, for building and testing | SSH, Tailscale, Docker, PDMLite, used from SOLIDWORKS and File Explorer, Claude Code installed | SSH, Tailscale, Gatus with email alerts, home-watch for new devices, a dashboard at `http://raspi`, Uptime Kuma, Claude Code installed |
 | Not there yet | CAD worker, local AI jobs | Backups; n8n; agents | A real alarm tried on purpose, passing Tailscale traffic on to the home network |
 
 ## How they work together
@@ -88,7 +88,7 @@ flowchart TB
 | Add-in, helper, Explorer folder | Dell, port 7300 | HTTP over Tailscale, which encrypts it | k signs in with a username and password once, and each computer keeps a key of its own |
 | Browser | Dell, port 7300 | Same | Same sign-in. The page only views |
 | Agents on the Dell | Vault API | Through MCP servers | Own read-only key (proposed). Never the files or database directly |
-| Pi | Dell, ports 22 and 7300 | Gatus checks | None needed. `/health` works without a key |
+| Pi | Dell, ports 22 and 7300 | Gatus checks | None needed. `/health` and `/health/jobs` work without a key |
 | Pi | `pve` and `pve2`, ports 22 and 8006 | Gatus checks | None needed |
 | `pve` and `pve2` | Pi, port 3002 | Each reports its own health every 5 minutes | The same token as the Dell |
 | Pi | Pi-hole, ports 53, 443 and 8080 | Gatus checks, and the dashboard's numbers | None for the checks. Pi-hole's app password for the numbers |

@@ -6,6 +6,7 @@
 #   sudo bash monitor.sh --apply                  install, or bring up to date. Asks for the token the first time
 #   sudo bash monitor.sh --apply --new-token      ask for the address and token again
 #   sudo bash monitor.sh --apply --with-backup    also report backups. Only once they are connected
+#   sudo bash monitor.sh --apply --fewer-drives   on a Proxmox server, after taking a drive out on purpose
 #   sudo bash monitor.sh --test-alarm             send one fault on purpose, to see the email arrive
 #   sudo bash monitor.sh --undo                   remove it all
 #
@@ -39,19 +40,20 @@ if command -v pveversion >/dev/null; then
 fi
 
 fail() { echo "refused: $*" >&2; exit 1; }
-usage() { echo "usage: monitor.sh [--apply [--new-token] [--with-backup] | --test-alarm | --undo]" >&2; exit 2; }
+usage() { echo "usage: monitor.sh [--apply [--new-token] [--with-backup] [--fewer-drives] | --test-alarm | --undo]" >&2; exit 2; }
 
-mode=check new_token=no with_backup=no
+mode=check new_token=no with_backup=no fewer=no
 while [ $# -gt 0 ]; do
     case $1 in
         --apply | --undo | --test-alarm) [ "$mode" = check ] || usage; mode=${1#--} ;;
         --new-token) new_token=yes ;;
         --with-backup) with_backup=yes ;;
+        --fewer-drives) fewer=yes ;;
         *) usage ;;
     esac
     shift
 done
-[ "$mode" = apply ] || [ "$new_token$with_backup" = nono ] || usage
+[ "$mode" = apply ] || [ "$new_token$with_backup$fewer" = nonono ] || usage
 [ "$proxmox$with_backup" != yesyes ] || fail "the vault's backups are reported by the machine that runs the vault"
 
 problems=0
@@ -170,11 +172,17 @@ if [ "$ask" = yes ]; then
     unset token
 fi
 if [ "$proxmox" = yes ]; then
-    # Written again each time, so run --apply after adding or taking out a drive on purpose.
+    # Written again each time, so run --apply after adding a drive. One less can be a drive that died, and counting again would
+    # end its alarm.
     drives=$("$programs/pve-health.sh" --count-drives)
+    known=$(sed -n 's/^DRIVES=\([0-9]*\)$/\1/p' "$config" | tail -n 1)
+    if [ "$fewer" = no ] && [ -n "$known" ] && [ "$drives" -lt "$known" ]; then
+        echo "WARNING: only $drives of $known drives are here. It goes on expecting $known. If you took one out, add --fewer-drives." >&2
+        drives=$known
+    fi
     sed -i '/^DRIVES=/d' "$config"
     echo "DRIVES=$drives" >> "$config"
-    echo "It expects the $drives drives that are here now."
+    echo "It expects the $drives drives."
 fi
 systemctl daemon-reload
 systemctl enable --quiet --now "$timer.timer"

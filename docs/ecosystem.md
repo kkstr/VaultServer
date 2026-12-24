@@ -144,7 +144,7 @@ k decided that backups can wait. Until step 5 the vault is the only copy, so k k
 ## Rules for every machine
 
 - **Ask k first** before deleting, sending, ordering, pushing code, or changing a machine that holds real data or that the
-  house depends on (the Dell: name lookups).
+  house depends on (`vault`, and Pi-hole's container for name lookups).
 - **Admin commands:** never ask for, store or type the `sudo` password, and don't set up passwordless `sudo`. Write a script, and k
   reads and runs it (proposed).
 - **Merging:** on 2026-12-23 k let the Claude session then at work push, review and merge in the three repositories. That was for that

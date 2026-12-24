@@ -22,8 +22,8 @@ The copy commands under [Install](#install) read the commit from the script. The
 checksum, and only changes for another Rust. "Running commit" above, the README's table and the CHANGELOG say what is
 on the Dell, so they change after an upgrade, not with the pin.
 
-> **Backups are not connected. Put only throwaway files in this vault:** new test parts, or copies that you also keep
-> elsewhere. A dead drive loses all of it.
+> **Backups are not connected, and this is k's only vault.** Keep a copy elsewhere of every file that matters. A dead drive loses all of it.
+> Never remove `/var/lib/pdmlite`.
 
 ## How the programs get onto the Dell
 
@@ -137,24 +137,6 @@ if anyone using `--listen` would hit it, and otherwise with a systemd drop-in ke
 
 The connection is plain HTTP, which Tailscale encrypts. If the Dell is registered with Tailscale again, its address can
 change. Then the script, this setting and the add-in's server address must change too.
-
-## Remove the throwaway vault
-
-**This deletes the vault, its files and its keys for good.** It is for a vault with only test files. **Never run it once
-files that matter are in it.** Remove the test keys from Dashlane and the add-in as well. On the Dell (`ssh krist@vault`):
-
-<!-- remove: test-pdmlite.sh runs this block -->
-```bash
-sudo systemctl disable --now pdmlite.service pdmlite-verify.timer pdmlite-backup.timer pdmlite-cloud.timer
-sudo rm /etc/systemd/system/pdmlite.service /etc/systemd/system/pdmlite-{backup,verify,cloud}.{service,timer}
-sudo rm -r /usr/local/bin/pdm /usr/local/bin/pdm-server /usr/local/bin/pdmlite /usr/local/lib/pdmlite
-sudo rm -r /etc/pdmlite.conf /var/lib/pdmlite /var/lib/vaultserver/pdmlite
-sudo rm -rf /var/lib/vaultserver/pdmlite-before
-sudo systemctl daemon-reload
-sudo userdel pdmlite
-```
-
-Docker stays. The install can then be run again from the start.
 
 ## Connect the add-in to the Dell
 

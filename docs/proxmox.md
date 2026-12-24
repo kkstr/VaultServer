@@ -6,7 +6,7 @@ approve.
 | | |
 | --- | --- |
 | Machine | Dell PowerEdge T630, two Xeon E5-2640 v3 (32 threads), 54 GB memory seen, always on |
-| Drives | Eight SAS drives behind a PERC H730, seen by Proxmox as one 1.1 TB drive. All reported healthy on 2026-12-24. Seven had run about 60,000 hours. The RAID level is not recorded |
+| Drives | Nine SAS drives behind a PERC H730, seen by Proxmox as one 1.1 TB drive. All reported healthy on 2026-12-24. Most had run about 60,000 hours. The RAID level is not recorded |
 | System | Proxmox VE 9.3.1 |
 | Addresses | `192.168.0.10` at home, `pve` on Tailscale. Page: `https://pve:8006` |
 | Log in | `ssh root@pve`, keys only |
@@ -18,9 +18,9 @@ uses. It starts with the T630.
 
 Different from the OptiPlex:
 
-- **Its network card has an address of its own**, so the OptiPlex can come back later without a clash. `192.168.0.110` is set in
+- **Its network card has an address of its own**, `BC:24:11:33:29:AB`. A rebuilt one needs the same, or the modem's reservation no longer fits. `192.168.0.110` is set in
   `/etc/netplan/00-installer-config.yaml`, not by the modem. The port is still called `enp0s31f6`, so the other files fit.
-- **Its health report leaves out the CPU's temperature and the drive's health.** Nothing watches the T630's own drives yet.
+- **Its health report leaves out the CPU's temperature and the drive's health.** `pve` reports its own drives.
 
 ## Pi-hole
 
@@ -28,21 +28,19 @@ Not in this virtual machine since 2026-12-24, but in container 110 on the second
 
 ## How it was moved
 
-Without a screen or USB stick. `setup/pack-for-move.sh` stopped the vault and Docker and packed all the files. They were unpacked on
+Without a screen or USB stick. [A script](https://github.com/kkstr/ServerDocumentation/blob/main/scripts/README.md#machine-to-vm) stopped the vault and Docker and packed all the files. They were unpacked on
 a new disk with the same layout and the same disk identifiers, so nothing that starts the system had to change. The copy was
 started on a network with no way out first, and then for real once the OptiPlex was off.
 
-## Never run both
+## There is no way back to the OptiPlex
 
-The OptiPlex's old system has the same home address, Tailscale identity and vault. **To go back:** shut virtual machine 100 down,
-then turn the OptiPlex on. Vault work done since 2026-12-24 17:45 is lost that way, and its server is the older `9db09de`.
+It was wiped on 2026-12-24 and is now `pve2`. The snapshot `before-vault-upgrade` of virtual machine 100 is from before PDMLite was
+upgraded that day. Going back to it loses all vault work since, and it is on the same drives, so it isn't a backup.
+
+**Never run two copies of `vault`:** they share a home address and a Tailscale identity.
 
 ## Still to do
 
-1. **A backup of the virtual machine on another machine, and a restore that has been tried.** A Proxmox snapshot is on the same drives,
-   so it isn't a backup.
-2. Then, with k's OK, wipe the OptiPlex, install the same Proxmox version and join it to `pve`. Before it starts again, move the
-   modem's reservation of `192.168.0.110` off its network card.
-3. A third vote for the two nodes (proposed: QDevice on the Pi). Without it, neither node can start virtual machines while the other
-   is off. k hasn't decided.
-4. Delete the pack in `/root/move` on `pve` and in `/home/krist/move` on the OptiPlex. Both hold secrets.
+1. **A backup of the virtual machine on another machine, and a restore that has been tried.**
+2. A third vote for the two nodes (proposed: QDevice on the Pi). k hasn't decided.
+3. Once a backup works, and with k's OK, delete the pack in `/root/move` on `pve`. It holds every secret of `vault`.

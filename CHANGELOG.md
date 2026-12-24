@@ -2,6 +2,11 @@
 
 Newest first. Add an entry in the same sitting as the change.
 
+## Prepared, not on the machines yet
+
+From the review of 2026-12-24: a Proxmox server also reports when the cluster has no majority, and running `monitor.sh --apply` again
+no longer accepts a lost drive as normal (`--fewer-drives` does). The names in the reports to the Pi change too: see VaultAssist.
+
 ## 2026-12-24
 
 **Pi-hole was removed from the Dell.** k ran `remove-from-vault.sh`, after Pi-hole had moved to a container of its own: see

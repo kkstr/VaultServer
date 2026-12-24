@@ -22,6 +22,15 @@ Different from the OptiPlex:
   `/etc/netplan/00-installer-config.yaml`, not by the modem. The port is still called `enp0s31f6`, so the other files fit.
 - **Its health report leaves out the CPU's temperature and the drive's health.** Nothing watches the T630's own drives yet.
 
+## Pi-hole's container
+
+Container 110, `pihole`, is made and tested, on `192.168.0.13`, and nobody uses it yet. It takes over `192.168.0.110` at
+[the switch](../services/pihole/README.md#the-switch), and `vault` then has `192.168.0.12`.
+
+- It starts first (`order=1`), before `vault`.
+- `pve` itself asks `192.168.0.110` for names. While the container is off, `pve` can't look up names either, so a download for
+  building it again needs another DNS server for that moment (in the page: **pve > System > DNS**).
+
 ## How it was moved
 
 Without a screen or USB stick. `setup/pack-for-move.sh` stopped the vault and Docker and packed all the files. They were unpacked on
@@ -31,10 +40,11 @@ started on a network with no way out first, and then for real once the OptiPlex 
 ## Never run both
 
 The OptiPlex's old system has the same home address, Tailscale identity and vault. **To go back:** shut virtual machine 100 down,
-then turn the OptiPlex on. Vault work done since 2026-12-24 17:45 is lost that way, and its server is the older `9db09de`.
+then turn the OptiPlex on. After Pi-hole's switch, also move the container off `192.168.0.110` first. Vault work done since 2026-12-24 17:45 is lost that way, and its server is the older `9db09de`.
 
 ## Still to do
 
+1. The switch of Pi-hole to its container. Later, remove the old Pi-hole from `vault`.
 1. **A backup of the virtual machine on another machine, and a restore that has been tried.** A Proxmox snapshot is on the same drives,
    so it isn't a backup.
 2. Then, with k's OK, wipe the OptiPlex, install the same Proxmox version and join it to `pve`. Before it starts again, move the

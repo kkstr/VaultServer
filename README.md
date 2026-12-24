@@ -12,7 +12,7 @@ How k's Dell server, `vault`, is set up, and how to rebuild it. The vault softwa
 "The Dell" in this repository means this system, `vault`.
 
 **Today it runs Pi-hole,** an ad blocker for name lookups, and the whole house uses it, so **names in the house
-depend on the Dell**: see [services/pihole/](services/pihole/README.md). **It also runs PDMLite** since 2026-12-24, with k's templates and settings in the vault: see [pdmlite/](pdmlite/README.md). Backups are not connected, so k keeps copies of anything important. It answers SSH and is on Tailscale. Docker and Claude Code are installed.
+depend on the Dell**: see [services/pihole/](services/pihole/README.md). A container of its own on `pve` is ready to take that over, and the switch has not been done. **It also runs PDMLite** since 2026-12-24, with k's templates and settings in the vault: see [pdmlite/](pdmlite/README.md). Backups are not connected, so k keeps copies of anything important. It answers SSH and is on Tailscale. Docker and Claude Code are installed.
 
 It is meant to run the vault, k's automation, and the AI agents too.
 
@@ -21,7 +21,7 @@ It is meant to run the vault, k's automation, and the AI agents too.
 | | |
 | --- | --- |
 | Name | `vault` |
-| At home | `192.168.0.110`, set in the system itself. The modem still reserves it for the OptiPlex's network card |
+| At home | `192.168.0.110`, set in the system itself. The modem still reserves it for the OptiPlex's network card. It becomes `192.168.0.12` when Pi-hole moves out: see [the switch](services/pihole/README.md#the-switch) |
 | Tailscale | `100.109.203.88` |
 | Log in | `ssh krist@vault` |
 
@@ -113,6 +113,9 @@ What it does not do:
 | `setup/agent-vault.pub`, `setup/agent-raspi.pub` | The public keys that `agent` logs in with. The private ones are on the main PC |
 | [setup/docker.sh](setup/docker.sh) | Installs Docker. Only checks, unless given `--apply` |
 | [setup/pihole.sh](setup/pihole.sh) | Installs and checks Pi-hole. Only checks, unless given `--apply` |
+| [setup/pihole-moves-out.sh](setup/pihole-moves-out.sh) | Moves `vault` off `192.168.0.110`, so that Pi-hole's container can take it. Only checks, unless given `--apply` or `--back` |
+| [proxmox/pihole-container.sh](proxmox/pihole-container.sh) | Makes Pi-hole's container on `pve`, and checks it. Only checks, unless given `--apply` |
+| [proxmox/pihole-switch.sh](proxmox/pihole-switch.sh) | Gives that container `192.168.0.110`, or takes it away again |
 | [setup/dell-own-dns.yaml](setup/dell-own-dns.yaml) | Keeps the Dell's own lookups off Pi-hole. On the Dell since 2026-12-23, also after a restart |
 | [setup/pdmlite.sh](setup/pdmlite.sh) | Installs or upgrades PDMLite, and checks it. Only checks, unless given `--apply`, `--upgrade` or `--go-back` |
 | [setup/monitor.sh](setup/monitor.sh) | Sets up the reports to the Pi. Only checks, unless given `--apply` |

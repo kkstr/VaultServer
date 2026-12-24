@@ -94,6 +94,8 @@ flowchart TB
 - **Dell:** files that are checked out stay editable and are checked in later. The Pi sends emails about the Dell, the
   vault and Pi-hole. **Names in the house stop working** for devices that only know Pi-hole, until the modem is set back to
   DHCP (see `services/pihole/README.md` in VaultServer). The Dell and the Pi ask Quad9 themselves, so the email still goes.
+- **Once Pi-hole has its own container on `pve`** (ready, not switched yet): the container takes over `192.168.0.110`, and the Dell gets
+  `192.168.0.12`. The names then depend on the Proxmox server and the container, no longer on the Dell's own system.
 - **Main PC:** the vault and agents carry on. CAD jobs wait.
 - **Home internet or power:** the Pi can't send its email either, so silence doesn't prove that all is well.
 

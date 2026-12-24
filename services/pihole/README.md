@@ -1,7 +1,90 @@
-# Pi-hole on the Dell
+# Pi-hole
 
-Pi-hole answers name lookups and refuses the ones for ads and trackers. **Installed on 2026-12-23.** k decided
-that it runs on the Dell and that the Pi only monitors it. The settings here are Claude's proposal.
+Pi-hole answers name lookups and refuses the ones for ads and trackers. It runs in Docker on `vault` since 2026-12-23. **k asked
+for it to move to a Linux container of its own on the Proxmox server (2026-12-24).** That container is ready and tested, and
+[the switch](#the-switch) has not been done. The Pi only monitors Pi-hole. The settings here are Claude's proposal.
+
+## Its own container
+
+| | |
+| --- | --- |
+| What | Container 110, `pihole`, on `pve`. Debian 13, without rights on `pve`, 2 threads, 1 GB memory, 8 GB disk |
+| Starts | With `pve`, before the virtual machines, so names come back before `vault` does. In a cluster with too few machines on, Proxmox starts nothing by itself: see [docs/proxmox.md](../../docs/proxmox.md) |
+| Pi-hole | Core v6.7, web v6.6.2, FTL v6.9.1, the same as in the Docker image. Installed by Pi-hole's own installer, without Docker |
+| Address | `192.168.0.13` until the switch, `192.168.0.110` after it, so **the modem stays as it is** |
+| Admin page | `http://192.168.0.110:8080/admin/`, the same as today, and `https://192.168.0.110/admin/`. The browser warns about the second one, because the certificate is Pi-hole's own |
+| Password | The same one as today, in Dashlane |
+| Carried over | The two block lists and their names, allowed and refused names, and the settings, as they were on 2026-12-24 at 17:45. Not the history of lookups |
+| Asks | Quad9, for itself too, never its own Pi-hole |
+| Answers | Only addresses on the home network (`LOCAL`) |
+| Updates | Debian's security updates by themselves. Pi-hole: on `pve`, `pct exec 110 -- /usr/local/bin/pihole -up`. Names stop for a moment |
+| Way in | On `pve`: `pct enter 110`. It has no SSH |
+
+[proxmox/pihole-container.sh](../../proxmox/pihole-container.sh) makes it and checks it.
+
+**What is lost:** Pi-hole is no longer on Tailscale. The Pi's dashboard fetched its numbers over Tailscale so that the password
+was encrypted. It now uses `https` at the home address instead, and trusts only this certificate. Away from home, the admin
+page needs a way through `vault`: `ssh -L 8080:192.168.0.110:8080 krist@vault`, then `http://localhost:8080/admin/`. Blocking
+away from home, [through Tailscale](#through-tailscale), was never set up, and would need Tailscale in the container.
+
+## The switch
+
+`vault` leaves `192.168.0.110` for `192.168.0.12`, and the container takes it over. Each half works by itself in the background,
+and only takes an address after asking the network whether anything has it, so that two machines never have it. In rehearsals on a
+spare address, the container answered 5 to 6 seconds after the address was free. GitHub tries `vault`'s half on a made-up home.
+
+| | Who, where | Command | Names in the house | Check | Way back |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Claude or k, on `pve` | `bash ~/VaultServer/proxmox/pihole-switch.sh --take` | Work | It says that it waits, for at most 30 minutes | `... pihole-switch.sh --cancel` |
+| 2 | k, on `vault`, logged in with `ssh krist@vault` | `sudo bash ~/VaultServer/setup/pihole-moves-out.sh --apply` | **Gone for some seconds** | The last line is `finished: well` | By itself if the container doesn't answer within 45 seconds. Later: [below](#back-to-the-dell) |
+| 3 | k, on the Pi, soon after | `sudo bash ~/VaultAssist/setup/gatus.sh --apply && sudo bash ~/VaultAssist/setup/dashboard.sh --apply` | Work | The dashboard is green | Copy VaultAssist's older version there and run the same |
+
+Before step 1, the new files have to be on all three machines, in the `VaultServer` and `VaultAssist` folders.
+
+- **Until step 3** the Pi looks for the Dell at its old address, and sends an email that it is down after about 3 minutes.
+- If the dashboard then says that Pi-hole refuses its password, make a new app password in the admin page and run
+  `sudo bash ~/VaultAssist/setup/dashboard.sh --apply --new-keys` on the Pi.
+- What k changed in the admin page after 2026-12-24 17:45 has to be done again in the new one.
+- On the main PC, the `vault-agent` entry in `.ssh\config` needs `192.168.0.12`. `ssh krist@vault` stays the same.
+- The Pi reports the container as a new device. On the Pi, `sudo home-watch` shows and accepts it.
+- `192.168.0.12` and `192.168.0.13` answered nobody on 2026-12-24, but the modem's range for other devices is not known. A
+  reservation of `192.168.0.12` on the modem would make sure of it.
+
+### Back to the Dell
+
+Pi-hole on `vault` is stopped, not removed, so this works as long as it is there:
+
+1. On `vault`: `sudo bash ~/VaultServer/setup/pihole-moves-out.sh --back`. It starts Pi-hole and waits.
+2. On `pve`: `bash ~/VaultServer/proxmox/pihole-switch.sh --back`. Names are gone for some seconds.
+
+If the container is broken, shut it down for good first, on `pve`: `pct set 110 --onboot 0; pct shutdown 110`. Then, on `vault`:
+`sudo bash ~/VaultServer/setup/pihole-moves-out.sh --back --container-off`.
+
+> **Going back to a snapshot or backup of `vault` from before the switch brings `192.168.0.110` back with it,** and then two
+> machines have it. Move the container away first, with step 2.
+
+### Build it again
+
+On `pve`, with nothing else on `192.168.0.13`:
+
+```bash
+bash ~/VaultServer/proxmox/pihole-container.sh --apply
+pct exec 110 -- /usr/local/bin/pihole setpassword
+bash ~/VaultServer/proxmox/pihole-switch.sh --take
+```
+
+It starts with the same two block lists. A Teleporter export (**Settings > Teleporter > Import**) brings the rest back. The last
+command only takes the address if `vault` answers on `192.168.0.12`. Then print the new certificate, put it in VaultAssist as
+`dashboard/pihole.crt`, and run `dashboard.sh --apply` on the Pi, with `--new-keys` if the app password is new:
+
+```bash
+pct exec 110 -- openssl x509 -in /etc/pihole/tls.pem
+```
+
+## Today, in Docker on the Dell
+
+Everything from here on is about the Pi-hole that the house uses until the switch. After it, only the parts about the modem
+still count.
 
 | | |
 | --- | --- |
@@ -14,11 +97,11 @@ that it runs on the Dell and that the Pi only monitors it. The settings here are
 | Limits | One processor thread and 512 MB, so that it can't starve the vault |
 | Who uses it | The whole house, since 2026-12-24. The modem's IPv6 for the home network is off: see below |
 
-> **The names in the house depend on the Dell.** While it restarts, is off or has failed, devices that only know Pi-hole
+> **Until the switch, the names in the house depend on the Dell.** While it restarts, is off or has failed, devices that only know Pi-hole
 > can't look up any name, so to the people in the house the internet is down. To get names back without the Dell, open
 > `http://192.168.0.1`, which works without DNS, and go to **Settings > DNS IPv4 > DHCP > Apply**.
 
-## Install
+### Install
 
 Copy the files, in PowerShell on the main PC:
 

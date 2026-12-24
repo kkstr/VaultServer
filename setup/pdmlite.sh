@@ -31,7 +31,9 @@ upgrades_from=(ad82777b85e7f48765e19a16e6c5db845a467abd 5d9a61585a1b82ba48d2f368
 # Debian 13 is older than the Dell's Ubuntu, so what is built here runs there.
 image=rust:1.100.1-slim-trixie@sha256:bdf548b9314415469f081d13981d641e7720fb716ca288af2006993cdf8fd819
 
-export PDMLITE_HOME_ADDRESS=${PDMLITE_HOME_ADDRESS:-192.168.0.110}
+# The second one is this machine's address once Pi-hole has its own container: see setup/pihole-moves-out.sh.
+if ip -4 -o address show | grep -F ' inet 192.168.0.12/' >/dev/null; then default_home=192.168.0.12; else default_home=192.168.0.110; fi
+export PDMLITE_HOME_ADDRESS=${PDMLITE_HOME_ADDRESS:-$default_home}
 export PDMLITE_TAILSCALE_ADDRESS=${PDMLITE_TAILSCALE_ADDRESS:-100.109.203.88}
 home=$PDMLITE_HOME_ADDRESS
 tail=$PDMLITE_TAILSCALE_ADDRESS

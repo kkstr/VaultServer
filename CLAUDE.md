@@ -25,7 +25,8 @@ that restarts the Dell or Docker. See [services/pihole/README.md](services/pihol
 - Backups can wait, but must be easy to connect. No NAS for now.
 - The Dell and the Pi each have their own repository, for restoring and documentation.
 - Unattended agents get their own user, `agent`, without `sudo` or Tailscale (2026-12-23). `setup/agent-user.sh` makes it.
-- Pi-hole runs on the Dell, not on the Pi (2026-12-23). The Pi monitors, and is the backup way into the home network (2026-12-24).
+- Pi-hole moves off `vault` and into a Linux container on Proxmox (2026-12-24). The container is ready, and the switch has not been done.
+  Until then it runs on the Dell, not on the Pi (2026-12-23). The Pi monitors, and is the backup way into the home network (2026-12-24).
 - The modem hands out Pi-hole to the whole house (2026-12-24).
 - LAN IPv6 is off on the modem, so that no lookup skips Pi-hole that way (2026-12-24).
 - The Dell's vault is the only one. k had the vault in WSL on the main PC deleted (2026-12-24). It held one test part.

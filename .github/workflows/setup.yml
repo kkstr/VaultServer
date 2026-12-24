@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - run: shellcheck setup/*.sh monitor/*.sh
+      - run: shellcheck setup/*.sh monitor/*.sh proxmox/*.sh
       - name: Install Tailscale, not signed in, and an SSH server
         run: |
           curl -fsSL https://tailscale.com/install.sh | sh
@@ -51,6 +51,15 @@ jobs:
           sudo apt-get install -qy openssh-server expect bind9-dnsutils nftables curl
           sudo systemctl start ssh tailscaled
       - run: bash setup/test-pihole.sh
+
+  pihole-moves-out:
+    # The same Ubuntu as the Dell.
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -qy expect bind9-dnsutils iputils-arping iptables netplan.io
+      - run: bash setup/test-pihole-moves-out.sh
 
   pdmlite:
     # The same Ubuntu as the Dell. PDMLite itself is private, so the test uses a stand-in: see the script.

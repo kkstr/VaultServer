@@ -4,6 +4,13 @@ Newest first. Add an entry in the same sitting as the change.
 
 ## 2026-12-24
 
+**A container for Pi-hole was made on `pve`,** number 110, with `proxmox/pihole-container.sh`, on the spare address
+`192.168.0.13`. The house still uses Pi-hole on the Dell, and nothing on the Dell was changed. Tested there: it
+holds the same 2 block lists, 288,982 names and admin password as the old one had at 17:45. 51 public names gave the same blocked or
+allowed answer as the Dell's, over UDP and TCP an ad name gives `0.0.0.0`, an asker outside the home network gets no answer, and it
+answered again 13 seconds after a restart. Its half of the switch was tried on another spare address, `192.168.0.14`, also with
+something else on the address and with Pi-hole stopped. The switch itself has not been done.
+
 **The Dell's system now runs as a virtual machine.** k's Proxmox server, a Dell PowerEdge T630 called `pve`, runs it as VM 100,
 `vault`, since 17:56. The OptiPlex is off, with its drive untouched, as the way back. How it was moved, and what is different, is
 in [docs/proxmox.md](docs/proxmox.md). Checked afterwards: every vault file was the same as before, Pi-hole answered and

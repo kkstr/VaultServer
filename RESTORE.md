@@ -18,6 +18,11 @@ Commands for the Dell are in `bash` blocks: log in to it first (`ssh krist@vault
 is done), and run them there. Commands for the main PC are in `powershell` blocks, run from this folder. Use your own address
 where it says `192.168.0.110`.
 
+**Pi-hole is moving to a container of its own** on `pve`: see [services/pihole/README.md](services/pihole/README.md#the-switch).
+After that switch, use `192.168.0.12` below where it says `192.168.0.110`, skip steps 0, 10b and 10c, and leave the reservation in step 8
+alone: the house then has its names without `vault`. If the container is lost, follow
+[Build it again](services/pihole/README.md#build-it-again).
+
 ## 0. Give the house its names back (not tried)
 
 The modem hands out the Dell's Pi-hole as the DNS server, so without the Dell, nothing that relies on it can look up a name.

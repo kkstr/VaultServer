@@ -16,7 +16,7 @@ what to build in it.
 **To change this file,** edit the master, `docs/ecosystem.md` in VaultServer. Then copy it over the `CLAUDE.md` in the
 folder that holds the repositories. That folder isn't a repository, so a change made only there gets lost.
 
-Last brought up to date 2026-12-24. **(proposed)** marks Claude's suggestions that k hasn't confirmed. Never present those as
+Last brought up to date 2026-12-25. **(proposed)** marks Claude's suggestions that k hasn't confirmed. Never present those as
 k's decisions.
 
 ## Folders
@@ -87,6 +87,7 @@ flowchart TB
 | From | To | How | Access |
 | --- | --- | --- | --- |
 | Every device at home | Pi-hole, `192.168.0.13`, port 53 | DNS over IPv4, handed out by the modem (since 2026-12-24). LAN IPv6 is off on the modem | None needed |
+| Devices at home | `nas`, `192.168.0.15`, port 445 | Samba, for photos and files, never CAD (k, 2026-12-25). Container 112 on `pve` | A password per person |
 | Add-in, helper, Explorer folder | Dell, port 7300 | HTTP over Tailscale, which encrypts it | k signs in with a username and password once, and each computer keeps a key of its own |
 | Browser | Dell, port 7300 | Same | Same sign-in. The page only views |
 | Agents on the Dell | Vault API | Through MCP servers | Own read-only key (proposed). Never the files or database directly |
@@ -104,7 +105,7 @@ flowchart TB
 - **Pi:** the vault keeps working, but nobody is told when something breaks. The cluster has 2 of 3 votes, which is enough.
 - **Dell:** files that are checked out stay editable and are checked in later. The Pi sends emails about the Dell and the
   vault. Names in the house don't depend on it.
-- **`pve`:** the Dell stops with it.
+- **`pve`:** the Dell stops with it, and so do the photos and files on `nas`.
 - **Either node:** the other keeps working, because the Pi gives the cluster a third vote (since 2026-12-24). If the Pi is off too, the node that is left can't start or change
   guests: see [its notes](https://github.com/kkstr/VaultAssist/blob/main/qdevice/README.md).
 - **Pi-hole's container, or `pve2`:** names stop working for devices that only know Pi-hole, until the modem is set back to DHCP (see

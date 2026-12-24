@@ -13,9 +13,9 @@ HEALTH_MOUNTS=${HEALTH_MOUNTS:-/} # Proxmox keeps /boot there too.
 # shellcheck source=monitor/report.sh
 . "$here/report.sh"
 
-# Each server has its own name in Gatus on the Pi: _proxmox-health for pve, _proxmox-2-health for pve2.
-name=_proxmox-health node=${HEALTH_NODE:-$(hostname)}
-[[ ! $node =~ ^pve([0-9]+)$ ]] || name=_proxmox-${BASH_REMATCH[1]}-health
+# Each server reports under its own name, which Gatus on the Pi has to know: _pve-health, _pve2-health.
+node=${HEALTH_NODE:-$(hostname)}
+name=_${node,,}-health
 if [ "${1-}" = --name ]; then echo "$name"; exit 0; fi
 
 # The limits, explained in monitor/README.md.

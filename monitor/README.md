@@ -8,9 +8,9 @@ Reporting through Gatus and the two reports below are what k asked for. **The li
 
 | Report | How often | Gatus sends an email |
 | --- | --- | --- |
-| `_dell-health` | every 5 minutes | at once on a fault, and after 20 to 40 minutes of silence |
-| `_nightly-backup` | every hour, **off until backups are connected** | the same, if the last good backup is over 26 hours old |
-| `_proxmox-health` from `pve`, `_proxmox-2-health` from `pve2` | every 5 minutes, since 2026-12-24 | the same as `_dell-health` |
+| `_vault-health` | every 5 minutes | at once on a fault, and after 20 to 40 minutes of silence |
+| `_vault-backup` | every hour, **off until backups are connected** | the same, if the last good backup is over 26 hours old |
+| `_pve-health` from `pve`, `_pve2-health` from `pve2` | every 5 minutes, since 2026-12-24 | the same as `_vault-health` |
 
 ## What counts as a fault
 
@@ -49,8 +49,8 @@ as a missing one or as a fault in its bay. How the iDRAC here words a drive faul
 After adding or taking out a drive on purpose, run `--apply` again, so that it counts afresh. Before turning off a virtual machine
 for longer than 15 minutes, expect an email.
 
-**To set it up,** first bring Gatus up to date on the Pi (VaultAssist), which has to know the names `Proxmox health` and
-`Proxmox 2 health`. It sends an email if nothing arrives within 20 minutes. Log in to each of the two as root, with the folders `setup` and `monitor` in `/root/VaultServer`,
+**To set it up,** first bring Gatus up to date on the Pi (VaultAssist), which has to know the names `pve health` and
+`pve2 health`. It sends an email if nothing arrives within 20 minutes. Log in to each of the two as root, with the folders `setup` and `monitor` in `/root/VaultServer`,
 and run:
 
 ```bash
@@ -75,7 +75,7 @@ scp -r setup monitor krist@vault:VaultServer/
 Show the token in k's own window, not through Claude. Log in to the Pi (`ssh krist@raspi`) and run:
 
 ```bash
-sudo bash ~/VaultAssist/setup/gatus.sh --show-dell-token
+sudo bash ~/VaultAssist/setup/gatus.sh --show-report-token
 ```
 
 Then log in to the Dell (`ssh krist@vault`) and run this. It asks for the address (Enter takes the Pi's) and the token, which
@@ -119,7 +119,7 @@ Once backups are connected:
 
 1. `sudo systemctl start pdmlite-backup`, so that there is one good backup.
 2. `sudo bash ~/VaultServer/setup/monitor.sh --apply --with-backup`
-3. Switch `_nightly-backup` on in Gatus (VaultAssist).
+3. Switch `_vault-backup` on in Gatus (VaultAssist).
 
 ## Change how it reports
 

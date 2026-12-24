@@ -27,7 +27,7 @@ drop_in=$units/pdmlite-backup.service.d/vaultserver.conf
 scripts=(report.sh dell-health.sh backup-report.sh)
 all_units=(vaultserver-health.service vaultserver-health.timer vaultserver-backup-report.service
     vaultserver-backup-report.timer vaultserver-backup-good.service)
-timer=vaultserver-health name=_dell-health
+timer=vaultserver-health name=_vault-health
 proxmox=no
 if command -v pveversion >/dev/null; then
     proxmox=yes

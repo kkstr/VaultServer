@@ -234,7 +234,7 @@ stand_in() { printf '#!/bin/sh\n%s\n' "$2" | sudo tee "/usr/local/bin/$1" >/dev/
 stand_in pveversion 'echo pve-manager'
 stand_in qm "cat $fake/qm"
 stand_in pct "cat $fake/pct"
-stand_in pvecm "cat $fake/quorum"
+stand_in corosync-quorumtool "cat $fake/quorum"
 stand_in lvs "cat $fake/lvs"
 stand_in ipmitool "cat $fake/ipmi"
 stand_in smartctl "case \$1 in --scan) cat $fake/scan ;; *) for last; do :; done; cat $fake/\$last ;; esac"
@@ -309,6 +309,12 @@ fails sudo systemd-run --wait --unit=stand-in-broken false
 alarms 'failed: stand-in-broken.service'
 echo 'Quorate:          No' | put quorum; run; has 'success=true' "$gatus_log" # Not in a cluster.
 echo | put pve/corosync.conf; alarms 'no majority in the cluster'
+# Two nodes and the Pi's vote.
+printf '%s\n' '    quorum_votes: 1' '    quorum_votes: 1' '  device {' '    votes: 1' '  }' | put pve/corosync.conf
+votes() { printf '%s\n' 'Quorate:          Yes' "Total votes:      $1" '         1          1    A,V,NMW pve (local)' "         0          $2            Qdevice" | put quorum; }
+votes 3 1; run; has 'success=true' "$gatus_log"
+votes 2 0; alarms "2 of 3 votes in the cluster, the Pi's is missing"
+votes 2 1; alarms '2 of 3 votes in the cluster'; ! has "the Pi's is missing" "$gatus_log"
 
 sudo bash "$script" --test-alarm
 has "200 _$(hostname | tr '[:upper:]' '[:lower:]')-health success=false error=test alarm sent on purpose" "$gatus_log"

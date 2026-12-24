@@ -12,12 +12,12 @@ stamp=${BACKUP_STAMP:-/var/lib/vaultserver/last-backup-good}
 limit=$((26 * 3600))
 
 if [ ! -e "$stamp" ]; then
-    report _nightly-backup false "no good backup recorded"
+    report _vault-backup false "no good backup recorded"
 else
     age=$(($(date +%s) - $(stat -c %Y "$stamp")))
     if [ "$age" -le "$limit" ]; then
-        report _nightly-backup true
+        report _vault-backup true
     else
-        report _nightly-backup false "last good backup $((age / 3600)) hours old"
+        report _vault-backup false "last good backup $((age / 3600)) hours old"
     fi
 fi

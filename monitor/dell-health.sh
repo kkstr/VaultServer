@@ -61,4 +61,4 @@ check_units
 # A note for the journal only: updates waiting for a restart are no fault.
 [ ! -e "$reboot_file" ] || echo "note: updates are waiting for a restart"
 
-finish _dell-health "${1-}"
+finish _vault-health "${1-}"

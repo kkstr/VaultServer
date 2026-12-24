@@ -87,7 +87,7 @@ fails grep -F "$token" "$work/out"
 sudo journalctl --no-pager > "$work/journal"
 fails grep -F "$token" "$work/journal" >/dev/null
 [ "$(sudo stat -c '%a %U' "$config")" = '600 root' ]
-has '200 _dell-health success=true' "$gatus_log"
+has '200 _vault-health success=true' "$gatus_log"
 sudo bash "$script" > "$work/out"
 sudo bash "$script" --apply > "$work/out"
 has 'Done.' "$work/out"
@@ -119,7 +119,7 @@ run() { : > "$gatus_log"; sudo systemctl start vaultserver-health.service; cat "
 
 well
 run
-has '200 _dell-health success=true error=' "$gatus_log"
+has '200 _vault-health success=true error=' "$gatus_log"
 
 # A fault is only reported when it has been there three times in a row.
 alarms() { # REASON
@@ -170,7 +170,7 @@ run
 kill "$gatus"; wait "$gatus" || true
 fails sudo systemctl start vaultserver-health.service
 sudo journalctl -u vaultserver-health --no-pager -n 20 > "$work/journal"
-has 'could not report _dell-health: answer 000' "$work/journal"
+has 'could not report _vault-health: answer 000' "$work/journal"
 start_gatus
 sudo systemctl reset-failed
 apply "$url" "$(printf '0%.0s' {1..48})" --apply --new-token > "$work/out"
@@ -182,7 +182,7 @@ sudo systemctl stop vaultserver-health.timer
 step "A test alarm"
 : > "$gatus_log"
 sudo bash "$script" --test-alarm
-has '200 _dell-health success=false error=test alarm sent on purpose' "$gatus_log"
+has '200 _vault-health success=false error=test alarm sent on purpose' "$gatus_log"
 
 step "Backups: off until asked for, and only once one has succeeded"
 fails systemctl is-enabled --quiet vaultserver-backup-report.timer
@@ -206,7 +206,7 @@ for _ in $(seq 50); do [ ! -e "$stamp" ] || break; sleep 0.2; done
 sudo bash "$script" --apply --with-backup > "$work/out"
 systemctl is-enabled --quiet vaultserver-backup-report.timer
 sudo systemctl start vaultserver-backup-report.service
-has '200 _nightly-backup success=true' "$gatus_log"
+has '200 _vault-backup success=true' "$gatus_log"
 sudo touch -d '27 hours ago' "$stamp"
 : > "$gatus_log"
 sudo systemctl start vaultserver-backup-report.service
@@ -276,10 +276,10 @@ sudo systemctl stop vaultserver-pve-health.timer
 run() { : > "$gatus_log"; sudo systemctl start vaultserver-pve-health.service; cat "$gatus_log"; }
 well() { proxmox_well; }
 run
-has '200 _proxmox-health success=true error=' "$gatus_log"
+has "200 _$(hostname | tr A-Z a-z)-health success=true error=" "$gatus_log"
 
-[ "$(HEALTH_NODE=pve "$here/../monitor/pve-health.sh" --name)" = _proxmox-health ]
-[ "$(HEALTH_NODE=pve2 "$here/../monitor/pve-health.sh" --name)" = _proxmox-2-health ]
+[ "$(HEALTH_NODE=pve "$here/../monitor/pve-health.sh" --name)" = _pve-health ]
+[ "$(HEALTH_NODE=pve2 "$here/../monitor/pve-health.sh" --name)" = _pve2-health ]
 
 echo "Each fault"
 sas 'FAILURE PREDICTION THRESHOLD EXCEEDED' 39 0 0; alarms 'drive 0 is failing'
@@ -300,7 +300,7 @@ fails sudo systemd-run --wait --unit=stand-in-broken false
 alarms 'failed: stand-in-broken.service'
 
 sudo bash "$script" --test-alarm
-has '200 _proxmox-health success=false error=test alarm sent on purpose' "$gatus_log"
+has "200 _$(hostname | tr A-Z a-z)-health success=false error=test alarm sent on purpose" "$gatus_log"
 sudo rm -r /etc/systemd/system/vaultserver-pve-health.service.d
 sudo bash "$script" --undo
 [ ! -e /usr/local/lib/vaultserver ] && [ ! -e /etc/vaultserver ] && [ ! -e /etc/systemd/system/vaultserver-pve-health.timer ]

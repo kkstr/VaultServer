@@ -5,7 +5,8 @@ Newest first. Add an entry in the same sitting as the change.
 ## 2026-12-25
 
 **k upgraded PDMLite from `3129f02` to `2277002`** with `--upgrade`, at 22:32. It has the fixes from the code review. `/health` and `/health/jobs` answered `ok`
-afterwards, and the script's own check passed. The add-in on the main PC was installed from the same commit at 22:49.
+afterwards, and the script's own check passed. The add-in on the main PC was installed from the same commit at 22:49,
+and from `cd09c76` at 23:20, which changes only the Windows side. k had the last SOLIDWORKS tests of that one skipped: 764 checks had passed.
 
 **The newest health report runs on `vault` too,** since the same evening (k ran `monitor.sh --apply`). `pve` and `pve2` had it already.
 

@@ -55,8 +55,8 @@ parent folder on the main PC
 | Works today | Claude Code. The add-in is installed, from PDMLite commit `cd09c76`. The server runs `2277002`. Nothing in the server changed between the two. WSL has Rust and PDMLite's source, for building and testing | SSH, Tailscale, Docker, PDMLite, used from SOLIDWORKS and File Explorer, Claude Code installed | SSH, Tailscale, Gatus with email alerts, home-watch for new devices, a dashboard at `http://raspi`, Uptime Kuma, Claude Code installed |
 | Not there yet | CAD worker, local AI jobs | Backups; agents | A real alarm tried on purpose, passing Tailscale traffic on to the home network |
 
-**n8n** has a container of its own on `pve`, number 113, not the Dell (k, 2026-12-26). [Automation](https://github.com/kkstr/Automation) has how it is made. It runs, but
-can't be used yet, because k still has to connect it to Tailscale and make the owner's account. There is no copy of its data.
+**n8n** has a container of its own on `pve`, number 113, not the Dell (k, 2026-12-26). [Automation](https://github.com/kkstr/Automation) has how it is made. k connected
+it to Tailscale the same day. There is no copy of its data.
 
 ## How they work together
 
@@ -89,17 +89,19 @@ flowchart TB
     KUMA -->|"email alerts"| K
     K --> SW
     K --> AUTO
-    K -.->|"HTTPS, not connected yet"| N8N
-    N8N -.->|"later: starts jobs, way not decided"| AUTO
+    K -->|HTTPS| N8N
+    N8N -->|"read-only key"| API
+    N8N -.->|"soon: questions for Claude Code, over SSH"| AUTO
 ```
 
 | From | To | How | Access |
 | --- | --- | --- | --- |
 | Every device at home | Pi-hole, `192.168.0.13`, port 53 | DNS over IPv4, handed out by the modem (since 2026-12-24). LAN IPv6 is off on the modem | None needed |
 | Devices at home | `nas`, `192.168.0.15`, port 445 | Samba, for photos and files, never CAD (k, 2026-12-25). Container 112 on `pve` | A password per person |
-| k's own machines | n8n, container 113 on `pve`, port 443 | HTTPS over Tailscale. Not connected yet, and nothing answers at its home address | n8n's owner account, not made yet |
+| k's own machines | n8n, container 113 on `pve`, port 443 | HTTPS over Tailscale. Nothing answers at its home address | n8n's owner account |
 | n8n | Internet and home network | The HTTP step in a workflow. Code steps reach neither | None needed |
-| n8n | Vault API | No way yet: Tailscale in its container only lets connections in (proposed) | Later a read-only key of its own, when k says so (proposed). Never the files or database |
+| n8n | Vault API, port 7300 | A forwarder in its container that goes only there, over Tailscale (k, 2026-12-26). It has no other way out over Tailscale | A read-only key of its own, which k makes. Never the files or database |
+| n8n | Claude Code on the Dell, port 22 at home | SSH as `agent`, for questions only, with k's Claude subscription (k, 2026-12-26). Not set up yet | A key that can only ask. Claude has no tools there |
 | Add-in, helper, Explorer folder | Dell, port 7300 | HTTP over Tailscale, which encrypts it | k signs in with a username and password once, and each computer keeps a key of its own |
 | Browser | Dell, port 7300 | Same | Same sign-in. The page only views |
 | Agents on the Dell | Vault API | Through MCP servers | Own read-only key (proposed). Never the files or database directly |
@@ -140,7 +142,7 @@ file states.
 
 **Whole home setup.** The Dell runs things and the RTX 5080 PC does the heavy work:
 
-1. k or a schedule starts a job in n8n, in its container on `pve`, and Claude Code on the Dell plans it. How n8n reaches the Dell isn't decided.
+1. k or a schedule starts a job in n8n, in its container on `pve`, and Claude Code on the Dell plans it. n8n asks it over SSH (k, 2026-12-26).
 2. If it needs SOLIDWORKS or local AI, the Dell wakes the main PC. The PC must be asleep or hibernating, not shut down.
 3. CAD jobs run one at a time on copies, with k signed in to Windows. Ollama does simple bulk work. GPU jobs pause for gaming.
 4. Scripts check the result, such as mass, holes, bends and properties. k approves any release, delete or send.
@@ -156,7 +158,7 @@ PDMLite's own stages come first. This is the order for joining the machines up.
 | 3. Have the Pi watch the vault, not just the Dell | VaultAssist | Stopping the server on purpose sends an email. Watching since 2026-12-24, that test not done |
 | 4. Connect the add-in to the Dell | VaultServer, PDMLite | A test part is checked out and in from SOLIDWORKS against the Dell. Done 2026-12-24 |
 | 5. Connect the USB backup and the cloud copy, when k says so | VaultServer | A restore from each has been tried |
-| 6. Add n8n and agents with a read-only key | Automation, VaultServer | An agent can read the vault and is refused when it tries to change it. n8n's container was made on 2026-12-26. No agents or key yet |
+| 6. Add n8n and agents with a read-only key | Automation, VaultServer | An agent can read the vault and is refused when it tries to change it. n8n was made on 2026-12-26 and reaches the vault. No key or agents yet |
 | 7. Wake the main PC and run CAD and local AI jobs | Not decided | One queued job runs on a copy and waits for k's approval |
 
 k decided that backups can wait. Until step 5 the vault is the only copy, so k keeps separate copies of CAD files that matter.

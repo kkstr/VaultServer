@@ -14,7 +14,7 @@ How k's Dell server, `vault`, is set up, and how to rebuild it. The vault softwa
 Pi-hole moved out on 2026-12-24, to [a container of its own](https://github.com/kkstr/ServerDocumentation/blob/main/guests/pihole/README.md).
 **Today it runs PDMLite** since 2026-12-24, with k's templates and settings in the vault: see [pdmlite/](pdmlite/README.md). Backups are not connected, so k keeps copies of anything important. It answers SSH and is on Tailscale. Docker and Claude Code are installed.
 
-It is meant to run the vault, k's automation, and the AI agents too.
+It is meant to run the vault and the AI agents. k's automation, n8n, has a container of its own on `pve` since 2026-12-26: see [Automation](https://github.com/kkstr/Automation).
 
 ## Addresses
 
@@ -49,7 +49,7 @@ Seen on the machine, read-only and without `sudo`, on 2026-12-23, and most of it
 | Docker | Installed. `setup/pdmlite.sh` builds PDMLite in it. Nothing runs in it all the time |
 | PDMLite | Commit `2277002`, with password sign-in, as the system user `pdmlite`. Backups off, weekly damage check on |
 | Reports to the Pi | Its health, every 5 minutes, since 2026-12-24: see [monitor/](monitor/README.md) |
-| n8n, Rust | Not installed |
+| n8n, Rust | Not installed. n8n runs in its own container since 2026-12-26 |
 
 **Not confirmed:** whether the modem has any port opened, what the SSH settings in effect are
 (`50-cloud-init.conf` and `sshd -T` need `sudo`), which firewall rules are loaded, the drive's health, what the BIOS does when

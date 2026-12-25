@@ -34,9 +34,16 @@ jobs:
           mkdir -p /tmp/netplan/etc/netplan
           printf 'network:\n  version: 2\n  ethernets:\n    enp0s31f6:\n      dhcp4: true\n' > /tmp/netplan/etc/netplan/00-installer.yaml
           cp setup/dell-own-dns.yaml /tmp/netplan/etc/netplan/90-own-dns.yaml
-          chmod 600 /tmp/netplan/etc/netplan/*
+          mkdir -p /tmp/rebuilt/etc/netplan
+          cp setup/dell-network.yaml /tmp/rebuilt/etc/netplan/00-installer-config.yaml
+          cp setup/dell-own-dns.yaml /tmp/rebuilt/etc/netplan/90-own-dns.yaml
+          chmod 600 /tmp/netplan/etc/netplan/* /tmp/rebuilt/etc/netplan/*
           sudo netplan generate --root-dir /tmp/netplan
           sudo grep -r 'UseDNS=false' /tmp/netplan/run/systemd/network/
+          # On a rebuilt one the port gets the name that the DNS settings are for.
+          sudo netplan generate --root-dir /tmp/rebuilt
+          for line in 'PermanentMACAddress=bc:24:11:33:29:ab' 'Name=enp0s31f6'; do sudo grep -x "$line" /tmp/rebuilt/run/systemd/network/10-netplan-enp0s31f6.link; done
+          for line in 'Address=192.168.0.110/24' 'DNS=9.9.9.9' 'Gateway=192.168.0.1'; do sudo grep -x "$line" /tmp/rebuilt/run/systemd/network/10-netplan-enp0s31f6.network; done
       - name: Take away the runner's own Docker, so that docker.sh starts from nothing
         run: |
           sudo systemctl stop docker.socket docker containerd || true

@@ -19,7 +19,7 @@ uses. It starts with the T630.
 Different from the OptiPlex:
 
 - **Its network card has an address of its own**, `BC:24:11:33:29:AB`. A rebuilt one needs the same, or the modem's reservation no longer fits. `192.168.0.110` is set in
-  `/etc/netplan/00-installer-config.yaml`, not by the modem. The port is still called `enp0s31f6`, so the other files fit.
+  `/etc/netplan/00-installer-config.yaml` ([setup/dell-network.yaml](../setup/dell-network.yaml)), not by the modem. The port is still called `enp0s31f6`, so the other files fit.
 - **Its health report leaves out the CPU's temperature and the drive's health.** `pve` reports its own drives.
 
 ## Pi-hole

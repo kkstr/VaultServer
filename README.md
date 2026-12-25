@@ -112,6 +112,7 @@ What it does not do:
 | `setup/agent-vault.pub`, `setup/agent-raspi.pub` | The public keys that `agent` logs in with. The private ones are on the main PC |
 | [setup/docker.sh](setup/docker.sh) | Installs Docker. Only checks, unless given `--apply` |
 | [setup/dell-own-dns.yaml](setup/dell-own-dns.yaml) | Keeps the Dell's own lookups on Quad9. On the Dell since 2026-12-23, also after a restart |
+| [setup/dell-network.yaml](setup/dell-network.yaml) | The name and address of its network port, for a rebuild. On the Dell itself the same settings were written by hand |
 | [setup/pdmlite.sh](setup/pdmlite.sh) | Installs or upgrades PDMLite, and checks it. Only checks, unless given `--apply`, `--upgrade` or `--go-back` |
 | [setup/monitor.sh](setup/monitor.sh) | Sets up the reports to the Pi. Only checks, unless given `--apply` |
 | [monitor/](monitor/README.md) | The Dell's health report and, later, the backup report. Also one for the Proxmox servers |

@@ -108,8 +108,9 @@ case $mode in
         read -rsp "Token (it isn't shown): " secret
         echo
         [[ $secret =~ ^sk-ant-oat[A-Za-z0-9_-]+$ ]] || fail "this isn't a token of \"claude setup-token\""
-        (umask 077; printf '%s\n' "$secret" >"$token.new")
-        chown "$user:$user" "$token.new"
+        # Closed to others before the token goes in. A umask isn't enough where the folder has access rules of its own.
+        install -o "$user" -g "$user" -m 600 /dev/null "$token.new"
+        printf '%s\n' "$secret" >"$token.new"
         mv "$token.new" "$token"
         unset secret
         echo "Saved. Asking Claude something small, to try it."

@@ -168,7 +168,9 @@ for u in "${all_units[@]}"; do install -m 644 "$files/$u" "$units/$u"; done
 [ "$proxmox" = yes ] || install -m 644 "$files/pdmlite-backup-drop-in.conf" "$drop_in"
 if [ "$ask" = yes ]; then
     install -d -m 700 "${config%/*}"
-    (umask 077; printf 'REPORT_URL=%s\nREPORT_TOKEN=%s\n' "$url" "$token" > "$config.new")
+    # The number of drives stays, because a new token is no reason to forget one that died.
+    drives_line=$(sed -n '/^DRIVES=/p' "$config" 2>/dev/null | tail -n 1) || drives_line=''
+    (umask 077; printf 'REPORT_URL=%s\nREPORT_TOKEN=%s\n%s' "$url" "$token" "${drives_line:+$drives_line$'\n'}" > "$config.new")
     sync "$config.new"
     mv "$config.new" "$config"
     unset token

@@ -39,6 +39,7 @@ installs `pve-health.sh`. It only reads. With `--print`, it was tried on both, `
 | --- | --- | --- |
 | Space on `/`, and in the storage for virtual machines | 85% full or more | When that storage is full, every machine on it stops writing |
 | Each drive behind the RAID controller | not `OK`, unreadable, any place that couldn't be corrected, 20 defects, 55 C | The drives switch off at 65 C. All had no defects on 2026-12-24 |
+| A SATA drive beside the controller, such as the 4 TB one in `pve` since 2026-12-25 | the same, with moved places counted as defects | It has no RAID, so a warning is all there is |
 | Number of drives | fewer than when it was installed | A dead drive disappears from the list |
 | Sensors of the iDRAC | critical, or a word such as "Drive Fault" or "AC lost" | Fans, temperatures, power supplies, the RAID battery, drive bays |
 | The disks inside running containers | 85% full or more, or unreadable | The files of `nas` are on one. A virtual machine reports its own |

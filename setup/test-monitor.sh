@@ -260,6 +260,8 @@ stand_in corosync-quorumtool "cat $fake/quorum"
 stand_in lvs "cat $fake/lvs"
 stand_in ipmitool "case \$1 in sel) cat $fake/sel; [ ! -e $fake/sel-later ] || { cat $fake/sel-later >>$fake/sel; rm $fake/sel-later; } ;; *) cat $fake/ipmi ;; esac"
 stand_in smartctl "case \$1 in --scan) cat $fake/scan ;; *) for last; do :; done; cat $fake/\$last ;; esac"
+stand_in lsblk "case \$3 in /dev/sdb) echo sata ;; esac"
+sudo mkdir -p "$fake/dev"
 sudo mkdir -p /etc/systemd/system/vaultserver-pve-health.service.d
 printf '%s\n' '[Unit]' 'StartLimitIntervalSec=0' '[Service]' "Environment=HEALTH_GUESTS=$fake/pve" \
     "EnvironmentFile=-$fake/limits" | sudo tee /etc/systemd/system/vaultserver-pve-health.service.d/test.conf >/dev/null
@@ -341,6 +343,20 @@ sas OK 39 20 0; alarms 'drive 0 has 20 defects'
 sas OK 39 0 3; alarms 'drive 0 has 3 unreadable places'
 echo 'INQUIRY failed' | put bus0; alarms "can't read drive 0"
 echo 'bus0 -d megaraid,0 # x' | put scan; alarms '1 of 2 drives left'
+# A SATA drive beside the controller: a table instead of the lines of a SAS drive.
+sata() { # HEALTH MOVED UNCORRECTED PENDING TEMPERATURE
+    printf '%s\n' '/dev/sda -d scsi # x' 'bus0 -d megaraid,0 # x' 'bus0 -d megaraid,1 # x' '/dev/sdb -d scsi # x' | put scan
+    printf '%s\n' "SMART overall-health self-assessment test result: $1" \
+        "  5 Reallocated_Sector_Ct   0x0033   100   100   010    Pre-fail  Always       -       $2" \
+        "187 Reported_Uncorrect      0x0032   100   100   000    Old_age   Always       -       $3" \
+        "194 Temperature_Celsius     0x0022   027   046   000    Old_age   Always       -       $5 (0 11 0 0 0)" \
+        "197 Current_Pending_Sector  0x0012   100   100   000    Old_age   Always       -       $4" | put dev/sdb
+}
+sata PASSED 0 0 0 27; run; has 'success=true error=' "$gatus_log"
+sata 'FAILED!' 0 0 0 27; alarms 'drive sdb is failing'
+sata PASSED 20 0 0 27; alarms 'drive sdb has 20 defects'
+sata PASSED 0 1 2 27; alarms 'drive sdb has 3 unreadable places'
+sata PASSED 0 0 0 55; alarms 'drive sdb 55 C'
 : | put scan; alarms "can't list the drives"
 echo 'Fan1             | 30h | cr  |  7.1 | 0 RPM' | sensors; alarms 'hardware: Fan1'
 echo 'Status           | 62h | ok  | 10.1 | Presence detected, Power Supply AC lost' | sensors; alarms 'hardware: Status'

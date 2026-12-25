@@ -4,8 +4,14 @@ Newest first. Add an entry in the same sitting as the change.
 
 ## 2026-12-25
 
+**`pve` also reports the health of its 4 TB SATA disk,** since the afternoon. The disk is beside the RAID controller, so the check had
+skipped it. It now expects 10 drives.
+
+**`pve` was off from about 12:33 to 14:20 for maintenance** (k). `vault` started by itself afterwards, and `/health` and `/health/jobs`
+answered `ok`. The alarm about the case sent its email at 14:24 and ended by itself at 14:34. That was the new version's first real opening.
+
 **The alarm about the case ends by itself** (k asked for it), on `pve` since about 10:15: once the case is closed and the email has surely gone. Before,
-somebody had to run `--acknowledge`. k opened the case at 09:22 as a test, and that email arrived. No opening has been tried with the new version yet.
+somebody had to run `--acknowledge`. k opened the case at 09:22 as a test, and that email arrived.
 
 **`pve` and `pve2` also report a disk inside a container that is 85% full,** since the same morning.
 

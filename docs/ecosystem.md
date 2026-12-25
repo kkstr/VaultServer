@@ -50,8 +50,8 @@ parent folder on the main PC
 | Hardware | Ryzen 7 7800X3D, RTX 5080 | Virtual machine 100 on k's Proxmox server `pve`, a Dell PowerEdge T630, since 2026-12-24. The OptiPlex 5000 it was before is the second node, `pve2` | Raspberry Pi 4 Model B Rev 1.4, 4 GB |
 | System | Windows, WSL2, SOLIDWORKS 2026 student version | Ubuntu Server 26.04.1 | Debian 13 (trixie) |
 | Power | Sleeps when not needed | Always on | Always on |
-| Reach it | k sits at it | `ssh krist@vault`. Proxmox itself: `ssh root@pve` and `https://pve:8006`, or `192.168.0.11` for `pve2`, only with k's OK for changes | `ssh krist@raspi` |
-| Works today | Claude Code. The add-in is installed, from PDMLite commit `77f956f`. The server runs `3129f02`. Nothing in the server changed between the two. WSL has Rust and PDMLite's source, for building and testing | SSH, Tailscale, Docker, PDMLite, used from SOLIDWORKS and File Explorer, Claude Code installed | SSH, Tailscale, Gatus with email alerts, home-watch for new devices, a dashboard at `http://raspi`, Uptime Kuma, Claude Code installed |
+| Reach it | k sits at it | `ssh krist@vault`. Proxmox itself: `ssh root@pve` and `https://pve:8006`, and the same for `pve2`, only with k's OK for changes | `ssh krist@raspi` |
+| Works today | Claude Code. The add-in is installed, from PDMLite commit `77f956f`. The server runs `3129f02`. Nothing in the server changed between the two. The next one for both is `2277002`, the server first: see VaultServer's `pdmlite/README.md`. WSL has Rust and PDMLite's source, for building and testing | SSH, Tailscale, Docker, PDMLite, used from SOLIDWORKS and File Explorer, Claude Code installed | SSH, Tailscale, Gatus with email alerts, home-watch for new devices, a dashboard at `http://raspi`, Uptime Kuma, Claude Code installed |
 | Not there yet | CAD worker, local AI jobs | Backups; n8n; agents | A real alarm tried on purpose, passing Tailscale traffic on to the home network |
 
 ## How they work together
@@ -99,7 +99,7 @@ flowchart TB
 | `pve` and `pve2` | Pi, port 3002 | Each reports its own health every 5 minutes | The same token as the Dell |
 | Pi | Pi-hole, ports 53, 443 and 8080 | Gatus checks, and the dashboard's numbers | None for the checks. Pi-hole's app password for the numbers |
 | Dell | Pi, port 3002 over Tailscale | Reports its own health every 5 minutes | A token that can only report |
-| Main PC | Dell and Pi | SSH | SSH passwords are off. Tailscale SSH is on for both: by name, the login goes through it without k's key. At home addresses, k's key is used |
+| Main PC | Dell, Pi, `pve` and `pve2` | SSH, as `krist` on the first two and `root` on the others | SSH passwords are off. Tailscale SSH is on for all four: by name, the login goes through it without k's key. At home addresses, k's key is used |
 | Dell | Main PC | Wake-on-LAN, then the PC's worker collects its jobs from the queue (proposed) | No SSH login from the Dell to the main PC (proposed) |
 
 **If one stops**

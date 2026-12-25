@@ -6,8 +6,8 @@ The script, the choice of commit and the settings are Claude's proposal.
 
 | | |
 | --- | --- |
-| Pinned commit | `3129f02dc43c04eda5e229eecf0ef6884a78ce8a`, PDMLite's `main` after its pull request #48. The add-in on the main PC is newer, `77f956f`. Nothing in the server changed between the two |
-| Its tree (checksum of all its files) | `3b4d9c2cb4a5497e195764e0d8ccb17b98386b8e` |
+| Pinned commit | `22770023d15434eba77899d9310f9490d1c480fb`, PDMLite's `main` after its pull request #55, with the fixes from the review of 2026-12-25. **Not on the Dell yet.** Upgrade the Dell before the add-in: the new add-in's renames and releases are refused by the older server |
+| Its tree (checksum of all its files) | `942c7028df3954dcecfe52317a2e93fda5b0cf04` |
 | Built with | `rust:1.100.1-slim-trixie`, pinned by checksum, in a container that is removed afterwards |
 
 ### Pinning another commit

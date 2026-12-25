@@ -107,7 +107,8 @@ flowchart TB
 - **Pi:** the vault keeps working, but nobody is told when something breaks. The cluster has 2 of 3 votes, which is enough.
 - **Dell:** files that are checked out stay editable and are checked in later. The Pi sends emails about the Dell and the
   vault. Names in the house don't depend on it.
-- **`pve`:** the Dell stops with it, and so do the photos and files on `nas`.
+- **`pve`:** the Dell stops with it, and so do the photos and files on `nas`. **For now the Pi does too** (2026-12-25), because it is plugged
+  into the T630. Then no email comes, and `pve2` has no majority. k will move it to a socket of its own later.
 - **Either node:** the other keeps working, because the Pi gives the cluster a third vote (since 2026-12-24). If the Pi is off too, the node that is left can't start or change
   guests: see [its notes](https://github.com/kkstr/VaultAssist/blob/main/qdevice/README.md).
 - **Pi-hole's container, or `pve2`:** names stop working for devices that only know Pi-hole, until the modem is set back to DHCP (see

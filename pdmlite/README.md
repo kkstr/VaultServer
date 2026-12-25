@@ -145,7 +145,7 @@ the main PC was the same as version 3 in the vault. The Dell's vault is the only
 deleted on 2026-12-24.
 
 1. Done: the Dell has sign-in. [Set the password](#password-and-keys) if it isn't set.
-2. Done: the add-in on the main PC is installed from PDMLite `77f956f` since 2026-12-25 at 16:18, and opens the vault under This PC.
+2. Done: the add-in on the main PC is installed from PDMLite `2277002` since 2026-12-25 at 22:49, and opens the vault under This PC.
    [PDMLite's add-in guide](https://github.com/kkstr/PDMLite/blob/main/addin/README.md) has the steps.
 3. In SOLIDWORKS, **Tools > PDMLite > Settings**: server `http://100.109.203.88:7300`, the username and password, and a
    **new, empty vault folder**. Press **Connect**.

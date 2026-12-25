@@ -59,7 +59,7 @@ after each. Why the first upgrade was undone isn't recorded. The copy from befor
 
 The modem (Telstra Smart Modem 4) now hands out Pi-hole, `192.168.0.110`, to the whole house as the IPv4 DNS server; k
 approved it. It was on DHCP before, handing out `192.168.0.1`. How it was set, and how to undo it, is in
-[services/pihole/README.md](services/pihole/README.md). Checked: a renewed lease on the main PC got the address.
+[Pi-hole's notes](https://github.com/kkstr/ServerDocumentation/blob/main/guests/pihole/README.md). Checked: a renewed lease on the main PC got the address.
 
 Lookups over IPv6 still went to the modem, so k had LAN IPv6 switched off on it. Checked on the main PC afterwards: ad names
 were blocked through the normal lookup and ordinary sites loaded. The Dell, the Pi, Tailscale, Uptime Kuma and Pi-hole over

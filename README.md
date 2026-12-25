@@ -14,7 +14,7 @@ How k's Dell server, `vault`, is set up, and how to rebuild it. The vault softwa
 Pi-hole moved out on 2026-12-24, to [a container of its own](https://github.com/kkstr/ServerDocumentation/blob/main/guests/pihole/README.md).
 **Today it runs PDMLite** since 2026-12-24, with k's templates and settings in the vault: see [pdmlite/](pdmlite/README.md). Backups are not connected, so k keeps copies of anything important. It answers SSH and is on Tailscale. Docker and Claude Code are installed.
 
-It is meant to run the vault, k's automation, and the AI agents too.
+It is meant to run the vault and the AI agents. k's automation, n8n, has a container of its own on `pve` since 2026-12-26: see [Automation](https://github.com/kkstr/Automation).
 
 ## Addresses
 
@@ -49,7 +49,7 @@ Seen on the machine, read-only and without `sudo`, on 2026-12-23, and most of it
 | Docker | Installed. `setup/pdmlite.sh` builds PDMLite in it. Nothing runs in it all the time |
 | PDMLite | Commit `2277002`, with password sign-in, as the system user `pdmlite`. Backups off, weekly damage check on |
 | Reports to the Pi | Its health, every 5 minutes, since 2026-12-24: see [monitor/](monitor/README.md) |
-| n8n, Rust | Not installed |
+| n8n, Rust | Not installed. n8n runs in its own container since 2026-12-26 |
 
 **Not confirmed:** whether the modem has any port opened, what the SSH settings in effect are
 (`50-cloud-init.conf` and `sshd -T` need `sudo`), which firewall rules are loaded, the drive's health, what the BIOS does when
@@ -109,6 +109,7 @@ What it does not do:
 | [setup/record-machine.sh](setup/record-machine.sh) | Prints the facts recorded here. Only reads, needs no `sudo` |
 | [setup/ssh-keys-only.sh](setup/ssh-keys-only.sh) | Turns SSH password logins off. Only checks, unless given `--apply` |
 | [setup/agent-user.sh](setup/agent-user.sh) | Makes the user `agent` for unattended agents. Only checks, unless given `--apply` |
+| [setup/n8n-claude.sh](setup/n8n-claude.sh) | Lets n8n ask Claude Code a question as `agent`, with k's subscription and no tools. Only checks, unless told otherwise |
 | `setup/agent-vault.pub`, `setup/agent-raspi.pub` | The public keys that `agent` logs in with. The private ones are on the main PC |
 | [setup/docker.sh](setup/docker.sh) | Installs Docker. Only checks, unless given `--apply` |
 | [setup/dell-own-dns.yaml](setup/dell-own-dns.yaml) | Keeps the Dell's own lookups on Quad9. On the Dell since 2026-12-23, also after a restart |

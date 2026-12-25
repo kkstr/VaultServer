@@ -10,13 +10,13 @@ Read this file again from disk if your session is older than its last change.
 **Everything runs inside a Proxmox cluster,** apart from the Pi and the main PC (k, 2026-12-24). "The Dell" in this file means `vault`, a virtual
 machine in it. ServerDocumentation has the cluster, its addresses, and how to rebuild it. Keep it up to date with every change to a system.
 
-Three machines and a cluster, five repositories, one system. This file says how they fit together. Each repository's own `CLAUDE.md` says
+Three machines and a cluster, six repositories, one system. This file says how they fit together. Each repository's own `CLAUDE.md` says
 what to build in it.
 
 **To change this file,** edit the master, `docs/ecosystem.md` in VaultServer. Then copy it over the `CLAUDE.md` in the
 folder that holds the repositories. That folder isn't a repository, so a change made only there gets lost.
 
-Last brought up to date 2026-12-25. **(proposed)** marks Claude's suggestions that k hasn't confirmed. Never present those as
+Last brought up to date 2026-12-26. **(proposed)** marks Claude's suggestions that k hasn't confirmed. Never present those as
 k's decisions.
 
 ## Folders
@@ -28,6 +28,7 @@ parent folder on the main PC
 ├─ VaultServer/     the Dell: how it is set up, what runs on it, backups, how to rebuild it
 ├─ VaultAssist/     the Pi: monitoring, alerts, how to rebuild it
 ├─ StorageServer/   the shared drive for photos and files, container 112
+├─ Automation/      n8n, container 113
 └─ ServerDocumentation/  the Proxmox cluster, the small guests in it, and rebuilding everything in order
 ```
 
@@ -35,7 +36,7 @@ parent folder on the main PC
   Pi, it belongs in VaultServer or VaultAssist. The Rust server code stays in PDMLite, because the server and add-in change
   together (proposed).
 - **One program per guest in Proxmox** (k, 2026-12-24). A simple one, such as Pi-hole, gets a folder in ServerDocumentation and no repository.
-  The shared drive has one, because k made it (2026-12-25).
+  The shared drive has one, because k made it (2026-12-25). So has n8n (k, 2026-12-26).
 - `FastLib`, in the same parent folder, is k's generator of standard parts, a project of its own. Since 2026-12-24 it saves its parts into
   PDMLite (k), through the programs that PDMLite's installer puts on the PC. PDMLite must keep `PdmLite.Menu.exe --quiet check-in` and
   the answers of `pdm-helper` working for it.
@@ -46,13 +47,16 @@ parent folder on the main PC
 | | Main PC | Dell | Pi |
 | --- | --- | --- | --- |
 | Name | not recorded | `vault` | `raspi` |
-| Role | Workshop: CAD, building the add-in, heavy local AI | Brain: vault, automation and agents | Watchdog and backup way in |
+| Role | Workshop: CAD, building the add-in, heavy local AI | Brain: vault and agents | Watchdog and backup way in |
 | Hardware | Ryzen 7 7800X3D, RTX 5080 | Virtual machine 100 on k's Proxmox server `pve`, a Dell PowerEdge T630, since 2026-12-24. The OptiPlex 5000 it was before is the second node, `pve2` | Raspberry Pi 4 Model B Rev 1.4, 4 GB |
 | System | Windows, WSL2, SOLIDWORKS 2026 student version | Ubuntu Server 26.04.1 | Debian 13 (trixie) |
 | Power | Sleeps when not needed | Always on | Always on |
 | Reach it | k sits at it | `ssh krist@vault`. Proxmox itself: `ssh root@pve` and `https://pve:8006`, and the same for `pve2`, only with k's OK for changes | `ssh krist@raspi` |
 | Works today | Claude Code. The add-in is installed, from PDMLite commit `cd09c76`. The server runs `2277002`. Nothing in the server changed between the two. WSL has Rust and PDMLite's source, for building and testing | SSH, Tailscale, Docker, PDMLite, used from SOLIDWORKS and File Explorer, Claude Code installed | SSH, Tailscale, Gatus with email alerts, home-watch for new devices, a dashboard at `http://raspi`, Uptime Kuma, Claude Code installed |
-| Not there yet | CAD worker, local AI jobs | Backups; n8n; agents | A real alarm tried on purpose, passing Tailscale traffic on to the home network |
+| Not there yet | CAD worker, local AI jobs | Backups; agents | A real alarm tried on purpose, passing Tailscale traffic on to the home network |
+
+**n8n** has a container of its own on `pve`, number 113, not the Dell (k, 2026-12-26). [Automation](https://github.com/kkstr/Automation) has how it is made. k connected
+it to Tailscale the same day. There is no copy of its data.
 
 ## How they work together
 
@@ -65,10 +69,11 @@ flowchart TB
     end
     subgraph DELL["Dell 'vault': brain"]
         API["PDMLite server, port 7300"] --> DATA[("SQLite and file store")]
-        AUTO["Later: n8n, Claude Code, job queue"] --> MCP["Later: MCP servers in Docker"]
+        AUTO["Later: Claude Code, job queue"] --> MCP["Later: MCP servers in Docker"]
         MCP -->|"read-only key"| API
     end
     HOLE["Pi-hole, container 110 on pve2"]
+    N8N["n8n, container 113 on pve"]
     subgraph PI["Pi 'raspi': watchdog"]
         GATUS["Gatus, port 3002"]
         KUMA["Uptime Kuma, port 3001"]
@@ -84,12 +89,19 @@ flowchart TB
     KUMA -->|"email alerts"| K
     K --> SW
     K --> AUTO
+    K -->|HTTPS| N8N
+    N8N -->|"read-only key"| API
+    N8N -->|"questions for Claude Code, over SSH"| AUTO
 ```
 
 | From | To | How | Access |
 | --- | --- | --- | --- |
 | Every device at home | Pi-hole, `192.168.0.13`, port 53 | DNS over IPv4, handed out by the modem (since 2026-12-24). LAN IPv6 is off on the modem | None needed |
 | Devices at home | `nas`, `192.168.0.15`, port 445 | Samba, for photos and files, never CAD (k, 2026-12-25). Container 112 on `pve` | A password per person |
+| k's own machines | n8n, container 113 on `pve`, port 443 | HTTPS over Tailscale. Nothing answers at its home address | n8n's owner account |
+| n8n | Internet and home network | The HTTP step in a workflow. Code steps reach neither | None needed |
+| n8n | Vault API, port 7300 | A forwarder in its container that goes only there, over Tailscale (k, 2026-12-26). It has no other way out over Tailscale | A read-only key of its own, which k makes. Never the files or database |
+| n8n | Claude Code on the Dell, port 22 at home | SSH as `agent`, for questions only, with k's Claude subscription (k, 2026-12-26) | A key that can only ask. Claude has no tools there |
 | Add-in, helper, Explorer folder | Dell, port 7300 | HTTP over Tailscale, which encrypts it | k signs in with a username and password once, and each computer keeps a key of its own |
 | Browser | Dell, port 7300 | Same | Same sign-in. The page only views |
 | Agents on the Dell | Vault API | Through MCP servers | Own read-only key (proposed). Never the files or database directly |
@@ -107,13 +119,15 @@ flowchart TB
 - **Pi:** the vault keeps working, but nobody is told when something breaks. The cluster has 2 of 3 votes, which is enough.
 - **Dell:** files that are checked out stay editable and are checked in later. The Pi sends emails about the Dell and the
   vault. Names in the house don't depend on it.
-- **`pve`:** the Dell stops with it, and so do the photos and files on `nas`. **For now the Pi does too** (2026-12-25), because it is plugged
+- **`pve`:** the Dell stops with it, and so do n8n and the photos and files on `nas`. **For now the Pi does too** (2026-12-25), because it is plugged
   into the T630. Then no email comes, and `pve2` has no majority. k will move it to a socket of its own later.
 - **Either node:** the other keeps working, because the Pi gives the cluster a third vote (since 2026-12-24). If the Pi is off too, the node that is left can't start or change
   guests: see [its notes](https://github.com/kkstr/VaultAssist/blob/main/qdevice/README.md).
 - **Pi-hole's container, or `pve2`:** names stop working for devices that only know Pi-hole, until the modem is set back to DHCP (see
   [its notes](https://github.com/kkstr/ServerDocumentation/blob/main/guests/pihole/README.md)). The Dell and the Pi ask Quad9 themselves, so the email still goes.
-- **Main PC:** the vault and agents carry on. CAD jobs wait.
+- **n8n's container:** workflows don't run. Nothing else depends on it. `pve`'s health report says when it isn't running. The Pi doesn't check n8n
+  itself yet.
+- **Main PC:** the vault, n8n and agents carry on. CAD jobs wait.
 - **Home internet or power:** the Pi can't send its email either, so silence doesn't prove that all is well.
 
 ## The whiteboard
@@ -128,7 +142,7 @@ file states.
 
 **Whole home setup.** The Dell runs things and the RTX 5080 PC does the heavy work:
 
-1. k or a schedule starts a job in n8n, and Claude Code on the Dell plans it.
+1. k or a schedule starts a job in n8n, in its container on `pve`, and Claude Code on the Dell plans it. n8n asks it over SSH (k, 2026-12-26).
 2. If it needs SOLIDWORKS or local AI, the Dell wakes the main PC. The PC must be asleep or hibernating, not shut down.
 3. CAD jobs run one at a time on copies, with k signed in to Windows. Ollama does simple bulk work. GPU jobs pause for gaming.
 4. Scripts check the result, such as mass, holes, bends and properties. k approves any release, delete or send.
@@ -144,7 +158,7 @@ PDMLite's own stages come first. This is the order for joining the machines up.
 | 3. Have the Pi watch the vault, not just the Dell | VaultAssist | Stopping the server on purpose sends an email. Watching since 2026-12-24, that test not done |
 | 4. Connect the add-in to the Dell | VaultServer, PDMLite | A test part is checked out and in from SOLIDWORKS against the Dell. Done 2026-12-24 |
 | 5. Connect the USB backup and the cloud copy, when k says so | VaultServer | A restore from each has been tried |
-| 6. Add n8n and agents with a read-only key | VaultServer | An agent can read the vault and is refused when it tries to change it |
+| 6. Add n8n and agents with a read-only key | Automation, VaultServer | An agent can read the vault and is refused when it tries to change it. n8n reads the vault with a key of its own since 2026-12-26, and Claude answers its questions. No agents with a key yet |
 | 7. Wake the main PC and run CAD and local AI jobs | Not decided | One queued job runs on a copy and waits for k's approval |
 
 k decided that backups can wait. Until step 5 the vault is the only copy, so k keeps separate copies of CAD files that matter.

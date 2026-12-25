@@ -19,7 +19,8 @@ again, and it has not been tried as a rebuild. [README.md](README.md) records th
 
 - `vault` moves to the Proxmox server that k already had, a Dell T630, and the OptiPlex then becomes a second node (2026-12-24).
   Both are done.
-- The Dell runs the vault, k's automation and the AI agents together.
+- The Dell runs the vault, k's automation and the AI agents together. Changed for n8n on 2026-12-26: k asked for it in a container of its own on
+  `pve`, with its own repository (k, 2026-12-26).
 - The host is called `vault`. SSH passwords are off.
 - Backups can wait, but must be easy to connect. No NAS for now.
 - The Dell and the Pi each have their own repository, for restoring and documentation.
@@ -32,7 +33,7 @@ Everything else below is Claude's proposal.
 
 ## What to build, in order
 
-`setup/`, `monitor/`, `pdmlite/`, `RESTORE.md` and `CHANGELOG.md` are there. Still to come: `services/n8n/`, and `backup/` for
+`setup/`, `monitor/`, `pdmlite/`, `RESTORE.md` and `CHANGELOG.md` are there. Still to come: `backup/` for
 the USB drive's mount and the cloud copy.
 
 ### 1. Record the machine
@@ -73,12 +74,12 @@ The steps are in [pdmlite/README.md](pdmlite/README.md#connect-the-add-in-to-the
 
 ### 5. Automation: n8n
 
-- Run it with Docker Compose, with a pinned version, from `services/n8n/`. `setup/docker.sh` installs Docker.
-- Publish its port only on `127.0.0.1` or the Tailscale address. Ports that Docker publishes
-  [bypass the `ufw` firewall](https://docs.docker.com/engine/network/packet-filtering-firewalls/).
-- Keep n8n's own data in the backup. Its encryption key is a secret.
-- Set memory limits, so that a runaway job can't starve the vault.
-- **Done when** a test workflow waits for k's approval before it does anything.
+**Not on the Dell** (k, 2026-12-26). It runs in container 113 on `pve`, and [Automation](https://github.com/kkstr/Automation) has how it is made.
+
+- Made on 2026-12-26. k connected it to Tailscale and made its owner's account the same day. There is no copy of its data.
+- It reaches the vault's port 7300 (k, 2026-12-26). k makes its key: `sudo pdmlite key-add n8n --read-only`. It listed the files the same day.
+- It asks Claude Code here as `agent`, with k's subscription (k, 2026-12-26). `setup/n8n-claude.sh` sets that up. k ran it, and Claude answered in n8n the same day.
+- **Done when** a test workflow waits for k's approval before it does anything. Not done.
 
 ### 6. Agents
 

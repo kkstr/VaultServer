@@ -9,7 +9,10 @@ Type=oneshot
 ExecStart=/usr/local/lib/vaultserver/dell-health.sh
 RuntimeDirectory=vaultserver-health
 RuntimeDirectoryPreserve=yes
-TimeoutStartSec=120
+# Enough for each of its commands to hang, and for the report after that.
+TimeoutStartSec=180
+# For a command that hangs and was left behind after the report.
+TimeoutStopSec=10
 CapabilityBoundingSet=CAP_SYS_ADMIN CAP_SYS_RAWIO
 NoNewPrivileges=true
 ProtectSystem=strict

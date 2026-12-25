@@ -33,9 +33,11 @@ letter() { printf '%b' "\\$(printf '%03o' $((97 + $1 % 26)))"; }
 # The drives behind the RAID controller too. The controller's own made-up drive has no health. A SATA drive beside it is listed
 # as "scsi", the same as that made-up one, so lsblk says which it is. Those come last, so the others keep their letters.
 drives() {
-    smartctl --scan 2>/dev/null | awk '$3 ~ /^(megaraid,|nvme|sat)/ {print $1, $3}'
-    smartctl --scan 2>/dev/null | awk '$3 == "scsi" {print $1}' | while read -r device; do
-        [ "$(lsblk -dno TRAN "$device" 2>/dev/null | tr -d ' ')" != sata ] || echo "$device sat"
+    local all device
+    all=$(limited smartctl --scan) || true
+    awk '$3 ~ /^(megaraid,|nvme|sat)/ {print $1, $3}' <<<"$all"
+    awk '$3 == "scsi" {print $1}' <<<"$all" | while read -r device; do
+        [ "$(limited lsblk -dno TRAN "$device" | tr -d ' ')" != sata ] || echo "$device sat"
     done
 }
 
@@ -47,7 +49,7 @@ check_drives() {
         name="drive ${type#megaraid,}"
         [ "$type" != sat ] || name="drive ${device#/dev/}"
         k=$(letter "$n") n=$((n + 1))
-        smart=$(smartctl -H -A -l error -d "$type" "$device" 2>&1) || true
+        smart=$(limited smartctl -H -A -l error -d "$type" "$device") || true
         health=$(sed -n 's/^SMART \(overall-health self-assessment test result\|Health Status\): *//p' <<<"$smart")
         if [ -z "$health" ]; then wrong "health$k" "can't read $name"; continue; fi
         case $health in OK | PASSED) ;; *) wrong "health$k" "$name is failing" ;; esac
@@ -73,7 +75,7 @@ check_drives() {
 check_hardware() {
     local all bad
     [ -e "${HEALTH_IPMI:-/dev/ipmi0}" ] || return 0 # An ordinary PC has none.
-    all=$(ipmitool sdr elist all 2>/dev/null) || { wrong chip "can't read the hardware's sensors"; return; }
+    all=$(limited ipmitool sdr elist all) || { wrong chip "can't read the hardware's sensors"; return; }
     bad=$(awk -F'|' '
         { name = $1; status = $3; gsub(/^ +| +$/, "", name); gsub(/ /, "", status) }
         status ~ /^(nc|cr|nr|lnc|lcr|lnr|unc|ucr|unr)$/ ||
@@ -116,7 +118,7 @@ read_case() {
         return 0
     fi
     # Not through a pipe, which would hide a failure. An empty log says so in words, without a "|".
-    if ! sensors=$(ipmitool sdr elist all 2>/dev/null) || ! case_log=$(ipmitool sel elist 2>/dev/null); then
+    if ! sensors=$(limited ipmitool sdr elist all) || ! case_log=$(limited ipmitool sel elist); then
         case_unread="can't read whether the case was opened"
         return 0
     fi
@@ -229,7 +231,7 @@ acknowledge_case() {
 # Space handed out to virtual machines. A full pool stops all of them at once.
 check_pools() {
     local pools pool data meta
-    pools=$(lvs --noheadings --separator ' ' -o lv_name,data_percent,metadata_percent -S 'lv_attr=~^t' 2>/dev/null) ||
+    pools=$(limited lvs --noheadings --separator ' ' -o lv_name,data_percent,metadata_percent -S 'lv_attr=~^t') ||
         { wrong pool "can't read the storage"; return; }
     while read -r pool data meta; do
         [ -n "$pool" ] || continue
@@ -241,7 +243,7 @@ check_pools() {
 # Every virtual machine and container that is set to start by itself should be running. Others are nobody's fault.
 check_guests() {
     local running conf id stopped=''
-    running=$({ qm list && pct list; } 2>/dev/null | awk '$2 == "running" || $3 == "running" {print $1}') ||
+    running=$({ limited qm list && limited pct list; } | awk '$2 == "running" || $3 == "running" {print $1}') ||
         { wrong guests "can't list the virtual machines"; return; }
     for conf in "$guests"/qemu-server/*.conf "$guests"/lxc/*.conf; do
         [ -e "$conf" ] || continue
@@ -256,22 +258,48 @@ check_guests() {
 # The disks inside the running containers. A virtual machine has to report its own, as `vault` does.
 check_container_disks() {
     local list id host table full=''
-    list=$(pct list 2>/dev/null | awk '$2 == "running" {print $1, $NF}') || return 0 # check_guests says so.
+    list=$(limited pct list | awk '$2 == "running" {print $1, $NF}') || return 0 # check_guests says so.
     while read -r id host; do
         [ -n "$id" ] || continue
         # MP, volume, size, used, available, percent, path. A path can have spaces, so it is all that follows.
-        if ! table=$(pct df "$id" 2>/dev/null </dev/null); then wrong guestdisk "can't read the disks of $host"; continue; fi
+        if ! table=$(limited pct df "$id"); then wrong guestdisk "can't read the disks of $host"; continue; fi
         full+=$(awk -v host="$host" -v limit="$disk_limit" 'NR > 1 && $6 + 0 >= limit {
             percent = int($6); $1 = $2 = $3 = $4 = $5 = $6 = ""; sub(/^ +/, ""); printf ", %s %s %d%% full", host, $0, percent}' <<<"$table")
     done <<<"$list"
     [ -z "$full" ] || wrong guestdisks "${full#, }"
 }
 
+# A disk of its own that a node hands to a container, such as the 4 TB one for `nas`. Without it everything seems fine from outside: the
+# container then has the empty folder on the node's own drive. Only on a node whose fstab has it. Nothing here touches the disk itself.
+check_handed_disk() {
+    local folder=/mnt/bulk said conf id inside pid type
+    grep -qE "^[^#[:space:]]+[[:space:]]+${folder}[[:space:]]" "${HEALTH_FSTAB:-/etc/fstab}" || return 0
+    said=$(limited findmnt -no FSTYPE,OPTIONS "$folder") || {
+        if [ $? = 1 ]; then wrong bulk "the disk for $folder is not connected"; else wrong bulk "can't read whether $folder is connected"; fi
+        return
+    }
+    read -r type said <<<"$said"
+    if [[ ,$said, != *,rw,* ]]; then wrong bulk "the disk in $folder can only be read"; return; fi
+    for conf in "$guests"/lxc/*.conf; do
+        [ -e "$conf" ] || continue
+        # Where the container has it. Snapshots follow, each under its [name].
+        inside=$(sed -n "/^\[/,\$d; s#^mp[0-9]*: $folder,\(.*,\)\{0,1\}mp=\([^,]*\).*#\2#p" "$conf")
+        [ -n "$inside" ] || continue
+        id=$(basename "$conf" .conf)
+        [ "$(limited pct status "$id")" = 'status: running' ] || continue # check_guests says so.
+        pid=$(limited lxc-info -n "$id" -pH) || pid=
+        # The kernel's list of what the container has connected: point, options, then "-" and the type. The last one is on top.
+        said=$(awk -v point="$inside" '$5 == point {for (i = 7; i <= NF; i++) if ($i == "-") type = $(i + 1)} END {print type}' \
+            "${HEALTH_PROC:-/proc}/${pid//[!0-9]/}/mountinfo" 2>/dev/null) || said=
+        [ "$said" = "$type" ] || wrong bulkguest "$(sed -n '/^\[/,$d; s/^hostname: //p' "$conf") doesn't have the disk of $folder"
+    done
+}
+
 # Without a majority of votes nothing can be started or changed in the cluster, while what runs goes on as if nothing were wrong.
 check_cluster() {
     local conf=$guests/corosync.conf said have want lost=''
     [ -e "$conf" ] || return 0 # A server on its own.
-    said=$(corosync-quorumtool -s 2>/dev/null) || true # It also fails when votes are short.
+    said=$(limited corosync-quorumtool -s) || true # It also fails when votes are short.
     if ! grep -q '^Quorate: *Yes' <<<"$said"; then wrong cluster "no majority in the cluster"; return; fi
     # From the settings, because corosync itself expects fewer after it started alone. The Pi's third vote is lost silently otherwise.
     want=$(awk '/^ *(quorum_)?votes:/ {n += $2} END {print n + 0}' "$conf")
@@ -290,6 +318,7 @@ check_hardware
 check_pools
 check_guests
 check_container_disks
+check_handed_disk
 check_cluster
 check_units
 finish "$name" "${1-}"

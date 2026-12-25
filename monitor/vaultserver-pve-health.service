@@ -10,7 +10,10 @@ Type=oneshot
 ExecStart=/usr/local/lib/vaultserver/pve-health.sh
 RuntimeDirectory=vaultserver-health
 RuntimeDirectoryPreserve=yes
-TimeoutStartSec=180
+# The script gives up on commands that hang after 90 seconds, and on each later one after 4.
+TimeoutStartSec=290
+# For a command that hangs and was left behind after the report.
+TimeoutStopSec=10
 NoNewPrivileges=true
 ProtectSystem=full
 ProtectHome=true

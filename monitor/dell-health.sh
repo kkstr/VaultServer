@@ -38,7 +38,7 @@ smart_number() { sed -n "s/^$1:[[:space:]]*\([0-9][0-9a-fA-Fx,]*\).*/\1/p" <<<"$
 
 check_drive() {
     local health warning used spare least errors heat
-    smart=$(smartctl -H -A "$drive" 2>&1) || true
+    smart=$(limited smartctl -H -A "$drive") || true
     health=$(sed -n 's/^SMART overall-health self-assessment test result: //p' <<<"$smart")
     if [ -z "$health" ]; then wrong drive "can't read the drive's health"; return; fi
     [ "$health" = PASSED ] || wrong drive "drive health is not PASSED"

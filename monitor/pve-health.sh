@@ -30,23 +30,35 @@ expected=${HEALTH_DRIVES:-$(setting DRIVES 2>/dev/null || true)}
 # Kinds have only small letters, so a drive's number is written as a letter: drive 0 is "a".
 letter() { printf '%b' "\\$(printf '%03o' $((97 + $1 % 26)))"; }
 
-# The drives behind the RAID controller too. The controller's own made-up drive has no health.
-drives() { smartctl --scan 2>/dev/null | awk '$3 ~ /^(megaraid,|nvme|sat)/ {print $1, $3}'; }
+# The drives behind the RAID controller too. The controller's own made-up drive has no health. A SATA drive beside it is listed
+# as "scsi", the same as that made-up one, so lsblk says which it is. Those come last, so the others keep their letters.
+drives() {
+    smartctl --scan 2>/dev/null | awk '$3 ~ /^(megaraid,|nvme|sat)/ {print $1, $3}'
+    smartctl --scan 2>/dev/null | awk '$3 == "scsi" {print $1}' | while read -r device; do
+        [ "$(lsblk -dno TRAN "$device" 2>/dev/null | tr -d ' ')" != sata ] || echo "$device sat"
+    done
+}
 
 check_drives() {
     local list device type n=0 smart name k health heat defects lost worn
     list=$(drives) || list=
     while read -r device type; do
         [ -n "$device" ] || continue
-        name="drive ${type#megaraid,}" k=$(letter "$n") n=$((n + 1))
+        name="drive ${type#megaraid,}"
+        [ "$type" != sat ] || name="drive ${device#/dev/}"
+        k=$(letter "$n") n=$((n + 1))
         smart=$(smartctl -H -A -l error -d "$type" "$device" 2>&1) || true
         health=$(sed -n 's/^SMART \(overall-health self-assessment test result\|Health Status\): *//p' <<<"$smart")
         if [ -z "$health" ]; then wrong "health$k" "can't read $name"; continue; fi
         case $health in OK | PASSED) ;; *) wrong "health$k" "$name is failing" ;; esac
         heat=$(sed -n 's/^\(Current Drive Temperature\|Temperature\): *\([0-9]*\).*/\2/p' <<<"$smart" | sed -n 1p)
         defects=$(sed -n 's/^Elements in grown defect list: *\([0-9]*\).*/\1/p' <<<"$smart")
+        # A SATA drive has a table instead: moved places (5), and those it couldn't read or correct (187, 197).
+        [ -n "$heat" ] || heat=$(awk '$1 == 194 && $2 ~ /^Temperature/ {print $10}' <<<"$smart")
+        [ -n "$defects" ] || defects=$(awk '$1 == 5 && $2 ~ /^Reallocated/ {print $10}' <<<"$smart")
         # The last column of the SAS error table, or an NVMe drive's own count.
-        lost=$(awk '/^(read|write|verify):/ {n += $NF} /^Media and Data Integrity Errors:/ {gsub(",", ""); n += $NF} END {print n + 0}' <<<"$smart")
+        lost=$(awk '/^(read|write|verify):/ {n += $NF} /^Media and Data Integrity Errors:/ {gsub(",", ""); n += $NF}
+            ($1 == 187 && /Reported_Uncorrect/) || ($1 == 197 && /Pending/) {n += $10} END {print n + 0}' <<<"$smart")
         worn=$(sed -n 's/^Percentage Used: *\([0-9]*\)%.*/\1/p' <<<"$smart")
         [ -z "$heat" ] || [ "$heat" -lt "$drive_limit" ] || wrong "heat$k" "$name $heat C"
         [ -z "$defects" ] || [ "$defects" -lt "$defect_limit" ] || wrong "defects$k" "$name has $defects defects"

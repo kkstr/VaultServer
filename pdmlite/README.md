@@ -6,7 +6,7 @@ The script, the choice of commit and the settings are Claude's proposal.
 
 | | |
 | --- | --- |
-| Pinned commit | `3129f02dc43c04eda5e229eecf0ef6884a78ce8a`, PDMLite's `main` after its pull request #48. Build the add-in from the same commit |
+| Pinned commit | `3129f02dc43c04eda5e229eecf0ef6884a78ce8a`, PDMLite's `main` after its pull request #48. The add-in on the main PC is newer, `14ff98c`. Nothing in the server changed between the two |
 | Its tree (checksum of all its files) | `3b4d9c2cb4a5497e195764e0d8ccb17b98386b8e` |
 | Built with | `rust:1.100.1-slim-trixie`, pinned by checksum, in a container that is removed afterwards |
 
@@ -145,7 +145,7 @@ the main PC was the same as version 3 in the vault. The Dell's vault is the only
 deleted on 2026-12-24.
 
 1. Done: the Dell has sign-in. [Set the password](#password-and-keys) if it isn't set.
-2. Done: the add-in on the main PC is installed from PDMLite `3129f02`, the same as the server, and opens the vault under This PC.
+2. Done: the add-in on the main PC is installed from PDMLite `14ff98c` since 2026-12-25 at 12:13, and opens the vault under This PC.
    [PDMLite's add-in guide](https://github.com/kkstr/PDMLite/blob/main/addin/README.md) has the steps.
 3. In SOLIDWORKS, **Tools > PDMLite > Settings**: server `http://100.109.203.88:7300`, the username and password, and a
    **new, empty vault folder**. Press **Connect**.

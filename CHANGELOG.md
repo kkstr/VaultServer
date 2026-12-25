@@ -4,7 +4,10 @@ Newest first. Add an entry in the same sitting as the change.
 
 ## 2026-12-25
 
-**PDMLite `2277002` is pinned for the next upgrade,** with the fixes from the code review. It isn't on the Dell yet. The Dell goes first, then the add-in.
+**k upgraded PDMLite from `3129f02` to `2277002`** with `--upgrade`, at 22:32. It has the fixes from the code review. `/health` and `/health/jobs` answered `ok`
+afterwards, and the script's own check passed.
+
+**The newest health report runs on `vault` too,** since the same evening (k ran `monitor.sh --apply`). `pve` and `pve2` had it already.
 
 **`pve2` is on Tailscale, and takes no SSH passwords any more,** since the evening. ServerDocumentation has the logins of every machine.
 

@@ -50,7 +50,7 @@ guide here.
   restart of the Dell. A power cut has not been tried.
 - Use new test parts only. Backups are not connected.
 - k sets the password and makes the keys, not Claude.
-- **Upgraded on 2026-12-24** to `5d9a615`, with password sign-in, at 01:30, to `9db09de` at 09:13, to `2dfe0df` at 19:12, and to `9799ab2` at 22:23. **On 2026-12-25** to `3129f02`, which runs now, at 09:06: see
+- **Upgraded on 2026-12-24** to `5d9a615`, with password sign-in, at 01:30, to `9db09de` at 09:13, to `2dfe0df` at 19:12, and to `9799ab2` at 22:23. **On 2026-12-25** to `3129f02` at 09:06, and to `2277002`, which runs now, at 22:32: see
   [pdmlite/README.md](pdmlite/README.md#what-has-been-tried).
 - The Pi watches `/health`, and the Dell reports its own health to it (2026-12-24).
 

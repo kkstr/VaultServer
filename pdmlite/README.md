@@ -1,12 +1,12 @@
 # PDMLite on the Dell
 
-**Running commit: `3129f02`. Upgraded by k on 2026-12-25 at 09:06, from `9799ab2`** with
+**Running commit: `2277002`. Upgraded by k on 2026-12-25 at 22:32, from `3129f02`** with
 `setup/pdmlite.sh --upgrade`. First installed on 2026-12-24 at `ad82777`, with a new, empty, throwaway vault.
 The script, the choice of commit and the settings are Claude's proposal.
 
 | | |
 | --- | --- |
-| Pinned commit | `22770023d15434eba77899d9310f9490d1c480fb`, PDMLite's `main` after its pull request #55, with the fixes from the review of 2026-12-25. **Not on the Dell yet.** Upgrade the Dell before the add-in: the new add-in's renames and releases are refused by the older server |
+| Pinned commit | `22770023d15434eba77899d9310f9490d1c480fb`, PDMLite's `main` after its pull request #55, with the fixes from the review of 2026-12-25. The Dell always goes before the add-in: an older server refuses the renames and releases of this version's add-in |
 | Its tree (checksum of all its files) | `942c7028df3954dcecfe52317a2e93fda5b0cf04` |
 | Built with | `rust:1.100.1-slim-trixie`, pinned by checksum, in a container that is removed afterwards |
 

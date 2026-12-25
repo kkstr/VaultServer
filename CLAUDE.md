@@ -77,8 +77,8 @@ The steps are in [pdmlite/README.md](pdmlite/README.md#connect-the-add-in-to-the
 **Not on the Dell** (k, 2026-12-26). It runs in container 113 on `pve`, and [Automation](https://github.com/kkstr/Automation) has how it is made.
 
 - Made on 2026-12-26. k connected it to Tailscale and made its owner's account the same day. There is no copy of its data.
-- It reaches the vault's port 7300 (k, 2026-12-26). k makes its key: `sudo pdmlite key-add n8n --read-only`. Not done yet.
-- It asks Claude Code here as `agent`, with k's subscription (k, 2026-12-26). `setup/n8n-claude.sh` sets that up. Not run yet.
+- It reaches the vault's port 7300 (k, 2026-12-26). k makes its key: `sudo pdmlite key-add n8n --read-only`. It listed the files the same day.
+- It asks Claude Code here as `agent`, with k's subscription (k, 2026-12-26). `setup/n8n-claude.sh` sets that up. k ran it, and Claude answered in n8n the same day.
 - **Done when** a test workflow waits for k's approval before it does anything. Not done.
 
 ### 6. Agents

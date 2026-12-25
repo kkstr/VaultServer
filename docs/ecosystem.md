@@ -91,7 +91,7 @@ flowchart TB
     K --> AUTO
     K -->|HTTPS| N8N
     N8N -->|"read-only key"| API
-    N8N -.->|"soon: questions for Claude Code, over SSH"| AUTO
+    N8N -->|"questions for Claude Code, over SSH"| AUTO
 ```
 
 | From | To | How | Access |
@@ -101,7 +101,7 @@ flowchart TB
 | k's own machines | n8n, container 113 on `pve`, port 443 | HTTPS over Tailscale. Nothing answers at its home address | n8n's owner account |
 | n8n | Internet and home network | The HTTP step in a workflow. Code steps reach neither | None needed |
 | n8n | Vault API, port 7300 | A forwarder in its container that goes only there, over Tailscale (k, 2026-12-26). It has no other way out over Tailscale | A read-only key of its own, which k makes. Never the files or database |
-| n8n | Claude Code on the Dell, port 22 at home | SSH as `agent`, for questions only, with k's Claude subscription (k, 2026-12-26). Not set up yet | A key that can only ask. Claude has no tools there |
+| n8n | Claude Code on the Dell, port 22 at home | SSH as `agent`, for questions only, with k's Claude subscription (k, 2026-12-26) | A key that can only ask. Claude has no tools there |
 | Add-in, helper, Explorer folder | Dell, port 7300 | HTTP over Tailscale, which encrypts it | k signs in with a username and password once, and each computer keeps a key of its own |
 | Browser | Dell, port 7300 | Same | Same sign-in. The page only views |
 | Agents on the Dell | Vault API | Through MCP servers | Own read-only key (proposed). Never the files or database directly |
@@ -158,7 +158,7 @@ PDMLite's own stages come first. This is the order for joining the machines up.
 | 3. Have the Pi watch the vault, not just the Dell | VaultAssist | Stopping the server on purpose sends an email. Watching since 2026-12-24, that test not done |
 | 4. Connect the add-in to the Dell | VaultServer, PDMLite | A test part is checked out and in from SOLIDWORKS against the Dell. Done 2026-12-24 |
 | 5. Connect the USB backup and the cloud copy, when k says so | VaultServer | A restore from each has been tried |
-| 6. Add n8n and agents with a read-only key | Automation, VaultServer | An agent can read the vault and is refused when it tries to change it. n8n was made on 2026-12-26 and reaches the vault. No key or agents yet |
+| 6. Add n8n and agents with a read-only key | Automation, VaultServer | An agent can read the vault and is refused when it tries to change it. n8n reads the vault with a key of its own since 2026-12-26, and Claude answers its questions. No agents with a key yet |
 | 7. Wake the main PC and run CAD and local AI jobs | Not decided | One queued job runs on a copy and waits for k's approval |
 
 k decided that backups can wait. Until step 5 the vault is the only copy, so k keeps separate copies of CAD files that matter.

@@ -109,7 +109,7 @@ What it does not do:
 | [setup/record-machine.sh](setup/record-machine.sh) | Prints the facts recorded here. Only reads, needs no `sudo` |
 | [setup/ssh-keys-only.sh](setup/ssh-keys-only.sh) | Turns SSH password logins off. Only checks, unless given `--apply` |
 | [setup/agent-user.sh](setup/agent-user.sh) | Makes the user `agent` for unattended agents. Only checks, unless given `--apply` |
-| [setup/n8n-claude.sh](setup/n8n-claude.sh) | Lets n8n ask Claude Code a question as `agent`, with k's subscription and no tools. Only checks, unless told otherwise. Not run yet |
+| [setup/n8n-claude.sh](setup/n8n-claude.sh) | Lets n8n ask Claude Code a question as `agent`, with k's subscription and no tools. Only checks, unless told otherwise |
 | `setup/agent-vault.pub`, `setup/agent-raspi.pub` | The public keys that `agent` logs in with. The private ones are on the main PC |
 | [setup/docker.sh](setup/docker.sh) | Installs Docker. Only checks, unless given `--apply` |
 | [setup/dell-own-dns.yaml](setup/dell-own-dns.yaml) | Keeps the Dell's own lookups on Quad9. On the Dell since 2026-12-23, also after a restart |

@@ -2,6 +2,11 @@
 
 Newest first. Add an entry in the same sitting as the change.
 
+## 2026-12-26
+
+**n8n can read the vault and ask Claude** (k). k made it a read-only key, `n8n`, and ran `setup/n8n-claude.sh`: Claude Code for `agent`, a token for k's subscription that
+lasts a year, and an SSH key that can only ask questions. Both worked from n8n. n8n itself runs in container 113: see [Automation](https://github.com/kkstr/Automation).
+
 ## 2026-12-25
 
 **k upgraded PDMLite from `3129f02` to `2277002`** with `--upgrade`, at 22:32. It has the fixes from the code review. `/health` and `/health/jobs` answered `ok`

@@ -324,6 +324,9 @@ sudo bash "$script" --apply > "$work/out"
 sudo sed -i 's/^DRIVES=2$/DRIVES=3/' "$config"
 sudo bash "$script" --apply > "$work/out" 2>&1
 has 'only 2 of 3 drives' "$work/out"
+# Nor when the token is typed in again, as after a rebuild of the Pi.
+apply "$url" "$token" --apply --new-token > "$work/out"
+has 'only 2 of 3 drives' "$work/out"
 [ "$(sudo grep -c '^DRIVES=3$' "$config")" = 1 ]
 sudo bash "$script" --apply --fewer-drives > "$work/out"
 [ "$(sudo grep -c '^DRIVES=2$' "$config")" = 1 ]

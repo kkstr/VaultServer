@@ -40,11 +40,15 @@ installs `pve-health.sh`. It only reads. With `--print`, it was tried on both, `
 | Space on `/`, and in the storage for virtual machines | 85% full or more | When that storage is full, every machine on it stops writing |
 | Each drive behind the RAID controller | not `OK`, unreadable, any place that couldn't be corrected, 20 defects, 55 C | The drives switch off at 65 C. All had no defects on 2026-12-24 |
 | A SATA drive beside the controller, such as the 4 TB one in `pve` since 2026-12-25 | the same, with moved places counted as defects | It has no RAID, so a warning is all there is |
+| A disk of its own that a container gets, the 4 TB one in `pve` | not connected on the node, read-only there, or not seen by the container | Otherwise the container quietly has the empty folder on the node's own drive. Only on a node whose `/etc/fstab` has `/mnt/bulk` |
 | Number of drives | fewer than when it was installed | A dead drive disappears from the list |
 | Sensors of the iDRAC | critical, or a word such as "Drive Fault" or "AC lost" | Fans, temperatures, power supplies, the RAID battery, drive bays |
 | The disks inside running containers | 85% full or more, or unreadable | The files of `nas` are on one. A virtual machine reports its own |
 | Virtual machines and containers that start by themselves | not running | One without "Start at boot" is left out |
 | systemd units | any failed | Something that should run doesn't |
+
+**A command that never answers,** as when a drive dies in the middle of something, is given up after 30 seconds. That counts as a fault, and the other
+faults are still reported. The same goes for `vault`'s report.
 
 ### The case of `pve` was opened
 
@@ -78,7 +82,8 @@ which is there already, reads that. `pve2` has no such chip, so it says nothing 
 **What the report of `pve` can't see:** the state of the RAID array itself. That takes Dell's `perccli`, which isn't installed. A dead drive shows
 as a missing one or as a fault in its bay. How the iDRAC here words a drive fault has not been seen.
 
-After adding or taking out a drive on purpose, run `--apply` again, so that it counts afresh. Before turning off a virtual machine
+After adding a drive, run `--apply` again, so that it counts afresh. After taking one out on purpose, `--apply --fewer-drives`: without
+that, it goes on expecting the old number, because the missing one could have died. Before turning off a virtual machine
 for longer than 15 minutes, expect an email.
 
 **To set it up,** first bring Gatus up to date on the Pi (VaultAssist), which has to know the names `pve health` and

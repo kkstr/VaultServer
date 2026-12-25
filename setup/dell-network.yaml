@@ -1,0 +1,14 @@
+# Gives the port of virtual machine 100 its name, enp0s31f6, and its address. The name is the OptiPlex's, and dell-own-dns.yaml needs
+# it: without a port of that name, that file does nothing and says nothing. RESTORE.md, step 2b, has the commands.
+network:
+  version: 2
+  ethernets:
+    enp0s31f6:
+      match:
+        macaddress: "bc:24:11:33:29:ab" # Always the same made-up network card: see docs/proxmox.md.
+      set-name: enp0s31f6
+      dhcp4: false
+      addresses: [192.168.0.110/24]
+      routes:
+        - to: default
+          via: 192.168.0.1

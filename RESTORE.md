@@ -29,13 +29,35 @@ comes back, and set it to turn on. It has not been checked on this unit.
 - Host name `vault`, user `krist`, with the password from Dashlane.
 - Use the whole drive, with LVM. Encryption was not used.
 - Tick "Install OpenSSH server".
-- Use the wired network port (`enp0s31f6`).
+- Use the wired network port. In a new virtual machine it has another name than `enp0s31f6`, which step 2b puts right.
 
 Then set the time zone:
 
 ```bash
 sudo timedatectl set-timezone Australia/Sydney
 ```
+
+## 2b. The network port's name and address (not tried)
+
+Only in a virtual machine, whose network card is `BC:24:11:33:29:AB`. The files here call the port `enp0s31f6`, as on the OptiPlex. Without that name,
+step 8b would do nothing, and not say so. Copy the scripts from the main PC:
+
+```powershell
+ssh krist@192.168.0.110 "mkdir -p VaultServer"
+scp -r setup krist@192.168.0.110:VaultServer/
+```
+
+On the Dell, with its screen open in Proxmox (**vault > Console**), in case the network doesn't come back. The installer's own settings are put aside:
+
+```bash
+grep -i bc:24:11:33:29:ab /sys/class/net/*/address      # must show one port. If not, the card has another address: stop
+sudo mkdir -p /root/netplan-before && sudo mv /etc/netplan/*.yaml /root/netplan-before/
+sudo install -m 600 ~/VaultServer/setup/dell-network.yaml /etc/netplan/00-installer-config.yaml
+sudo install -m 600 ~/VaultServer/setup/dell-own-dns.yaml /etc/netplan/90-own-dns.yaml
+sudo netplan generate && sudo reboot
+```
+
+Afterwards `ip -br address show enp0s31f6` shows `192.168.0.110`, and `resolvectl status enp0s31f6` shows Quad9. Step 8b is then done too.
 
 ## 3. Updates (not tried)
 
@@ -132,10 +154,11 @@ a new one.
 So that the Dell doesn't depend on what the modem hands out. After the files are on the Dell, as in step 6:
 
 ```bash
-sudo install -m 600 ~/VaultServer/setup/dell-own-dns.yaml /etc/netplan/90-own-dns.yaml && sudo netplan try
+ip -br link show enp0s31f6 && sudo install -m 600 ~/VaultServer/setup/dell-own-dns.yaml /etc/netplan/90-own-dns.yaml && sudo netplan try
 ```
 
-Press Enter to keep it. It names the wired port `enp0s31f6`. `resolvectl status` should then show Quad9 for it.
+Press Enter to keep it. If it says that `enp0s31f6` does not exist, nothing was changed: do step 2b first. `resolvectl status enp0s31f6` should
+then show Quad9.
 
 ## 9. Claude Code (not tried)
 
@@ -174,7 +197,7 @@ The firewall was off, so there is nothing to set up for it.
 
 What it holds that the rebuild steps use, to set up again on a replacement (not tried). Secrets are in Dashlane, never here.
 
-- Git and the GitHub sign-in, then clones of PDMLite, VaultServer and VaultAssist in one folder, with `docs/ecosystem.md`
+- Git and the GitHub sign-in, then clones of PDMLite, VaultServer, VaultAssist, StorageServer and ServerDocumentation in one folder, with `docs/ecosystem.md`
   copied there as `CLAUDE.md`.
 - Tailscale, signed in to k's account.
 - A new SSH key (`ssh-keygen -t ed25519`). The old private keys can't be recovered, and don't need to be.

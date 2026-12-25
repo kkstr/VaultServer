@@ -38,10 +38,27 @@ state=${HEALTH_STATE:-/run/vaultserver-health/counts}
 found=() # "kind: reason", one for each thing that is wrong now
 wrong() { found+=("$1: $2"); }
 
+# Runs a command, prints what it says, and fails if it does or if it takes too long. Whatever asks a drive, Proxmox or a sensor goes
+# through this, so that one that never answers is reported, with every other fault. "timeout" alone isn't enough: a program that the
+# kernel holds while it waits for a dead drive can't be killed, and timeout would wait for it too. So this stops listening by itself.
+# After time_total seconds everything gets only a moment, so that the report goes out before systemd stops the check.
+time_limit=${HEALTH_TIME_LIMIT:-30}
+time_total=${HEALTH_TIME_TOTAL:-90}
+limited() { # COMMAND [ARGUMENTS]
+    local listen said limit=$time_limit late=0
+    [ "$SECONDS" -lt "$time_total" ] || limit=2
+    exec {listen}< <(timeout -k 1 "$limit" "$@" 2>/dev/null </dev/null; printf '\n%s' "$?")
+    IFS= read -r -d '' -t $((limit + 2)) said <&"$listen" || late=$? # 1 is the end, more than 128 is too late.
+    exec {listen}<&-
+    [ "$late" -le 128 ] || return 124
+    printf %s "${said%$'\n'*}"
+    return "${said##*$'\n'}"
+}
+
 check_disks() {
     local m used
     for m in "${mounts[@]}"; do
-        used=$(df -P "$m" 2>/dev/null | awk 'NR==2 {sub("%", "", $5); print $5}') || used=
+        used=$(limited df -P "$m" | awk 'NR==2 {sub("%", "", $5); print $5}') || used=
         if [ -z "$used" ]; then wrong "disk$m" "can't read space on $m"
         elif [ "$used" -ge "$disk_limit" ]; then wrong "disk$m" "$m ${used}% full"; fi
     done
@@ -49,7 +66,7 @@ check_disks() {
 
 check_units() {
     local units
-    if ! units=$(systemctl list-units --state=failed --plain --no-legend 2>/dev/null); then
+    if ! units=$(limited systemctl list-units --state=failed --plain --no-legend); then
         wrong units "can't list failed units"
         return
     fi

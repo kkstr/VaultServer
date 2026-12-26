@@ -15,7 +15,7 @@ If the main PC is lost as well, see [The main PC](#the-main-pc) and
 **You need:** this repository on the main PC, Dashlane, a USB stick with Ubuntu Server 26.04, and a screen and keyboard for
 the Dell. The names of the secrets are in [.env.example](.env.example).
 
-Commands for the Dell are in `bash` blocks: log in to it first (`ssh krist@vault`, or `ssh krist@192.168.0.110` until step 7
+Commands for the Dell are in `bash` blocks. In step 2, type them on its own screen. After that, log in to it first (`ssh krist@vault`, or `ssh krist@192.168.0.110` until step 7
 is done), and run them there. Commands for the main PC are in `powershell` blocks, run from this folder. Use your own address
 where it says `192.168.0.110`.
 
@@ -35,6 +35,14 @@ Then set the time zone:
 
 ```bash
 sudo timedatectl set-timezone Australia/Sydney
+```
+
+The rebuilt Dell has a new host key, and SSH refuses to connect while the main PC still has the old one. So before the first SSH connection, forget the old
+one, on the main PC:
+
+```powershell
+ssh-keygen -R vault
+ssh-keygen -R 192.168.0.110
 ```
 
 ## 2b. The network port's name and address (not tried)
@@ -82,13 +90,6 @@ df -h /                                               # about 232G on the 256 GB
 Running it again is harmless: `lvextend` says that the size already matches, and changes nothing.
 
 ## 5. SSH key (not tried)
-
-The rebuilt Dell has a new host key, so first forget the old one on the main PC:
-
-```powershell
-ssh-keygen -R vault
-ssh-keygen -R 192.168.0.110
-```
 
 Copy the main PC's public key over. This asks for the password.
 
@@ -141,6 +142,24 @@ the least work. A new address breaks all of these until each is changed:
 ## 7b. The user for agents (on the Dell since 2026-12-23; not tried as part of a rebuild)
 
 After Tailscale, because it closes Tailscale to that user. The commands are in the [README](README.md#the-user-for-agents).
+
+## 7c. Let n8n ask Claude (on the Dell since 2026-12-26; not tried as part of a rebuild)
+
+After step 7b, because it is set up for the user `agent`, and once the scripts are on the Dell, as in step 6. The first command installs Claude Code for `agent`:
+
+```bash
+sudo bash ~/VaultServer/setup/n8n-claude.sh --apply      # says MISSING for the token and the key, which come next
+sudo -iu agent claude setup-token                        # shows a link to sign in with, and then a new token
+sudo bash ~/VaultServer/setup/n8n-claude.sh --token      # paste that token
+sudo bash ~/VaultServer/setup/n8n-claude.sh --new-key    # shows n8n's new private key, once
+sudo bash ~/VaultServer/setup/n8n-claude.sh              # checks: every line says ok
+```
+
+Paste the key into n8n's **SSH** credential, in place of the old one: see
+[Automation](https://github.com/kkstr/Automation#claude-with-ks-subscription). Neither the old token nor the old key can be copied from a lost Dell, and neither
+has to be: both are made again here. Then run a workflow that asks Claude.
+
+n8n's read-only key for the vault is in the vault's own data. If the vault starts empty, make it again after step 10: `sudo pdmlite key-add n8n --read-only`.
 
 ## 8. Modem: reserve the address (done by k; not tried as part of a rebuild)
 

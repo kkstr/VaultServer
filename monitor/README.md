@@ -95,8 +95,13 @@ bash /root/VaultServer/monitor/pve-health.sh --print
 bash /root/VaultServer/setup/monitor.sh --apply
 ```
 
-`pve2` isn't on Tailscale, so it reports to the Pi's home address, unencrypted. Someone listening at home could then send false reports with
-the token, but do nothing else with it.
+Both report to the Pi over Tailscale, which encrypts the token. A server that isn't on Tailscale is offered the Pi's home address instead, unencrypted:
+someone listening at home could then send false reports with the token, but do nothing else with it. After connecting one to Tailscale, move its reports, as root on it:
+
+```bash
+sed -i 's#^REPORT_URL=http://192.168.0.221:#REPORT_URL=http://100.98.174.6:#' /etc/vaultserver/report.conf
+systemctl start vaultserver-pve-health.service && echo accepted
+```
 
 The token is the one that `vault` uses. `pve` holds the whole disk of `vault`, so a second token would protect nothing.
 

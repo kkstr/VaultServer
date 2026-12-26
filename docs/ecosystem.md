@@ -10,13 +10,13 @@ Read this file again from disk if your session is older than its last change.
 **Everything runs inside a Proxmox cluster,** apart from the Pi and the main PC (k, 2026-12-24). "The Dell" in this file means `vault`, a virtual
 machine in it. ServerDocumentation has the cluster, its addresses, and how to rebuild it. Keep it up to date with every change to a system.
 
-Three machines and a cluster, six repositories, one system. This file says how they fit together. Each repository's own `CLAUDE.md` says
+Three machines and a cluster, seven repositories, one system. This file says how they fit together. Each repository's own `CLAUDE.md` says
 what to build in it.
 
 **To change this file,** edit the master, `docs/ecosystem.md` in VaultServer. Then copy it over the `CLAUDE.md` in the
 folder that holds the repositories. That folder isn't a repository, so a change made only there gets lost.
 
-Last brought up to date 2026-12-26. **(proposed)** marks Claude's suggestions that k hasn't confirmed. Never present those as
+Last brought up to date 2026-12-27. **(proposed)** marks Claude's suggestions that k hasn't confirmed. Never present those as
 k's decisions.
 
 ## Folders
@@ -29,6 +29,7 @@ parent folder on the main PC
 ├─ VaultAssist/     the Pi: monitoring, alerts, how to rebuild it
 ├─ StorageServer/   the shared drive for photos and files, container 112
 ├─ Automation/      n8n, container 113
+├─ GameServers/     Minecraft, container 114
 └─ ServerDocumentation/  the Proxmox cluster, the small guests in it, and rebuilding everything in order
 ```
 
@@ -36,7 +37,8 @@ parent folder on the main PC
   Pi, it belongs in VaultServer or VaultAssist. The Rust server code stays in PDMLite, because the server and add-in change
   together (proposed).
 - **One program per guest in Proxmox** (k, 2026-12-24). A simple one, such as Pi-hole, gets a folder in ServerDocumentation and no repository.
-  The shared drive has one, because k made it (2026-12-25). So has n8n (k, 2026-12-26).
+  The shared drive has one, because k made it (2026-12-25). So has n8n (k, 2026-12-26), and so have the game servers, which share
+  one container (k, 2026-12-27).
 - `FastLib`, in the same parent folder, is k's generator of standard parts, a project of its own. Since 2026-12-24 it saves its parts into
   PDMLite (k), through the programs that PDMLite's installer puts on the PC. PDMLite must keep `PdmLite.Menu.exe --quiet check-in` and
   the answers of `pdm-helper` working for it.
@@ -57,6 +59,9 @@ parent folder on the main PC
 
 **n8n** has a container of its own on `pve`, number 113, not the Dell (k, 2026-12-26). [Automation](https://github.com/kkstr/Automation) has how it is made. k connected
 it to Tailscale the same day. There is no copy of its data.
+
+**Game servers** have container 114, `games`, on `pve2` (k, 2026-12-27). Minecraft only runs while somebody plays. [GameServers](https://github.com/kkstr/GameServers) has how
+it is made. k hasn't connected it to Tailscale yet. There is no copy of the world as it is on the server.
 
 ## How they work together
 
@@ -98,6 +103,7 @@ flowchart TB
 | --- | --- | --- | --- |
 | Every device at home | Pi-hole, `192.168.0.13`, port 53 | DNS over IPv4, handed out by the modem (since 2026-12-24). LAN IPv6 is off on the modem | None needed |
 | Devices at home | `nas`, `192.168.0.15`, port 445 | Samba, for photos and files, never CAD (k, 2026-12-25). Container 112 on `pve` | A password per person |
+| Players at home, and over Tailscale once k connects it | Minecraft, `192.168.0.17`, port 25565. Container 114 on `pve2` | Minecraft's own connection, through lazymc, which wakes it | A Minecraft account. No whitelist yet |
 | k's own machines | n8n, container 113 on `pve`, port 443 | HTTPS over Tailscale. Nothing answers at its home address | n8n's owner account |
 | n8n | Internet and home network | The HTTP step in a workflow. Code steps reach neither | None needed |
 | n8n | Vault API, port 7300 | A forwarder in its container that goes only there, over Tailscale (k, 2026-12-26). It has no other way out over Tailscale | A read-only key of its own, which k makes. Never the files or database |
@@ -125,6 +131,7 @@ flowchart TB
   guests: see [its notes](https://github.com/kkstr/VaultAssist/blob/main/qdevice/README.md).
 - **Pi-hole's container, or `pve2`:** names stop working for devices that only know Pi-hole, until the modem is set back to DHCP (see
   [its notes](https://github.com/kkstr/ServerDocumentation/blob/main/guests/pihole/README.md)). The Dell and the Pi ask Quad9 themselves, so the email still goes.
+- **The game servers' container, or `pve2`:** no Minecraft. Nothing else depends on it. `pve2`'s health report says when the container isn't running.
 - **n8n's container:** workflows don't run. Nothing else depends on it. `pve`'s health report says when it isn't running. The Pi doesn't check n8n
   itself yet.
 - **Main PC:** the vault, n8n and agents carry on. CAD jobs wait.

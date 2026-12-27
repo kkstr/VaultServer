@@ -60,7 +60,7 @@ parent folder on the main PC
 **n8n** has a container of its own on `pve`, number 113, not the Dell (k, 2026-12-26). [Automation](https://github.com/kkstr/Automation) has how it is made. k connected
 it to Tailscale the same day. There is no copy of its data.
 
-**Game servers** have container 114, `games`, on `pve2` (k, 2026-12-27). Minecraft only runs while somebody plays. [GameServers](https://github.com/kkstr/GameServers) has how
+**Game servers** have container 114, `games`, on `pve`, moved there from `pve2` for more room (k, 2026-12-27). Minecraft only runs while somebody plays. [GameServers](https://github.com/kkstr/GameServers) has how
 it is made. k hasn't connected it to Tailscale yet. There is no copy of the world as it is on the server.
 
 ## How they work together
@@ -103,7 +103,7 @@ flowchart TB
 | --- | --- | --- | --- |
 | Every device at home | Pi-hole, `192.168.0.13`, port 53 | DNS over IPv4, handed out by the modem (since 2026-12-24). LAN IPv6 is off on the modem | None needed |
 | Devices at home | `nas`, `192.168.0.15`, port 445 | Samba, for photos and files, never CAD (k, 2026-12-25). Container 112 on `pve` | A password per person |
-| Players at home, and over Tailscale once k connects it | Minecraft, `192.168.0.17`, port 25565. Container 114 on `pve2` | Minecraft's own connection, through lazymc, which wakes it | A Minecraft account. No whitelist yet |
+| Players at home, and over Tailscale once k connects it | Minecraft, `192.168.0.17`, port 25565. Container 114 on `pve` | Minecraft's own connection, through lazymc, which wakes it | A Minecraft account. No whitelist yet |
 | k's own machines | n8n, container 113 on `pve`, port 443 | HTTPS over Tailscale. Nothing answers at its home address | n8n's owner account |
 | n8n | Internet and home network | The HTTP step in a workflow. Code steps reach neither | None needed |
 | n8n | Vault API, port 7300 | A forwarder in its container that goes only there, over Tailscale (k, 2026-12-26). It has no other way out over Tailscale | A read-only key of its own, which k makes. Never the files or database |
@@ -125,13 +125,13 @@ flowchart TB
 - **Pi:** the vault keeps working, but nobody is told when something breaks. The cluster has 2 of 3 votes, which is enough.
 - **Dell:** files that are checked out stay editable and are checked in later. The Pi sends emails about the Dell and the
   vault. Names in the house don't depend on it.
-- **`pve`:** the Dell stops with it, and so do n8n and the photos and files on `nas`. **For now the Pi does too** (2026-12-25), because it is plugged
+- **`pve`:** the Dell stops with it, and so do n8n, Minecraft and the photos and files on `nas`. **For now the Pi does too** (2026-12-25), because it is plugged
   into the T630. Then no email comes, and `pve2` has no majority. k will move it to a socket of its own later.
 - **Either node:** the other keeps working, because the Pi gives the cluster a third vote (since 2026-12-24). If the Pi is off too, the node that is left can't start or change
   guests: see [its notes](https://github.com/kkstr/VaultAssist/blob/main/qdevice/README.md).
 - **Pi-hole's container, or `pve2`:** names stop working for devices that only know Pi-hole, until the modem is set back to DHCP (see
   [its notes](https://github.com/kkstr/ServerDocumentation/blob/main/guests/pihole/README.md)). The Dell and the Pi ask Quad9 themselves, so the email still goes.
-- **The game servers' container, or `pve2`:** no Minecraft. Nothing else depends on it. `pve2`'s health report says when the container isn't running.
+- **The game servers' container:** no Minecraft. Nothing else depends on it. `pve`'s health report says when the container isn't running.
 - **n8n's container:** workflows don't run. Nothing else depends on it. `pve`'s health report says when it isn't running. The Pi doesn't check n8n
   itself yet.
 - **Main PC:** the vault, n8n and agents carry on. CAD jobs wait.
